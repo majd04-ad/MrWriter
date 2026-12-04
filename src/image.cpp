@@ -1,124 +1,112 @@
 #include "image.h"
 #include "tools.h"
-#include <QDebug>
 #include <QBuffer>
+#include <QDebug>
 
 namespace MrDoc
 {
 
 Image::Image(QPointF position)
 {
-  QTransform transform;
-  transform.translate(position.x(), position.y());
-  m_transform = transform;
+    QTransform transform;
+    transform.translate(position.x(), position.y());
+    m_transform = transform;
 }
 
-void Image::paint(QPainter& painter, qreal zoom, bool last)
+void Image::paint(QPainter &painter, qreal zoom, bool last)
 {
-  (void)last;
+    (void)last;
 
-  QTransform oldTransform = painter.transform();
-  //QTransform newTransform = m_transform * zoom;
-  QTransform newTransform = MrWriter::reallyScaleTransform(m_transform, zoom);
-  painter.setTransform(newTransform, true);
+    QTransform oldTransform = painter.transform();
+    // QTransform newTransform = m_transform * zoom;
+    QTransform newTransform = MrWriter::reallyScaleTransform(m_transform, zoom);
+    painter.setTransform(newTransform, true);
 
-  painter.drawImage(m_image.rect(), m_image, m_image.rect());
-  painter.setTransform(oldTransform);
+    painter.drawImage(m_image.rect(), m_image, m_image.rect());
+    painter.setTransform(oldTransform);
 }
 
-void Image::toXml(QXmlStreamWriter& writer)
+void Image::toXml(QXmlStreamWriter &writer)
 {
-  QByteArray ba;
-  QBuffer buffer(&ba);
-  buffer.open(QIODevice::WriteOnly);
-  if (MrWriter::hasTransparancy(m_image))
-  {
-    m_image.save(&buffer, "PNG");
-  }
-  else
-  {
-    m_image.save(&buffer, "JPG");
-  }
+    QByteArray ba;
+    QBuffer buffer(&ba);
+    buffer.open(QIODevice::WriteOnly);
+    if (MrWriter::hasTransparancy(m_image)) {
+        m_image.save(&buffer, "PNG");
+    } else {
+        m_image.save(&buffer, "JPG");
+    }
 
-  writer.writeStartElement("image");
-  writer.writeAttribute(QXmlStreamAttribute("matrix", MrWriter::transformToString(m_transform)));
-  writer.writeCDATA(ba.toBase64());
-  writer.writeEndElement();
+    writer.writeStartElement("image");
+    writer.writeAttribute(QXmlStreamAttribute("matrix", MrWriter::transformToString(m_transform)));
+    writer.writeCDATA(ba.toBase64());
+    writer.writeEndElement();
 }
 
-void Image::fromXml(QXmlStreamReader& reader)
+void Image::fromXml(QXmlStreamReader &reader)
 {
-  QXmlStreamAttributes attributes = reader.attributes();
-  QString elementText = reader.readElementText();
-  QByteArray ba = QByteArray::fromBase64(elementText.toUtf8());
-  m_image.loadFromData(ba);
+    QXmlStreamAttributes attributes = reader.attributes();
+    QString elementText = reader.readElementText();
+    QByteArray ba = QByteArray::fromBase64(elementText.toUtf8());
+    m_image.loadFromData(ba);
 
-  QString matrixString = attributes.value("", "matrix").toString();
-  m_transform = MrWriter::stringToTransform(matrixString);
+    QString matrixString = attributes.value("", "matrix").toString();
+    m_transform = MrWriter::stringToTransform(matrixString);
 }
 
 std::unique_ptr<Element> Image::clone() const
 {
-  return std::make_unique<Image>(*this);
+    return std::make_unique<Image>(*this);
 }
 
 bool Image::containedInPolygon(QPolygonF selectionPolygon)
 {
-  QPolygonF poly = boundingPolygon();
+    QPolygonF poly = boundingPolygon();
 
-  bool containsImage;
-  if (MrWriter::polygonIsClockwise(selectionPolygon))
-  {
-    //if (selectionPolygon.intersects(poly)) // requires Qt >= 5.10
-    if (!selectionPolygon.intersected(poly).empty())
-    {
-      containsImage = true;
+    bool containsImage;
+    if (MrWriter::polygonIsClockwise(selectionPolygon)) {
+        // if (selectionPolygon.intersects(poly)) // requires Qt >= 5.10
+        if (!selectionPolygon.intersected(poly).empty()) {
+            containsImage = true;
+        } else {
+            containsImage = false;
+        }
+    } else {
+        containsImage = true;
+        for (auto &point : poly) {
+            if (!selectionPolygon.containsPoint(point, Qt::OddEvenFill)) {
+                containsImage = false;
+            }
+        }
+        if (MrWriter::polygonLinesIntersect(selectionPolygon, poly)) {
+            containsImage = false;
+        }
     }
-    else
-    {
-      containsImage = false;
-    }
-  }
-  else
-  {
-    containsImage = true;
-    for (auto & point : poly)
-    {
-      if (!selectionPolygon.containsPoint(point, Qt::OddEvenFill))
-      {
-        containsImage = false;
-      }
-    }
-    if (MrWriter::polygonLinesIntersect(selectionPolygon, poly))
-    {
-      containsImage = false;
-    }
-  }
 
-  return containsImage;
+    return containsImage;
 }
 
 void Image::transform(QTransform transform)
 {
-  m_transform = m_transform * transform;
+    m_transform = m_transform * transform;
 }
 
 QPolygonF Image::boundingPolygon() const
 {
-  QRectF rect = m_image.rect();
+    QRectF rect = m_image.rect();
 
-  QPolygonF poly(rect);
-  poly = m_transform.map(poly);
+    QPolygonF poly(rect);
+    poly = m_transform.map(poly);
 
-  return poly;
+    return poly;
 }
 
 QRectF Image::boundingRect() const
 {
-  QPolygonF poly = boundingPolygon();
-  QRectF rect = poly.boundingRect();
+    QPolygonF poly = boundingPolygon();
+    QRectF rect = poly.boundingRect();
 
-  return rect;
+    return rect;
 }
 
 }

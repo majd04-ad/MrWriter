@@ -52,7 +52,6 @@ const QColor yellow = solarized_yellow;
 const QColor white = QColor(255, 255, 255);
 */
 
-
 const QVector<QString> standardColorNames = QVector<QString>() << "black"
                                                                << "blue"
                                                                << "red"
@@ -76,7 +75,6 @@ const QVector<qreal> dotLinePattern = {0.5, 3};
 QString toARGB(QString rgba);
 QString toRGBA(QString argb);
 QColor stringToColor(QString colorString);
-
 
 }
 

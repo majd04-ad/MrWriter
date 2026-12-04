@@ -9,22 +9,22 @@ namespace MrDoc
 class Text : public Element
 {
 public:
-  Text();
+    Text();
 
-  void paint(QPainter &painter, qreal zoom, bool last = false) override;
-  void toXml(QXmlStreamWriter & writer) override;
-  void fromXml(QXmlStreamReader & reader) override;
-  std::unique_ptr<Element> clone() const override;
-  bool containedInPolygon(QPolygonF selectionPolygon) override;
-  void transform(QTransform transform) override;
-  QRectF boundingRect() const override;
+    void paint(QPainter &painter, qreal zoom, bool last = false) override;
+    void toXml(QXmlStreamWriter &writer) override;
+    void fromXml(QXmlStreamReader &reader) override;
+    std::unique_ptr<Element> clone() const override;
+    bool containedInPolygon(QPolygonF selectionPolygon) override;
+    void transform(QTransform transform) override;
+    QRectF boundingRect() const override;
 
-  QString m_text;
-  QColor m_color;
-  QTransform m_transform;
-  QFont m_font;
-  QRectF textRect() const;
-  QPolygonF boundingPolygon() const;
+    QString m_text;
+    QColor m_color;
+    QTransform m_transform;
+    QFont m_font;
+    QRectF textRect() const;
+    QPolygonF boundingPolygon() const;
 };
 
 }

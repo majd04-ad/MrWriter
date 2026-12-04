@@ -1,7 +1,7 @@
 #ifndef SELECTION_H
 #define SELECTION_H
 
-//#include "mrdoc.h"
+// #include "mrdoc.h"
 #include "page.h"
 
 namespace MrDoc
@@ -10,70 +10,69 @@ namespace MrDoc
 class Selection : public Page
 {
 public:
-  enum class GrabZone
-  {
-    None,
-    Move,
-    Top,
-    Bottom,
-    Left,
-    Right,
-    TopLeft,
-    TopRight,
-    BottomLeft,
-    BottomRight,
-    Rotate
-  };
+    enum class GrabZone {
+        None,
+        Move,
+        Top,
+        Bottom,
+        Left,
+        Right,
+        TopLeft,
+        TopRight,
+        BottomLeft,
+        BottomRight,
+        Rotate
+    };
 
-  Selection();
+    Selection();
 
-  void setPageNum(size_t pageNum);
-  size_t pageNum() const;
+    void setPageNum(size_t pageNum);
+    size_t pageNum() const;
 
-  void setSelectionPolygon(QPolygonF selectionPolygon);
-  QPolygonF selectionPolygon() const;
+    void setSelectionPolygon(QPolygonF selectionPolygon);
+    QPolygonF selectionPolygon() const;
 
-  bool containsPoint(QPointF pagePos);
+    bool containsPoint(QPointF pagePos);
 
-  GrabZone grabZone(QPointF pagePos, qreal zoom);
+    GrabZone grabZone(QPointF pagePos, qreal zoom);
 
-  void setAngle(qreal angle);
+    void setAngle(qreal angle);
 
-  void appendToSelectionPolygon(QPointF pagePos);
+    void appendToSelectionPolygon(QPointF pagePos);
 
-  QRectF boundingRect() const;
+    QRectF boundingRect() const;
 
-  virtual void paint(QPainter &painter, qreal zoom, QRectF region = QRect(0, 0, 0, 0)) override;
+    virtual void paint(QPainter &painter, qreal zoom, QRectF region = QRect(0, 0, 0, 0)) override;
 
-  void transform(QTransform transform, size_t pageNum);
+    void transform(QTransform transform, size_t pageNum);
 
-  void finalize();
+    void finalize();
 
-  void updateBuffer(qreal zoom);
+    void updateBuffer(qreal zoom);
 
-  const QImage & buffer();
+    const QImage &buffer();
 
-  bool empty();
+    bool empty();
 
 private:
-  QImage m_buffer;
+    QImage m_buffer;
 
-  qreal m_ad = 10;
+    qreal m_ad = 10;
 
-  qreal static constexpr m_padding = 10.0;
-  qreal m_y_padding = m_padding;
-  qreal m_x_padding = m_padding;
+    qreal static constexpr m_padding = 10.0;
+    qreal m_y_padding = m_padding;
+    qreal m_x_padding = m_padding;
 
-  qreal m_angle = 0.0;
+    qreal m_angle = 0.0;
 
-  QPolygonF m_selectionPolygon;
+    QPolygonF m_selectionPolygon;
 
-  bool m_finalized = false;
+    bool m_finalized = false;
 
-  size_t m_pageNum;
+    size_t m_pageNum;
 
-  qreal constexpr static m_rotateRectRadius = 8.0;
-  qreal constexpr static m_rotateRectCenter = 20;
+    qreal constexpr static m_rotateRectRadius = 8.0;
+    qreal constexpr static m_rotateRectCenter = 20;
 };
 }
 #endif // SELECTION_H

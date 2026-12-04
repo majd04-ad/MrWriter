@@ -1,10 +1,10 @@
 #include "element.h"
 
-namespace MrDoc {
+namespace MrDoc
+{
 
 Element::Element()
 {
-
 }
 
 }

@@ -11,36 +11,36 @@ namespace MrDoc
 class Document
 {
 public:
-  Document();
-  Document(const Document &doc);
+    Document();
+    Document(const Document &doc);
 
-  void exportPDF(QString fileName);
+    void exportPDF(QString fileName);
 
-  bool loadXOJ(QString fileName);
-  bool saveXOJ(QString fileName);
+    bool loadXOJ(QString fileName);
+    bool saveXOJ(QString fileName);
 
-  bool loadMOJ(QString fileName);
-  bool saveMOJ(QString fileName);
+    bool loadMOJ(QString fileName);
+    bool saveMOJ(QString fileName);
 
-  void paintPage(size_t pageNum, QPainter &painter, qreal zoom);
+    void paintPage(size_t pageNum, QPainter &painter, qreal zoom);
 
-  bool setDocName(QString docName);
-  QString docName();
+    bool setDocName(QString docName);
+    QString docName();
 
-  bool setPath(QString path);
-  QString path();
+    bool setPath(QString path);
+    QString path();
 
-  bool documentChanged();
-  void setDocumentChanged(bool changed);
+    bool documentChanged();
+    void setDocumentChanged(bool changed);
 
-  std::vector<MrDoc::Page> pages;
-  //std::vector<std::unique_ptr<MrDoc::Page>> pages;
+    std::vector<MrDoc::Page> pages;
+    // std::vector<std::unique_ptr<MrDoc::Page>> pages;
 
 private:
-  bool m_documentChanged;
+    bool m_documentChanged;
 
-  QString m_docName;
-  QString m_path;
+    QString m_docName;
+    QString m_path;
 };
 }
 
