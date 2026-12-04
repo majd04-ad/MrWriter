@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // idea from http://stackoverflow.com/a/13341571/1580081
 
 #ifndef VERSION_H
