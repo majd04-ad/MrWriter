@@ -3,6 +3,7 @@
 
 #include "tabletapplication.h"
 #include "mainwindow.h"
+#include "version.h"
 #include <QDebug>
 #include <QFileOpenEvent>
 #include <QMessageBox>
@@ -13,7 +14,7 @@ TabletApplication::TabletApplication(int &argc, char **argv)
     QCoreApplication::setOrganizationName("unruhschuh");
     QCoreApplication::setOrganizationDomain("unruhschuh.com");
     QCoreApplication::setApplicationName("MrWriter");
-    QCoreApplication::setApplicationVersion("0.1");
+    QCoreApplication::setApplicationVersion(QStringLiteral("%1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION));
 }
 
 bool TabletApplication::event(QEvent *event)
