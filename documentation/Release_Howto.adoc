@@ -1,53 +1,32 @@
 = Release HowTo
 
-== Mac
-* use `macdeployqt` on the `.app` file
-* create DMG using 'Disc Utility'
-* convert DMG using `hdiutil convert -format UDZO -o our_app_ready.dmg our_app.dmg`
+Build in Release mode first, as described in the README. The commands below assume the build
+directory is `build`.
+
+== macOS
+* `macdeployqt build/bin/MrWriter.app -dmg`
+** copies the Qt frameworks and plugins into the app bundle
+** writes the disk image `build/bin/MrWriter.dmg`
+* Distributing to other machines without Gatekeeper warnings needs code signing and notarization,
+  which this HowTo does not cover.
 * ship it
 
 == Windows
-* use `windeployqt` on the `.exe` file
-* add the following files, which don't get added by windeployqt
-** `libstdc++-6.dll`
-** `libwinpthread-1.dll`
-** `libgcc_s_dw2-1.dll`
-* zip it
+* `windeployqt --release build\bin\Release\MrWriter.exe`
+** copies the Qt DLLs and plugins (platforms, imageformats, printsupport, styles) next to the executable
+* `zlib1.dll` is copied next to the executable at build time by the vcpkg toolchain
+* users need the Microsoft Visual C++ Redistributable (x64), or ship its installer alongside
+* zip the `build\bin\Release` folder
 * ship it
 
 == Linux
-The directory structure for Linux deployment looks as follows:
+Distribution packages build against the system Qt 6 and need no bundling.
+A package installs:
 
-* `./MrWriter` (shell-script)
-* `./bin`
-* `./bin/platforms`
-* `./libs`
+* `build/bin/MrWriter` to `/usr/bin/MrWriter`
+* `appdir/usr/share/applications/MrWriter.desktop` to `/usr/share/applications/`
+* `MrWriter128.png` to `/usr/share/icons/hicolor/128x128/apps/MrWriter.png`
 
-The content of `MrWriter` (shell-script)
-[source,bash]
-.MrWriter
-----
-#!/bin/sh
-appname=`basename $0 | sed s,\.sh$,,`
-
-dirname=`dirname $0`
-tmp="${dirname#?}"
-
-if [ "${dirname%$tmp}" != "/" ]; then
-dirname=$PWD/$dirname
-fi
-LD_LIBRARY_PATH=$dirname/libs
-export LD_LIBRARY_PATH
-$dirname/bin/$appname "$@"
-----
-
-Follow these steps
-
-* copy the executable to `./bin`
-* use ldd on the executable
-* copy all the `.so.*` files associated with Qt5 to `./libs`
-* copy `libqxcb.so` to `./bin/platforms`
-* use `ldd` on `libqxcb.so`
-* copy all the .so.* files associated with Qt5 to `./libs`
-* tar.gz it
-* ship it
+The CMake `install()` rule writes into `build/appdir` (an AppImage layout), so packages install these
+files by hand. The former AppImage build used linuxdeployqt, which does not support Qt 6; an AppImage
+would now need linuxdeploy with its Qt plugin, which is not set up.

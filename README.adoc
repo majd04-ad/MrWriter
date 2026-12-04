@@ -1,6 +1,6 @@
 = MrWriter
 
-image:https://badges.gitter.im/unruhschuh/MrWriter.svg[link="https://gitter.im/unruhschuh/MrWriter?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"] image:https://travis-ci.com/unruhschuh/MrWriter.svg?branch=master["Build Status", link="https://travis-ci.com/unruhschuh/MrWriter"] image:https://ci.appveyor.com/api/projects/status/09p26mck1aa1fbha?svg=true["Build Status", link="https://ci.appveyor.com/project/unruhschuh/mrwriter"]
+image:https://badges.gitter.im/unruhschuh/MrWriter.svg[link="https://gitter.im/unruhschuh/MrWriter?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge"] image:https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml/badge.svg["Build Status", link="https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml"]
 
 == About
 Notetaking and blackboard replacement application. Inspired by Xournal. Written in C++/Qt for Linux / Windows / Mac.
@@ -10,33 +10,62 @@ See the http://unruhschuh.github.io/MrWriter/[project homepage] for more informa
 https://tooomm.github.io/github-release-stats/?username=unruhschuh&repository=MrWriter[Release stats]
 
 == Build
-=== Without conan
-* Download and install http://www.qt.io/download/[Qt]
-* Run in the terminal
-** `git clone https://github.com/unruhschuh/MrWriter.git`
-** `cd MrWriter`
-** `mkdir build`
-** `cd build`
-** `cmake ..`
-** `cmake --build .`
+=== Requirements
+* CMake 3.16 or newer
+* A C++20 compiler (GCC, Clang, Apple Clang or MSVC 2022)
+* Qt 6 with the Widgets, Gui, Core, Xml, PrintSupport, Concurrent and Test modules (all part of Qt Base)
+* zlib
 
-=== With conan
-* Download and install http://www.conan.io[conan]
-* Run in the terminal
-** `git clone https://github.com/unruhschuh/MrWriter.git`
-** `cd MrWriter`
-** `mkdir build`
-** `cd build`
-** `conan install ..`
-** `cmake ..`
-** `cmake --build .`
+Get the sources:
 
-== The latest and greatest
-For testing purposes you may download the latests build by clicking on one of the "build passing" buttons.
-There you'll find the build logs.
-At the bottom there is a url of the form `https://transfer.sh/342Xasf/XXX.Y` where `Y` is either zip/dmg/AppImage depending on the platforms Windows / Mac / Linux.
-Copy that and paste it into your browser's url field or use `wget` in the command line.
+----
+git clone https://github.com/majd04-ad/MrWriter.git
+cd MrWriter
+----
 
-== Known issues
-=== Fonts fail to load on Ubuntu with the AppImage
-This seems to be an issue with Qt in conan. As a workaround, run the AppImage using `FONTCONFIG_PATH=/etc/fonts ./MrWriter-b71ccd2-x86_64.AppImage`.
+=== Linux
+Install the dependencies, for example:
+
+* Arch Linux: `sudo pacman -S --needed base-devel cmake ninja qt6-base zlib`
+* Debian / Ubuntu: `sudo apt install build-essential cmake ninja-build qt6-base-dev libgl-dev zlib1g-dev`
+
+Then build and run:
+
+----
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/bin/MrWriter
+----
+
+=== macOS
+Install Qt 6 with the https://www.qt.io/download-qt-installer[Qt online installer] or with Homebrew (`brew install qt cmake ninja`), then:
+
+----
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x.y/macos
+cmake --build build
+open build/bin/MrWriter.app
+----
+
+With Homebrew's Qt, use `-DCMAKE_PREFIX_PATH="$(brew --prefix qt)"`.
+
+=== Windows
+Install Qt 6 for MSVC 2022 (64-bit) with the https://www.qt.io/download-qt-installer[Qt online installer], and zlib with https://vcpkg.io[vcpkg] (`vcpkg install zlib:x64-windows`).
+Then, in a Developer PowerShell for Visual Studio 2022:
+
+----
+cmake -B build -DCMAKE_PREFIX_PATH=C:\Qt\6.x.y\msvc2022_64 -DCMAKE_TOOLCHAIN_FILE=C:\path\to\vcpkg\scripts\buildsystems\vcpkg.cmake
+cmake --build build --config Release
+build\bin\Release\MrWriter.exe
+----
+
+=== Tests
+
+----
+ctest --test-dir build --output-on-failure
+----
+
+With the Visual Studio generator, add `-C Release`.
+
+== Continuous integration
+Every push and pull request is built and tested on Linux, macOS and Windows by GitHub Actions (`.github/workflows/build.yml`).
+The CI does not publish binaries; see `documentation/Release_Howto.adoc` for packaging.
