@@ -38,6 +38,13 @@ void Document::paintPage(size_t pageNum, QPainter &painter, qreal zoom)
     pages[pageNum].paint(painter, zoom);
 }
 
+// The PDF page size of a document page: its size in points, without snapping to a standard
+// size that is close to it. Qt writes PDF page sizes in whole points, rounding fractions.
+static QPageSize pdfPageSize(const Page &page)
+{
+    return QPageSize(QSizeF(page.width(), page.height()), QPageSize::Point, QString(), QPageSize::ExactMatch);
+}
+
 void Document::exportPDF(QString fileName)
 {
     // One PDF page per document page, at 72 dpi and without margins, so that
@@ -45,7 +52,7 @@ void Document::exportPDF(QString fileName)
     QPdfWriter pdfWriter(fileName);
     pdfWriter.setResolution(72);
     pdfWriter.setPageMargins(QMarginsF(0, 0, 0, 0));
-    pdfWriter.setPageSize(QPageSize(QSizeF(pages[0].width(), pages[0].height()), QPageSize::Point));
+    pdfWriter.setPageSize(pdfPageSize(pages[0]));
 
     QPainter painter;
     painter.begin(&pdfWriter);
@@ -59,7 +66,7 @@ void Document::exportPDF(QString fileName)
         pages[pageNum].paint(painter, 1.0, QRect(0, 0, 0, 0));
 
         if (pageNum + 1 < pages.size()) {
-            pdfWriter.setPageSize(QPageSize(QSize(pages[pageNum + 1].width(), pages[pageNum + 1].height())));
+            pdfWriter.setPageSize(pdfPageSize(pages[pageNum + 1]));
             pdfWriter.newPage();
         }
     }

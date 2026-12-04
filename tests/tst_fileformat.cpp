@@ -378,16 +378,30 @@ void TestFileFormat::exportPdfWritesEveryPage()
     landscape.setHeight(595.0);
     doc.pages.push_back(landscape);
 
+    // Qt writes PDF page sizes in whole points, so fractions round to the nearest point.
+    // Sizes close to a standard size are kept: 594 x 841 does not snap to A4 (595 x 842).
+    MrDoc::Page fractional;
+    fractional.setWidth(420.5);
+    fractional.setHeight(297.25);
+    doc.pages.push_back(fractional);
+
+    MrDoc::Page almostA4;
+    almostA4.setWidth(594.0);
+    almostA4.setHeight(841.0);
+    doc.pages.push_back(almostA4);
+
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString pdf = dir.filePath(QStringLiteral("export.pdf"));
     doc.exportPDF(pdf);
 
     const QList<PdfPage> pages = readQtPdfPages(pdf);
-    QCOMPARE(pages.size(), 3);
+    QCOMPARE(pages.size(), 5);
     QCOMPARE(pages.at(0).mediaBox, QSizeF(595, 842));
     QCOMPARE(pages.at(1).mediaBox, QSizeF(400, 300));
     QCOMPARE(pages.at(2).mediaBox, QSizeF(842, 595));
+    QCOMPARE(pages.at(3).mediaBox, QSizeF(421, 297));
+    QCOMPARE(pages.at(4).mediaBox, QSizeF(594, 841));
     for (const PdfPage &page : pages) {
         QVERIFY(!page.content.isEmpty());
     }
