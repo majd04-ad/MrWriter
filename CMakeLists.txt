@@ -113,52 +113,55 @@ target_include_directories(MrWriterCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(MrWriterCore PUBLIC Qt6::Core Qt6::Gui PRIVATE ZLIB::ZLIB)
 mrwriter_target_defaults(MrWriterCore)
 
-# Application: widgets, input handling, undo commands and dialogs.
-set(SOURCES
-    artwork/myresource.qrc
+# Application: widgets, input handling, undo commands and dialogs. Everything but
+# main() and the resources is a static library, so that tests can use the widgets.
+add_library(MrWriterApp STATIC
     src/colorbutton.cpp
+    src/colorbutton.h
     src/commands.cpp
+    src/commands.h
     src/keypresseater.cpp
-    src/main.cpp
+    src/keypresseater.h
     src/mainwindow.cpp
+    src/mainwindow.h
     src/pagesettingsdialog.cpp
+    src/pagesettingsdialog.h
     src/quickmenu.cpp
+    src/quickmenu.h
     src/quickmenu.ui
     src/settingsdialog.cpp
+    src/settingsdialog.h
     src/settingsdialog.ui
     src/tabletapplication.cpp
-    src/widget.cpp
-    )
-
-set(HEADERS
-    src/colorbutton.h
-    src/commands.h
-    src/keypresseater.h
-    src/mainwindow.h
-    src/pagesettingsdialog.h
-    src/quickmenu.h
-    src/settingsdialog.h
     src/tabletapplication.h
+    src/widget.cpp
     src/widget.h
+    )
+target_link_libraries(MrWriterApp PUBLIC MrWriterCore Qt6::Widgets Qt6::Core Qt6::Gui)
+mrwriter_target_defaults(MrWriterApp)
+
+set(SOURCES
+    artwork/myresource.qrc
+    src/main.cpp
     )
 
 if (APPLE)
   set(osx_icon "${CMAKE_SOURCE_DIR}/artwork/macos/MrWriter.icns")
   set_source_files_properties(${osx_icon} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
-  add_executable(MrWriter MACOSX_BUNDLE ${osx_icon} ${SOURCES} ${HEADERS})
+  add_executable(MrWriter MACOSX_BUNDLE ${osx_icon} ${SOURCES})
   set_target_properties(MrWriter PROPERTIES
       BUNDLE True
       MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/artwork/macos/Info.plist
   )
 else()
-  add_executable(MrWriter ${SOURCES} ${HEADERS})
+  add_executable(MrWriter ${SOURCES})
 endif()
 
 if (WIN32)
   set_target_properties(MrWriter PROPERTIES WIN32_EXECUTABLE true)
 endif()
 
-target_link_libraries(MrWriter PRIVATE MrWriterCore Qt6::Widgets Qt6::Core Qt6::Gui)
+target_link_libraries(MrWriter PRIVATE MrWriterApp)
 mrwriter_target_defaults(MrWriter)
 
 # Installation: the application, and on Linux its desktop entry and icon.
