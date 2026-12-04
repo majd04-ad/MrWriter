@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum OS X deployment version")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS deployment version (Qt 6.8 LTS supports macOS 12 and later)")
 
 file(READ src/version.h ver)
 
@@ -20,15 +20,6 @@ project(MrWriter VERSION ${MR_WRITER_VERSION})
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-set(CONAN_BUILD_INFO_FILE ${CMAKE_BINARY_DIR}/conanbuildinfo.cmake)
-if (EXISTS ${CONAN_BUILD_INFO_FILE})
-  include(${CONAN_BUILD_INFO_FILE})
-  conan_basic_setup(KEEP_RPATHS)
-  set(USE_CONAN TRUE)
-else()
-  set(USE_CONAN FALSE)
-endif()
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
@@ -136,7 +127,9 @@ endif()
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set_property(TARGET MrWriter PROPERTY POSITION_INDEPENDENT_CODE ON)
-target_compile_options(MrWriter PRIVATE -fPIC)
+if (NOT MSVC)
+  target_compile_options(MrWriter PRIVATE -fPIC)
+endif()
 find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml Test PrintSupport Concurrent)
 
 find_package(ZLIB REQUIRED)
@@ -151,11 +144,7 @@ if (CMAKE_BUILD_TYPE MATCHES Release)
   target_compile_definitions(MrWriter PRIVATE QT_NO_DEBUG_OUTPUT)
 endif()
 
-if (${USE_CONAN})
-  set(LIBS ${CONAN_LIBS})
-else()
-  set(LIBS Qt6::Widgets Qt6::Core Qt6::Gui Qt6::Xml Qt6::Test Qt6::PrintSupport Qt6::Concurrent z)
-endif()
+set(LIBS Qt6::Widgets Qt6::Core Qt6::Gui Qt6::Xml Qt6::Test Qt6::PrintSupport Qt6::Concurrent ZLIB::ZLIB)
 message(${LIBS})
 
 target_link_libraries(MrWriter ${LIBS})
