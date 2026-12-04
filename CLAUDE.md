@@ -1,0 +1,114 @@
+# CLAUDE.md
+
+This file provides architectural, coding, and project management guidance for Claude Code (`claude.ai/code`) when working in the **MrWriter** repository.
+
+## 1. Project Identity & Core Principles
+- **Project:** **MrWriter**, a low-latency, stylus-first digital blackboard and handwriting application built with modern C++20 and Qt6 (`QtWidgets`).
+- **License & Attribution:** **GPL-3.0-or-later**. Always preserve existing upstream copyright headers (`Thomas Leitz`) in modified files, and prepend new copyright notices above upstream headers when creating or substantially refactoring modules.
+- **Architectural Tenet:** Keep runtime dependencies strictly minimal (`Qt6::Widgets`, `Qt6::Svg`, `Qt6::PrintSupport`, `Qt6::Xml`). Preserve the double-buffered overlay pixmap canvas architecture unless an explicit architectural change is approved.
+
+---
+
+## 2. Build, Test & Verification Commands
+Always configure out-of-tree and export `compile_commands.json` so the `clangd` language server resolves symbols accurately.
+
+```bash
+# Configure (Debug with full compiler warnings and compile commands)
+cmake -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+# Build application and test targets (Generator agnostic)
+cmake --build build
+
+# Run unit tests
+ctest --test-dir build --output-on-failure
+
+# Run natively on Wayland
+QT_QPA_PLATFORM=wayland ./build/MrWriter
+
+# Run with fractional scale verification
+QT_SCALE_FACTOR=1.25 QT_QPA_PLATFORM=wayland ./build/MrWriter
+
+# Format modified C++ files (if .clang-format is configured)
+clang-format -i src/**/*.cpp src/**/*.h
+```
+
+---
+
+## 3. Repository Layout
+- `src/` — Core C++ application sources, document/stroke models, rendering engine, input handling, and QtWidgets UI.
+- `artwork/` — Scalable SVG icons, Qt `.qrc` resource manifests, and freedesktop integration files (`.desktop`, AppStream `.metainfo.xml`).
+- `docs/` — Architecture Decision Records (`docs/adr/`), `.moj`/`.xoj` file format specifications, and contributor guidelines.
+- `tests/` — Headless `Qt6::Test` unit tests verifying document serialization, stroke geometry, undo/redo commands, and crash recovery.
+
+---
+
+## 4. C++20 & Qt6 Coding Standards
+
+### Language & Compiler Hygiene
+- Target **C++20** (`CMAKE_CXX_STANDARD 20`, `CMAKE_CXX_STANDARD_REQUIRED ON`).
+- Compile with `-Wall -Wextra -Wpedantic` (and `-Wold-style-cast` / `-Wshadow` on newly written modules).
+- **Zero Warning Suppression:** Fix all compiler and Qt deprecation warnings at their source; never silence warnings with preprocessor macros or `#pragma` directives.
+
+### Modern Qt6 Idioms
+- **Signals & Slots:** Exclusively use compile-time checked pointer-to-member syntax:
+  ```cpp
+  connect(sender, &Sender::signalName, receiver, &Receiver::slotName);
+  ```
+  Never use string-based `SIGNAL(...)` or `SLOT(...)` macros.
+- **Stylus & Pointer Input:** Read stylus coordinates and tilt via `QTabletEvent::position()`, `globalPosition()`, `pressure()`, `xTilt()`, `yTilt()`, and `pointingDevice()->pointerType()`.
+- **Hover & Enter Events:** Match Qt6 event signatures strictly (`void enterEvent(QEnterEvent *event) override`).
+- **Text & XML Serialization:** Use UTF-8 `QXmlStreamReader`, `QXmlStreamWriter`, and `QStringConverter`.
+- **Containers & Regex:** Prefer `QRegularExpression` for pattern matching, standard containers (`std::vector`, `std::list`) for non-Qt data structures, and `qsizetype` for Qt container indexing.
+
+### Ownership, Naming & Header Order
+- **Memory Management:** Rely on Qt parent-child ownership for `QObject` and `QWidget` hierarchies, and `std::unique_ptr` or value semantics for non-`QObject` model objects. Raw `new` is only valid when ownership is immediately transferred to a parent `QObject` or layout.
+- **Naming Conventions:**
+  - Classes, Structs & Enums: `PascalCase` (`StrokeCanvas`, `QuickMenu`)
+  - Methods & Local Variables: `camelCase` (`updateOverlayPixmap`, `strokeWidth`)
+  - Member Variables: `m_camelCase` (`m_activeTool`, `m_undoStack`)
+  - Constants & Enumerators: `PascalCase` or `kCamelCase`
+- **Include Order:** Order includes from most specific to most general:
+  1. Corresponding module `.h` file
+  2. Project headers (`"..."`)
+  3. Qt headers (`<QWidget>`, `<QPainter>`)
+  4. C++ standard library headers (`<memory>`, `<vector>`)
+
+---
+
+## 5. Wayland, HiDPI & UI/UX Guardrails
+- **Wayland Popup Positioning:** Never position floating menus or radial selectors (such as `Quickmenu`) using global screen coordinates (`move(QCursor::pos())`) or frameless top-level tool windows. Always parent popups to an active `QWidget` and present them as `Qt::Popup` (`xdg_popup`) via `popup()` and `mapToGlobal()` so Wayland compositors place them accurately across multi-monitor and fractional-scaling setups.
+- **Fractional HiDPI & Crisp Rendering:**
+  - Qt 6 defaults to Pass-Through fractional scaling natively. Do not manually force integer rounding.
+  - Perform all stroke geometry and canvas rendering in logical `qreal` coordinates, scaling backing pixmaps by `devicePixelRatioF()` so strokes remain crisp at arbitrary fractional display scales.
+- **Theme-Native Styling:**
+  - Never hardcode light-mode hex colors (`#ffffff`, `#000000`) in UI chrome. Derive surfaces, borders, and accents from `QPalette` roles (`QPalette::Window`, `QPalette::Base`, `QPalette::Highlight`) so the interface adapts natively to desktop dark and light themes.
+  - Use scalable SVG icons (`Qt::Svg`) and `QIcon::fromTheme(...)` with bundled SVG fallbacks.
+- **XDG Base Directory Compliance:** Store configuration in `QStandardPaths::AppConfigLocation` and autosave/crash-recovery snapshots in `QStandardPaths::AppDataLocation`. Never write dotfiles directly into `$HOME`.
+
+---
+
+## 6. Project Management & Workflow Rules
+
+### Execution Discipline
+1. **Plan Before Broad Changes:** Before modifying more than 3 files or altering core abstractions, inspect affected headers and callers and outline a concise file-by-file plan.
+2. **Atomic Conventional Commits:** Keep commits focused on single logical changes using standard prefixes:
+   - `build:` CMake configuration, dependencies, packaging
+   - `fix(wayland):` / `fix(input):` scoped bug fixes
+   - `feat(ui):` / `feat(canvas):` scoped feature additions
+   - `refactor:` internal restructuring with no behavior change
+   - `test:` unit and integration tests
+   - `docs:` documentation and ADRs
+3. **Mandatory Build & Test Gate:** Never complete a task with compiler errors, new warnings, or failing tests. Run `cmake --build build` and `ctest --test-dir build` after every C++ or CMake edit.
+4. **File Format Stability:** Maintain strict backward compatibility with `.moj` and `.xoj` XML stroke documents. Any schema extension must increment an explicit version attribute while preserving read compatibility with existing files.
+5. **Architecture Decision Records (`docs/adr/`):** Document major architectural choices (such as external rendering libraries, undo-stack changes, or storage extensions) as numbered Markdown records (`0001-title.md`) capturing context, decision, and trade-offs.
+
+---
+
+## 7. Explicit Confirmation Required
+Request confirmation before performing any of the following:
+- Adding external dependencies beyond core `Qt6` modules.
+- Modifying `.moj` or `.xoj` XML schemas or default file extensions.
+- Replacing the overlay pixmap canvas rendering pipeline.
+- Removing legacy upstream modules or altering GPL-3.0 license headers.
