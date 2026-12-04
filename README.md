@@ -81,6 +81,10 @@ Debug builds can print what MrWriter does, by category: `mrwriter.document`, `mr
 QT_LOGGING_RULES="mrwriter.*.debug=true" ./build/bin/MrWriter
 ```
 
+Messages go to the terminal only when MrWriter runs in one. Started another way, for example from
+the application menu, it logs to the systemd journal on Linux (`journalctl --user -t MrWriter`);
+`QT_FORCE_STDERR_LOGGING=1` sends them to standard error instead.
+
 ## Continuous integration
 
 Every push and pull request is built and tested on Linux, macOS and Windows by GitHub Actions (`.github/workflows/build.yml`).
