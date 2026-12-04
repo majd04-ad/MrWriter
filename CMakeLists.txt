@@ -139,7 +139,6 @@ set(HEADERS
     src/quickmenu.h
     src/settingsdialog.h
     src/tabletapplication.h
-    src/tictoc.h
     src/widget.h
     )
 
