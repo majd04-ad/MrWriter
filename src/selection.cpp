@@ -167,6 +167,8 @@ bool Selection::empty()
 
 void Selection::paint(QPainter &painter, qreal zoom, QRectF region)
 {
+    Q_UNUSED(region)
+
     QTransform scaleTrans;
     scaleTrans = scaleTrans.scale(zoom, zoom);
 

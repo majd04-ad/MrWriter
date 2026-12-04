@@ -13,6 +13,7 @@ class Document
 public:
     Document();
     Document(const Document &doc);
+    Document &operator=(const Document &doc) = default;
 
     void exportPDF(QString fileName);
 

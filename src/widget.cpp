@@ -997,8 +997,6 @@ void Widget::continueRuling(QPointF mousePos)
     QPointF pagePos = getPagePosFromMousePos(mousePos, m_drawingOnPage);
     QPointF previousPagePos = getPagePosFromMousePos(m_previousMousePos, m_drawingOnPage);
 
-    QPointF firstPagePos = m_currentStroke.points.at(0);
-
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
         previousPagePos = pagePosToGrid(previousPagePos);
@@ -1251,7 +1249,6 @@ void Widget::stopTexting(QPointF mousePos)
 {
     qDebug() << Q_FUNC_INFO;
     size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(m_firstMousePos, pageNum) - QPointF(0.0, m_textEdit->font().pointSizeF() / 2.0 / m_zoom);
 
     m_currentText.m_text = m_textEdit->toPlainText();
 
@@ -2396,10 +2393,12 @@ void Widget::dragEnterEvent(QDragEnterEvent *event)
 
 void Widget::dragMoveEvent(QDragMoveEvent *event)
 {
+    Q_UNUSED(event)
 }
 
 void Widget::dragLeaveEvent(QDragLeaveEvent *event)
 {
+    Q_UNUSED(event)
 }
 
 void Widget::dropEvent(QDropEvent *event)

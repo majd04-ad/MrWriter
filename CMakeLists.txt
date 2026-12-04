@@ -128,7 +128,7 @@ endif()
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set_property(TARGET MrWriter PROPERTY POSITION_INDEPENDENT_CODE ON)
 if (NOT MSVC)
-  target_compile_options(MrWriter PRIVATE -fPIC)
+  target_compile_options(MrWriter PRIVATE -fPIC -Wall -Wextra -Wpedantic)
 endif()
 find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml PrintSupport)
 
