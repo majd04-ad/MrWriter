@@ -140,13 +140,13 @@ void MainWindow::setTitle()
 void MainWindow::createActions()
 {
   newWindowAct = new QAction(tr("New &Window"), this);
-  newWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL + Qt::Modifier::SHIFT + Qt::Key_N));
+  newWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_N));
   newWindowAct->setStatusTip(tr("New Window"));
   connect(newWindowAct, SIGNAL(triggered()), this, SLOT(newWindow()));
   this->addAction(newWindowAct);
 
   cloneWindowAct = new QAction(tr("Clone Window"), this);
-  cloneWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL + Qt::Modifier::SHIFT + Qt::Key_C));
+  cloneWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_C));
   cloneWindowAct->setStatusTip(tr("Clone Window"));
   connect(cloneWindowAct, SIGNAL(triggered()), this, SLOT(cloneWindow()));
   this->addAction(cloneWindowAct);

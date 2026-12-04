@@ -85,8 +85,8 @@ void Document::exportPDF(QString fileName)
 
   pdfWriter.setPageSize(QPageSize(QSizeF(pages[0].width(), pages[0].height()), QPageSize::Point));
   pdfWriter.setPageMargins(QMarginsF(0, 0, 0, 0));
-  qreal zoomW = ((qreal)pdfWriter.pageRect().width()) / ((qreal)pdfWriter.paperRect().width());
-  qreal zoomH = ((qreal)pdfWriter.pageRect().height()) / ((qreal)pdfWriter.paperRect().height());
+  qreal zoomW = ((qreal)pdfWriter.pageRect(QPrinter::DevicePixel).width()) / ((qreal)pdfWriter.paperRect(QPrinter::DevicePixel).width());
+  qreal zoomH = ((qreal)pdfWriter.pageRect(QPrinter::DevicePixel).height()) / ((qreal)pdfWriter.paperRect(QPrinter::DevicePixel).height());
   qreal zoom = zoomW;
   if (zoomH < zoomW)
     zoom = zoomH;
@@ -164,8 +164,8 @@ bool Document::loadXOJ(QString fileName)
     if (reader.name() == "page" && reader.tokenType() == QXmlStreamReader::StartElement)
     {
       QXmlStreamAttributes attributes = reader.attributes();
-      QStringRef width = attributes.value("", "width");
-      QStringRef height = attributes.value("", "height");
+      QStringView width = attributes.value("", "width");
+      QStringView height = attributes.value("", "height");
       Page newPage;
       newPage.setWidth(width.toDouble());
       newPage.setHeight(height.toDouble());
@@ -176,21 +176,21 @@ bool Document::loadXOJ(QString fileName)
     if (reader.name() == "background" && reader.tokenType() == QXmlStreamReader::StartElement)
     {
       QXmlStreamAttributes attributes = reader.attributes();
-      QStringRef color = attributes.value("", "color");
+      QStringView color = attributes.value("", "color");
       QColor newColor = MrDoc::stringToColor(color.toString());
       pages.back().setBackgroundColor(newColor);
     }
     if (reader.name() == "stroke" && reader.tokenType() == QXmlStreamReader::StartElement)
     {
       QXmlStreamAttributes attributes = reader.attributes();
-      QStringRef tool = attributes.value("", "tool");
+      QStringView tool = attributes.value("", "tool");
       if (tool == "pen")
       {
         Stroke newStroke;
         newStroke.pattern = MrDoc::solidLinePattern;
-        QStringRef color = attributes.value("", "color");
+        QStringView color = attributes.value("", "color");
         newStroke.color = MrDoc::stringToColor(color.toString());
-        QStringRef strokeWidth = attributes.value("", "width");
+        QStringView strokeWidth = attributes.value("", "width");
         QStringList strokeWidthList = strokeWidth.toString().split(" ");
         newStroke.penWidth = strokeWidthList.at(0).toDouble();
         newStroke.pressures.append(newStroke.penWidth / strokeWidthList.at(0).toDouble());
@@ -375,7 +375,7 @@ bool Document::loadMOJ(QString fileName)
     if (reader.name() == "MrWriter" && reader.tokenType() == QXmlStreamReader::StartElement)
     {
       QXmlStreamAttributes attributes = reader.attributes();
-      QStringRef docversion = attributes.value("document-version");
+      QStringView docversion = attributes.value("document-version");
       if (docversion.toInt() > DOC_VERSION)
       {
         // TODO warn about newer document version
@@ -384,8 +384,8 @@ bool Document::loadMOJ(QString fileName)
     if (reader.name() == "page" && reader.tokenType() == QXmlStreamReader::StartElement)
     {
       QXmlStreamAttributes attributes = reader.attributes();
-      QStringRef width = attributes.value("", "width");
-      QStringRef height = attributes.value("", "height");
+      QStringView width = attributes.value("", "width");
+      QStringView height = attributes.value("", "height");
       Page newPage;
       newPage.setWidth(width.toDouble());
       newPage.setHeight(height.toDouble());
@@ -395,14 +395,14 @@ bool Document::loadMOJ(QString fileName)
     if (reader.name() == "background" && reader.tokenType() == QXmlStreamReader::StartElement)
     {
       QXmlStreamAttributes attributes = reader.attributes();
-      QStringRef color = attributes.value("", "color");
+      QStringView color = attributes.value("", "color");
       QColor newColor = MrDoc::stringToColor(color.toString());
       pages.back().setBackgroundColor(newColor);
     }
     if (reader.name() == "stroke" && reader.tokenType() == QXmlStreamReader::StartElement)
     {
       QXmlStreamAttributes attributes = reader.attributes();
-      QStringRef tool = attributes.value("", "tool");
+      QStringView tool = attributes.value("", "tool");
       if (tool == "pen")
       {
         Stroke newStroke;

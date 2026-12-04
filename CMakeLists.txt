@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.3.0)
+cmake_minimum_required(VERSION 3.16)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum OS X deployment version")
@@ -18,7 +18,8 @@ set(MR_WRITER_VERSION "${ver_major}.${ver_minor}.${ver_patch}")
 
 project(MrWriter VERSION ${MR_WRITER_VERSION})
 
-set (CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CONAN_BUILD_INFO_FILE ${CMAKE_BINARY_DIR}/conanbuildinfo.cmake)
 if (EXISTS ${CONAN_BUILD_INFO_FILE})
@@ -136,14 +137,7 @@ endif()
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set_property(TARGET MrWriter PROPERTY POSITION_INDEPENDENT_CODE ON)
 target_compile_options(MrWriter PRIVATE -fPIC)
-find_package(Qt5Widgets REQUIRED)
-find_package(Qt5Core REQUIRED)
-find_package(Qt5Gui REQUIRED)
-find_package(Qt5Xml REQUIRED)
-find_package(Qt5Test REQUIRED)
-find_package(Qt5PrintSupport REQUIRED)
-find_package(Qt5Concurrent REQUIRED)
-find_package(Qt5Test REQUIRED)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml Test PrintSupport Concurrent)
 
 find_package(ZLIB REQUIRED)
 
@@ -160,7 +154,7 @@ endif()
 if (${USE_CONAN})
   set(LIBS ${CONAN_LIBS})
 else()
-  set(LIBS Qt5::Widgets Qt5::Core Qt5::Gui Qt5::Xml Qt5::Test Qt5::PrintSupport Qt5::Concurrent Qt5::Test z)
+  set(LIBS Qt6::Widgets Qt6::Core Qt6::Gui Qt6::Xml Qt6::Test Qt6::PrintSupport Qt6::Concurrent z)
 endif()
 message(${LIBS})
 
