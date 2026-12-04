@@ -21,19 +21,24 @@ under any version, and this fork uses GPL-3.0-or-later.
   copyright line goes above the upstream one.
 - The full license text stays in `LICENSE`.
 
-## Open question: code from Stack Overflow
+## Code copied from Stack Overflow and the Qt forum
 
-Three files contain code copied from Stack Overflow answers, and keep their
-link to the source:
+Upstream contained code copied from posts that were licensed CC BY-SA 3.0
+(Stack Overflow, 2012 and 2014) or carried no license at all (Qt forum,
+2014). Neither is compatible with the GPL. All of it has been removed:
 
-- `src/qcompressor.h` and `src/qcompressor.cpp`: a gzip helper, from
-  answer 24949005 (2014).
-- `src/tictoc.h`: a timing helper, from answer 13485583 (2012).
+- `src/tictoc.h`, a timing helper from Stack Overflow answer 13485583, was
+  unused and is deleted.
+- The `BUILD` macro in `src/version.h`, from a Qt forum post, was only used
+  by commented-out code and is deleted.
+- `src/qcompressor.h` and `src/qcompressor.cpp`, a gzip helper from Stack
+  Overflow answer 24949005, are replaced by original code in `src/gzip.h`
+  and `src/gzip.cpp`. A comparison of the old and new code showed
+  byte-identical output and the same results for valid and invalid input.
 
-`src/version.h` only took an idea, which is not copyrightable.
+`src/version.h` still credits Stack Overflow answer 13341571 for an idea.
+What remains in that file is plain version `#define`s, which are not
+copyrightable.
 
-Answers from those years were posted under CC BY-SA 3.0, which is not
-compatible with the GPL. They are marked GPL-3.0-or-later like the rest of
-the code for now. Replacing both helpers with original code would settle the
-question: the gzip helper is a short use of zlib, and nothing includes
-`tictoc.h`.
+New code taken from elsewhere must come under a GPL-compatible license and
+name its source.
