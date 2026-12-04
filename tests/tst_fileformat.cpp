@@ -1,0 +1,312 @@
+// SPDX-FileCopyrightText: 2026 Majd Abu Diab
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Tests for the document file formats as they behave today: loading the sample
+// documents, and save/load round trips for .moj and .xoj. They pin the current
+// behavior so that later changes cannot silently break existing documents.
+
+#include "document.h"
+#include "image.h"
+#include "qcompressor.h"
+#include "stroke.h"
+#include "text.h"
+
+#include <QFile>
+#include <QImage>
+#include <QTemporaryDir>
+#include <QTest>
+
+using MrDoc::Document;
+using MrDoc::Stroke;
+
+namespace
+{
+
+QString dataFile(const QString &name)
+{
+    return QStringLiteral(MRWRITER_TEST_DATA_DIR "/") + name;
+}
+
+const Stroke *strokeAt(Document &doc, size_t page, size_t element)
+{
+    return dynamic_cast<const Stroke *>(doc.pages.at(page).elements().at(element).get());
+}
+
+QByteArray decompressedFile(const QString &fileName)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    QByteArray uncompressed;
+    QCompressor::gzipDecompress(file.readAll(), uncompressed);
+    return uncompressed;
+}
+
+Stroke makeStroke(QPolygonF points, QVector<qreal> pressures, QColor color, qreal penWidth, QVector<qreal> pattern)
+{
+    Stroke stroke;
+    stroke.points = points;
+    stroke.pressures = pressures;
+    stroke.color = color;
+    stroke.penWidth = penWidth;
+    stroke.pattern = pattern;
+    return stroke;
+}
+
+// QCOMPARE returns from this helper only: callers check QTest::currentTestFailed().
+void compareStrokes(const Stroke &actual, const Stroke &expected)
+{
+    QCOMPARE(actual.points, expected.points);
+    QCOMPARE(actual.pressures, expected.pressures);
+    QCOMPARE(actual.color, expected.color);
+    QCOMPARE(actual.penWidth, expected.penWidth);
+    QCOMPARE(actual.pattern, expected.pattern);
+}
+
+}
+
+class TestFileFormat : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void loadSampleDocuments_data();
+    void loadSampleDocuments();
+    void mojRoundTripPreservesSampleDocuments_data();
+    void mojRoundTripPreservesSampleDocuments();
+    void mojSaveIsStable();
+    void mojRoundTripPreservesAllElementTypes();
+    void xojRoundTripPreservesStrokes();
+    void loadFailsForMissingFile();
+    void gzipRoundTrip();
+    void gzipRejectsInvalidData();
+};
+
+void TestFileFormat::loadSampleDocuments_data()
+{
+    QTest::addColumn<QString>("file");
+    QTest::addColumn<int>("pageCount");
+    QTest::addColumn<int>("strokeCount");
+
+    QTest::newRow("MrWriter.moj") << QStringLiteral("MrWriter.moj") << 1 << 8;
+    QTest::newRow("pen_button_menu.moj") << QStringLiteral("pen_button_menu.moj") << 1 << 112;
+}
+
+void TestFileFormat::loadSampleDocuments()
+{
+    QFETCH(QString, file);
+    QFETCH(int, pageCount);
+    QFETCH(int, strokeCount);
+
+    Document doc;
+    QVERIFY(doc.loadMOJ(dataFile(file)));
+
+    QCOMPARE(doc.pages.size(), size_t(pageCount));
+    QCOMPARE(doc.pages.at(0).width(), 595.0);
+    QCOMPARE(doc.pages.at(0).height(), 842.0);
+    QCOMPARE(doc.pages.at(0).backgroundColor(), QColor(Qt::white));
+
+    const auto &elements = doc.pages.at(0).elements();
+    QCOMPARE(elements.size(), size_t(strokeCount));
+    for (const auto &element : elements) {
+        auto stroke = dynamic_cast<const Stroke *>(element.get());
+        QVERIFY(stroke);
+        QVERIFY(!stroke->points.isEmpty());
+        QCOMPARE(stroke->pressures.size(), stroke->points.size());
+    }
+}
+
+void TestFileFormat::mojRoundTripPreservesSampleDocuments_data()
+{
+    loadSampleDocuments_data();
+}
+
+void TestFileFormat::mojRoundTripPreservesSampleDocuments()
+{
+    QFETCH(QString, file);
+
+    Document original;
+    QVERIFY(original.loadMOJ(dataFile(file)));
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("saved.moj"));
+    QVERIFY(original.saveMOJ(saved));
+
+    Document reloaded;
+    QVERIFY(reloaded.loadMOJ(saved));
+
+    QCOMPARE(reloaded.pages.size(), original.pages.size());
+    for (size_t p = 0; p < original.pages.size(); ++p) {
+        QCOMPARE(reloaded.pages.at(p).width(), original.pages.at(p).width());
+        QCOMPARE(reloaded.pages.at(p).height(), original.pages.at(p).height());
+        QCOMPARE(reloaded.pages.at(p).backgroundColor(), original.pages.at(p).backgroundColor());
+        QCOMPARE(reloaded.pages.at(p).elements().size(), original.pages.at(p).elements().size());
+        for (size_t e = 0; e < original.pages.at(p).elements().size(); ++e) {
+            const Stroke *expected = strokeAt(original, p, e);
+            const Stroke *actual = strokeAt(reloaded, p, e);
+            QVERIFY(expected);
+            QVERIFY(actual);
+            compareStrokes(*actual, *expected);
+            if (QTest::currentTestFailed()) {
+                return;
+            }
+        }
+    }
+
+    QCOMPARE(reloaded.docName(), QStringLiteral("saved"));
+    QCOMPARE(reloaded.path(), dir.path());
+}
+
+void TestFileFormat::mojSaveIsStable()
+{
+    // Saving a reloaded document must produce byte-identical XML.
+    Document doc;
+    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString first = dir.filePath(QStringLiteral("first.moj"));
+    const QString second = dir.filePath(QStringLiteral("second.moj"));
+    QVERIFY(doc.saveMOJ(first));
+
+    Document reloaded;
+    QVERIFY(reloaded.loadMOJ(first));
+    QVERIFY(reloaded.saveMOJ(second));
+
+    const QByteArray firstXml = decompressedFile(first);
+    QVERIFY(!firstXml.isEmpty());
+    QCOMPARE(decompressedFile(second), firstXml);
+}
+
+void TestFileFormat::mojRoundTripPreservesAllElementTypes()
+{
+    Document doc;
+    MrDoc::Page &page = doc.pages.at(0);
+    page.setWidth(600.0);
+    page.setHeight(400.0);
+    page.setBackgroundColor(QColor(255, 255, 0));
+
+    Stroke dashed =
+        makeStroke(QPolygonF({QPointF(10.5, 20.25), QPointF(30, 40), QPointF(50.125, 45)}), {0.5, 0.75, 1.0}, QColor(255, 0, 0), 1.41, MrDoc::dashLinePattern);
+    page.appendElement(dashed.clone());
+
+    MrDoc::Text text;
+    text.m_text = QStringLiteral("Hello <MrWriter> & \"friends\"");
+    text.m_color = QColor(0, 0, 255);
+    text.m_font = QFont(QStringLiteral("Sans Serif"), 14);
+    text.m_transform = QTransform::fromTranslate(100, 200);
+    page.appendElement(text.clone());
+
+    // An image with transparency is stored as PNG, which is lossless.
+    MrDoc::Image image(QPointF(5, 6));
+    image.m_image = QImage(4, 3, QImage::Format_ARGB32);
+    image.m_image.fill(QColor(10, 20, 30, 128));
+    image.m_image.setPixelColor(1, 2, QColor(200, 100, 50, 255));
+    page.appendElement(image.clone());
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("elements.moj"));
+    QVERIFY(doc.saveMOJ(saved));
+
+    Document reloaded;
+    QVERIFY(reloaded.loadMOJ(saved));
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    const MrDoc::Page &reloadedPage = reloaded.pages.at(0);
+    QCOMPARE(reloadedPage.width(), 600.0);
+    QCOMPARE(reloadedPage.height(), 400.0);
+    QCOMPARE(reloadedPage.backgroundColor(), QColor(255, 255, 0));
+    QCOMPARE(reloaded.pages.at(0).elements().size(), size_t(3));
+
+    const Stroke *stroke = strokeAt(reloaded, 0, 0);
+    QVERIFY(stroke);
+    compareStrokes(*stroke, dashed);
+
+    auto reloadedText = dynamic_cast<const MrDoc::Text *>(reloaded.pages.at(0).elements().at(1).get());
+    QVERIFY(reloadedText);
+    QCOMPARE(reloadedText->m_text, text.m_text);
+    QCOMPARE(reloadedText->m_color, text.m_color);
+    QCOMPARE(reloadedText->m_font, text.m_font);
+    QCOMPARE(reloadedText->m_transform, text.m_transform);
+
+    auto reloadedImage = dynamic_cast<const MrDoc::Image *>(reloaded.pages.at(0).elements().at(2).get());
+    QVERIFY(reloadedImage);
+    QCOMPARE(reloadedImage->m_transform, image.m_transform);
+    QCOMPARE(reloadedImage->m_image.convertToFormat(QImage::Format_ARGB32), image.m_image);
+}
+
+void TestFileFormat::xojRoundTripPreservesStrokes()
+{
+    // .xoj stores one width per segment. MrWriter turns those back into pressures assuming
+    // the first pressure is 1.0, so a round trip is exact only for strokes that start at 1.0.
+    // Xournal has no line patterns: every stroke comes back solid.
+    Document doc;
+    MrDoc::Page &page = doc.pages.at(0);
+    page.setBackgroundColor(QColor(200, 220, 255));
+
+    const Stroke stroke = makeStroke(QPolygonF({QPointF(1, 2), QPointF(3.5, 4.25), QPointF(10, 12), QPointF(20, 5)}),
+                                     {1.0, 0.8, 0.6, 0.9},
+                                     QColor(0, 128, 0),
+                                     2.26,
+                                     MrDoc::solidLinePattern);
+    page.appendElement(stroke.clone());
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("strokes.xoj"));
+    QVERIFY(doc.saveXOJ(saved));
+
+    Document reloaded;
+    QVERIFY(reloaded.loadXOJ(saved));
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    QCOMPARE(reloaded.pages.at(0).width(), page.width());
+    QCOMPARE(reloaded.pages.at(0).height(), page.height());
+    QCOMPARE(reloaded.pages.at(0).backgroundColor(), page.backgroundColor());
+    QCOMPARE(reloaded.pages.at(0).elements().size(), size_t(1));
+
+    const Stroke *actual = strokeAt(reloaded, 0, 0);
+    QVERIFY(actual);
+    QCOMPARE(actual->points, stroke.points);
+    QCOMPARE(actual->color, stroke.color);
+    QCOMPARE(actual->penWidth, stroke.penWidth);
+    QCOMPARE(actual->pattern, MrDoc::solidLinePattern);
+    QCOMPARE(actual->pressures.size(), stroke.pressures.size());
+    for (qsizetype i = 0; i < stroke.pressures.size(); ++i) {
+        QVERIFY2(qAbs(actual->pressures.at(i) - stroke.pressures.at(i)) < 1e-5,
+                 qPrintable(QStringLiteral("pressure %1: %2 != %3").arg(i).arg(actual->pressures.at(i)).arg(stroke.pressures.at(i))));
+    }
+}
+
+void TestFileFormat::loadFailsForMissingFile()
+{
+    Document doc;
+    QVERIFY(!doc.loadMOJ(dataFile(QStringLiteral("does-not-exist.moj"))));
+    QVERIFY(!doc.loadXOJ(dataFile(QStringLiteral("does-not-exist.xoj"))));
+}
+
+void TestFileFormat::gzipRoundTrip()
+{
+    QByteArray input;
+    for (int i = 0; i < 100000; ++i) {
+        input.append(char(i * 7 % 251));
+    }
+
+    QByteArray compressed;
+    QVERIFY(QCompressor::gzipCompress(input, compressed));
+    QCOMPARE(compressed.left(2), QByteArray("\x1f\x8b"));
+
+    QByteArray output;
+    QVERIFY(QCompressor::gzipDecompress(compressed, output));
+    QCOMPARE(output, input);
+}
+
+void TestFileFormat::gzipRejectsInvalidData()
+{
+    QByteArray output;
+    QVERIFY(!QCompressor::gzipDecompress(QByteArray("\x1f\x8b this is not deflate data"), output));
+}
+
+QTEST_MAIN(TestFileFormat)
+#include "tst_fileformat.moc"

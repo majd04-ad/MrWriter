@@ -173,3 +173,10 @@ if (UNIX AND NOT APPLE)
       DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
       RENAME MrWriter.png)
 endif()
+
+# Unit tests (Qt Test), run with ctest.
+option(BUILD_TESTING "Build the unit tests" ON)
+if (BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
