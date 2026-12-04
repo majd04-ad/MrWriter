@@ -36,7 +36,7 @@ PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &
     for (index = 0; index < myStandardPageSizes.size(); ++index) {
         standardPaperSizesComboBox->addItem(myStandardPageSizeNames[index], index);
     }
-    connect(standardPaperSizesComboBox, SIGNAL(currentIndexChanged(QString)), this, SLOT(standardPaperSizesComboChanged()));
+    connect(standardPaperSizesComboBox, &QComboBox::currentIndexChanged, this, &PageSettingsDialog::standardPaperSizesComboChanged);
 
     QDoubleValidator *validator = new QDoubleValidator;
     validator->setBottom(1.0);
