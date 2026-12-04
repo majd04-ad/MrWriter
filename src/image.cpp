@@ -21,7 +21,6 @@ void Image::paint(QPainter &painter, qreal zoom, bool last)
     (void)last;
 
     QTransform oldTransform = painter.transform();
-    // QTransform newTransform = m_transform * zoom;
     QTransform newTransform = MrWriter::reallyScaleTransform(m_transform, zoom);
     painter.setTransform(newTransform, true);
 
@@ -68,7 +67,6 @@ bool Image::containedInPolygon(QPolygonF selectionPolygon)
 
     bool containsImage;
     if (MrWriter::polygonIsClockwise(selectionPolygon)) {
-        // if (selectionPolygon.intersects(poly)) // requires Qt >= 5.10
         if (!selectionPolygon.intersected(poly).empty()) {
             containsImage = true;
         } else {

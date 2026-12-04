@@ -18,8 +18,6 @@ Page::Page()
     // set up standard page (Letter, white background)
     setWidth(595.0);
     setHeight(842.0);
-    //    setWidth(600.0);
-    //    setHeight(800.0);
     setBackgroundColor(QColor(255, 255, 255));
 }
 
@@ -185,11 +183,9 @@ std::vector<QPair<std::unique_ptr<Element>, size_t>> Page::getElements(QPolygonF
     std::vector<QPair<std::unique_ptr<Element>, size_t>> elementsAndPositions;
 
     for (size_t i = m_elements.size(); i != 0; --i) {
-        // const auto & element = m_elements.at(i-1);
         auto element = m_elements.at(i - 1).get();
         if (element->containedInPolygon(selectionPolygon)) {
             // add selected element and positions to return vector
-            // elementsAndPositions.append(QPair<std::unique_ptr<Element>, int>(element, i));
             QPair<std::unique_ptr<Element>, size_t> eAndP;
             eAndP.first = element->clone();
             eAndP.second = i - 1;
@@ -214,7 +210,6 @@ std::vector<QPair<std::unique_ptr<Element>, size_t>> Page::removeElements(QPolyg
 void Page::removeElementAt(size_t i)
 {
     m_dirtyRect = m_dirtyRect.united(m_elements[i]->boundingRect());
-    // m_elements.removeAt(i);
     m_elements.erase(m_elements.begin() + static_cast<long>(i));
 }
 

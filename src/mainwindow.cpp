@@ -37,8 +37,6 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
-    //    this->resize(1024,768);
-
     mainWidget = new Widget(this);
     connect(mainWidget, &Widget::select, this, &MainWindow::select);
     connect(mainWidget, &Widget::rectSelect, this, &MainWindow::rectSelect);
@@ -92,7 +90,6 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    // delete ui;
 }
 
 void MainWindow::setTitle()
@@ -179,7 +176,6 @@ void MainWindow::createActions()
     undoAct->setStatusTip(tr("Undo"));
     disconnect(undoAct, &QAction::triggered, nullptr, nullptr);
     connect(undoAct, &QAction::triggered, mainWidget, &Widget::undo);
-    //    disconnect(undoAct, SIGNAL(triggered()), mainWidget->undoStack, SLOT(undo()));
     this->addAction(undoAct); // add to make shortcut work if menubar is hidden
 
     redoAct = mainWidget->m_undoStack.createRedoAction(this);
@@ -188,7 +184,6 @@ void MainWindow::createActions()
     redoAct->setStatusTip(tr("Redo"));
     disconnect(redoAct, &QAction::triggered, nullptr, nullptr);
     connect(redoAct, &QAction::triggered, mainWidget, &Widget::redo);
-    //    disconnect(redoAct, SIGNAL(triggered()), mainWidget->undoStack, SLOT(redo()));
     this->addAction(redoAct); // add to make shortcut work if menubar is hidden
 
     selectAllAct = new QAction(tr("Select &All"), this);
@@ -239,21 +234,19 @@ void MainWindow::createActions()
     connect(zoomInAct, &QAction::triggered, this, &MainWindow::zoomIn);
     this->addAction(zoomInAct); // add to make shortcut work if menubar is hidden
 
-    zoomOutAct = new QAction(QIcon(":/images/zoomOutIcon.png"), tr("Zoom &Out"), this); // QAction(QIcon(":/images/new.png"), tr("&New"), this);
+    zoomOutAct = new QAction(QIcon(":/images/zoomOutIcon.png"), tr("Zoom &Out"), this);
     zoomOutAct->setShortcut(QKeySequence::ZoomOut);
     zoomOutAct->setStatusTip(tr("Zoom Out"));
     connect(zoomOutAct, &QAction::triggered, this, &MainWindow::zoomOut);
     this->addAction(zoomOutAct); // add to make shortcut work if menubar is hidden
 
-    zoomFitWidthAct =
-        new QAction(QIcon(":/images/zoomFitWidthIcon.png"), tr("Zoom to fit width"), this); // QAction(QIcon(":/images/new.png"), tr("&New"), this);
+    zoomFitWidthAct = new QAction(QIcon(":/images/zoomFitWidthIcon.png"), tr("Zoom to fit width"), this);
     zoomFitWidthAct->setStatusTip(tr("Zoom to fit width"));
     zoomFitWidthAct->setShortcut(QKeySequence(Qt::Key_Z));
     connect(zoomFitWidthAct, &QAction::triggered, this, &MainWindow::zoomFitWidth);
     this->addAction(zoomFitWidthAct); // add to make shortcut work if menubar is hidden
 
-    zoomFitHeightAct =
-        new QAction(QIcon(":/images/zoomFitHeightIcon.png"), tr("Zoom to fit Height"), this); // QAction(QIcon(":/images/new.png"), tr("&New"), this);
+    zoomFitHeightAct = new QAction(QIcon(":/images/zoomFitHeightIcon.png"), tr("Zoom to fit Height"), this);
     zoomFitHeightAct->setStatusTip(tr("Zoom to fit Height"));
     zoomFitHeightAct->setShortcut(QKeySequence(Qt::Key_X));
     connect(zoomFitHeightAct, &QAction::triggered, this, &MainWindow::zoomFitHeight);
@@ -615,8 +608,6 @@ void MainWindow::createMenus()
     editMenu->addAction(toTheBackAct);
     editMenu->addSeparator();
     editMenu->addAction(rotateAct);
-    // editMenu->addSeparator();
-    // editMenu->addAction(settingsAct);
 
     pageMenu = menuBar()->addMenu(tr("&Page"));
     pageMenu->addAction(pageAddBeforeAct);
@@ -647,8 +638,6 @@ void MainWindow::createMenus()
     penWidthMenu->addAction(mediumPenWidthAct);
     penWidthMenu->addAction(thickPenWidthAct);
     penWidthMenu->addAction(veryThickPenWidthAct);
-
-    //    toolsMenu->addSeparator();
 
     patternMenu = toolsMenu->addMenu(tr("Line Pattern"));
     patternMenu->addAction(solidPatternAct);
@@ -966,7 +955,6 @@ bool MainWindow::exportXOJ()
 {
     QString dir;
     QString fileName;
-    //    mainWidget->currentDocument.docName().isEmpty()
     dir = QDir::homePath();
     fileName = QFileDialog::getSaveFileName(this, tr("Export XOJ"), dir, tr("Xournal Files (*.xoj)"));
 
@@ -1130,9 +1118,7 @@ void MainWindow::quickmenu()
     mainWidget->disableInput();
     auto quickMenu = new QuickMenu(this);
     quickMenu->setupSignalsAndSlots(this);
-    // quickMenu->move(QCursor::pos() - QPoint(quickMenu->width() / 2, quickMenu->height() / 2));
     quickMenu->move(mapFromGlobal(QCursor::pos()) - QPoint(quickMenu->width() / 2, quickMenu->height() / 2));
-    //  quickMenu->setWindowModality(Qt::WindowModal);
     quickMenu->setAttribute(Qt::WA_DeleteOnClose);
     quickMenu->raise();
     quickMenu->show();
@@ -1274,7 +1260,6 @@ void MainWindow::statusbar()
 
 void MainWindow::fullscreen()
 {
-    // if (fullscreenAct->isChecked())
     if (!isFullScreen()) {
         showFullScreen();
         menuBar()->hide();
@@ -1447,7 +1432,6 @@ void MainWindow::updateGUI()
     } else {
         pasteAct->setDisabled(true);
     }
-    //    toolbarAct->setChecked()
 
     QPixmap pixmap(16, 16);
     pixmap.fill(mainWidget->m_currentColor);
@@ -1463,7 +1447,6 @@ void MainWindow::updateGUI()
 
 void MainWindow::rotate()
 {
-    //    book ok;
     qreal angle = QInputDialog::getDouble(this, tr("Rotate"), tr("Degrees:"), 0, -2147483647, 2147483647, 10);
     mainWidget->rotateSelection(angle);
 }
@@ -1483,7 +1466,6 @@ void MainWindow::cloneWindow()
     window->mainWidget->m_pageBuffer = mainWidget->m_pageBuffer;
     window->mainWidget->m_currentSelection = mainWidget->m_currentSelection;
     window->mainWidget->setCurrentState(mainWidget->currentState());
-    //  window->mainWidget->zoomTo(mainWidget->zoom);
     window->mainWidget->m_zoom = mainWidget->m_zoom;
 
     window->show();

@@ -202,7 +202,6 @@ void Selection::paint(QPainter &painter, qreal zoom, QRectF region)
     } else {
         // draw GrabZones for resizing
         pen.setColor(QColor(127, 127, 127, 255));
-        //    pen.setColor(QColor(255,255,255,255));
         pen.setWidthF(0.5);
         painter.setPen(pen);
         QRect brect = scaleTrans.map(m_selectionPolygon).boundingRect().toRect();
@@ -213,7 +212,6 @@ void Selection::paint(QPainter &painter, qreal zoom, QRectF region)
         painter.drawLine(brect.bottomLeft() - QPointF(ad, 0), brect.bottomRight() + QPointF(ad, 0));
 
         pen.setWidth(2);
-        //    pen.setColor(QColor(0,0,0,127));
         painter.setPen(pen);
         QRectF outerRect = scaleTrans.map(m_selectionPolygon).boundingRect().adjusted(-m_ad, -m_ad, m_ad, m_ad);
         // draw bounding rect
@@ -240,7 +238,6 @@ void Selection::transform(QTransform transform, size_t pageNum)
 
     qreal sx = transform.m11();
     qreal sy = transform.m22();
-    // qreal s = (sx + sy) / 2.0;
 
     for (size_t i = 0; i < m_elements.size(); ++i) {
         m_elements[i]->transform(transform);

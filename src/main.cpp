@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// #include <QApplication>
 #include "mainwindow.h"
 #include "tabletapplication.h"
 #include <QCommandLineParser>

@@ -41,18 +41,6 @@ AddElementCommand::AddElementCommand(Widget *newWidget,
     update = newUpdate;
     updateSuccessive = newUpdateSuccessive;
     atEnd = newAtEnd;
-
-    // delete duplicate points
-    /*
-    for (int i = element.points.length() - 1; i > 0; --i)
-    {
-      if (element.points.at(i) == element.points.at(i - 1))
-      {
-        element.points.removeAt(i);
-        element.pressures.removeAt(i);
-      }
-    }
-    */
 }
 
 void AddElementCommand::undo()

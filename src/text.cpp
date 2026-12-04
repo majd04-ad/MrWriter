@@ -25,7 +25,6 @@ void Text::paint(QPainter &painter, qreal zoom, bool last)
 
     painter.setFont(m_font);
     qDebug() << "pointSize: " << painter.font().pointSizeF();
-    // painter.drawText(boundingRect(), m_text);
     painter.drawText(textRect(), m_text);
     painter.setTransform(oldTransform);
 }
@@ -66,7 +65,6 @@ bool Text::containedInPolygon(QPolygonF selectionPolygon)
 
     bool containsText;
     if (MrWriter::polygonIsClockwise(selectionPolygon)) {
-        // if (selectionPolygon.intersects(poly)) // requires Qt >= 5.10
         if (!selectionPolygon.intersected(poly).empty()) {
             containsText = true;
         } else {
@@ -116,19 +114,6 @@ QRectF Text::textRect() const
 {
     QFontMetricsF fontMetrics(m_font);
     return fontMetrics.boundingRect(QRectF(0, 0, 5, 5), Qt::AlignLeft, m_text);
-
-    //  int pixelWidth = 5;
-    //  int pixelHeight = 5;
-    //  QPainter painter;
-    //  QPixmap pixmap(pixelWidth, pixelHeight);
-    //
-    //  painter.begin(&pixmap);
-    //  painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-    //
-    //  QRectF rect;
-    //  painter.drawText(QRectF(0,0,5,5), Qt::AlignLeft, m_text, &rect);
-    //  painter.end();
-    //  return rect;
 }
 
 }

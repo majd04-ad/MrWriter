@@ -10,14 +10,13 @@
 #include "gzip.h"
 #include "version.h"
 
+#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QPageSize>
 #include <QPdfWriter>
 #include <QXmlStreamReader>
 #include <iostream>
-// #include <QSvgGenerator>
-#include <QDebug>
 
 // static members
 
@@ -37,31 +36,6 @@ void Document::paintPage(size_t pageNum, QPainter &painter, qreal zoom)
 {
     pages[pageNum].paint(painter, zoom);
 }
-
-/* will become exportSVG
-void Document::exportPDF(QString fileName)
-{
-    QPainter painter;
-    QSvgGenerator svgGenerator;
-    for (int pageNum = 0; pageNum < pages.size(); ++pageNum)
-    {
-        svgGenerator.setFileName(fileName);
-//.prepend(QString::number(pageNum)));
-        svgGenerator.setSize(QSize(pages[pageNum].width(),
-pages[pageNum].height()));
-//        svgGenerator.setViewBox(QRect(0, 0, pages[pageNum+1].width(),
-pages[pageNum+1].height()));
-        svgGenerator.setResolution(72);
-        if (!painter.begin(&svgGenerator))
-        {
-            qDebug() << "error";
-        }
-
-        pages[pageNum].paint(painter, 1.0);
-        painter.end();
-    }
-}
-*/
 
 void Document::exportPDF(QString fileName)
 {
@@ -134,7 +108,6 @@ bool Document::loadXOJ(QString fileName)
             newPage.setHeight(height.toDouble());
 
             pages.push_back(std::move(newPage));
-            // pages.push_back(std::make_unique<Page>(newPage));
         }
         if (reader.name() == u"background" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
@@ -165,7 +138,6 @@ bool Document::loadXOJ(QString fileName)
                 while (newStroke.points.size() > newStroke.pressures.size()) {
                     newStroke.pressures.append(1.0);
                 }
-                // pages.back().appendElement(std::make_unique<Element>(newStroke));
                 pages.back().appendElement(newStroke.clone());
                 strokeCount++;
                 qDebug() << strokeCount;
@@ -173,7 +145,6 @@ bool Document::loadXOJ(QString fileName)
         }
     }
 
-    //    QFileInfo fileInfo(file);
     file.close();
 
     for (auto &page : pages) {
@@ -198,11 +169,8 @@ bool Document::saveXOJ(QString fileName)
     QByteArray uncompressedData;
 
     QXmlStreamWriter writer(&uncompressedData);
-    //  QXmlStreamWriter writer;
 
     writer.setAutoFormatting(true);
-
-    //  writer.setDevice(&file);
 
     writer.writeStartDocument("1.0", false);
     writer.writeStartElement("xournal");
@@ -222,7 +190,6 @@ bool Document::saveXOJ(QString fileName)
         writer.writeAttribute(QXmlStreamAttribute("style", "plain"));
         writer.writeStartElement("layer");
 
-        //    for (int j = 0; j < pages[i].m_strokes.size(); ++j)
         for (auto &element : pages[i].elements()) {
             auto stroke = dynamic_cast<Stroke *>(element.get());
             if (nullptr != stroke) {
@@ -256,8 +223,6 @@ bool Document::saveXOJ(QString fileName)
     writer.writeEndDocument();
 
     file.write(gzipCompress(uncompressedData));
-
-    //  QFileInfo fileInfo(file);
 
     file.close();
 
@@ -380,8 +345,6 @@ bool Document::saveMOJ(QString fileName)
 
     writer.setAutoFormatting(true);
 
-    //  writer.setDevice(&file);
-
     writer.writeStartDocument("1.0", false);
     writer.writeStartElement("MrWriter");
     QString version;
@@ -404,7 +367,6 @@ bool Document::saveMOJ(QString fileName)
         writer.writeAttribute(QXmlStreamAttribute("style", "plain"));
         writer.writeStartElement("layer");
 
-        //    for (int j = 0; j < pages[i].m_strokes.size(); ++j)
         for (auto &element : pages[i].elements()) {
             element->toXml(writer);
         }

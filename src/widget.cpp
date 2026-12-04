@@ -33,7 +33,6 @@
 #define ZOOM_STEP 1.2
 
 #define RENDER_HINTS (QPainter::Antialiasing | QPainter::SmoothPixmapTransform)
-// #define RENDER_HINTS (0)
 
 #include <QPainter>
 #include <QRectF>
@@ -116,8 +115,6 @@ Widget::Widget(QWidget *parent)
     m_updateDirtyTimer = new QTimer(this);
     connect(m_updateDirtyTimer, &QTimer::timeout, this, &Widget::updateAllDirtyBuffers);
     m_updateDirtyTimer->setInterval(15);
-
-    //  updateAllPageBuffers();
 }
 
 void Widget::enableInput()
@@ -255,7 +252,6 @@ void Widget::updateBufferRegion(size_t buffNum, QRectF const &clipRect)
     if (m_showGrid) {
         drawGrid(painter, buffNum);
     }
-    //    painter.fillRect(clipRect, Qt::red);
 
     QRectF paintRect = QRectF(clipRect.topLeft() / m_zoom, clipRect.bottomRight() / m_zoom);
     m_currentDocument.pages[buffNum].paint(painter, m_zoom, paintRect);
@@ -478,7 +474,6 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
             if (grabZone == GrabZone::None) {
                 letGoSelection();
                 update();
-                //      return;
             } else if (grabZone == GrabZone::Move) {
                 // move selection
                 startMovingSelection(mousePos);
@@ -497,23 +492,6 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
             setPreviousTool();
         }
     }
-
-    /*
-    if (currentState == state::IDLE && button == Qt::RightButton)
-    {
-      previousTool = currentTool;
-      if (keyboardModifiers & Qt::ShiftModifier)
-      {
-        currentTool = Widget::tool::RECT_SELECT;
-        emit rectSelect();
-      } else {
-        currentTool = Widget::tool::SELECT;
-        emit select();
-      }
-      startSelecting(mousePos);
-      return;
-    }
-    */
 
     if (m_currentState == State::MOVING_SELECTION) {
         if (eventType == QEvent::MouseMove) {
@@ -682,7 +660,6 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
 
 void Widget::tabletEvent(QTabletEvent *event)
 {
-    // if (inputEnabled())
     {
         event->accept();
         QPointF mousePos = event->globalPosition() - mapToGlobal(QPoint(0, 0));
@@ -709,15 +686,10 @@ void Widget::tabletEvent(QTabletEvent *event)
 
         mouseAndTabletEvent(mousePos, event->button(), event->buttons(), keyboardModifiers, event->pointerType(), eventType, pressure, true);
     }
-    // else
-    //{
-    //   event->ignore();
-    // }
 }
 
 void Widget::mousePressEvent(QMouseEvent *event)
 {
-    // if (inputEnabled())
     {
         bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
 
@@ -742,7 +714,6 @@ void Widget::mousePressEvent(QMouseEvent *event)
 
 void Widget::mouseMoveEvent(QMouseEvent *event)
 {
-    // if (inputEnabled())
     {
         bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
 
@@ -767,7 +738,6 @@ void Widget::mouseMoveEvent(QMouseEvent *event)
 
 void Widget::mouseReleaseEvent(QMouseEvent *event)
 {
-    // if (inputEnabled())
     {
         bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
 
@@ -817,14 +787,7 @@ bool Widget::event(QEvent *p_event)
 
         p_event->accept();
         return true;
-    }
-    // else if (p_event->type() == QEvent::TouchEnd)
-    //{
-    //   qDebug() << "TouchEnd";
-    //   p_event->accept();
-    //   return true;
-    // }
-    else {
+    } else {
         return QWidget::event(p_event);
     }
 }
@@ -878,7 +841,6 @@ void Widget::startSelecting(QPointF mousePos)
 
     m_currentSelection = newSelection;
 
-    //    selecting = true;
     m_currentState = State::SELECTING;
     m_selectingOnPage = pageNum;
 }
@@ -920,8 +882,6 @@ void Widget::continueSelecting(QPointF mousePos)
 void Widget::stopSelecting(QPointF mousePos)
 {
     size_t pageNum = m_selectingOnPage;
-
-    // continueSelecting(mousePos);
 
     if (m_currentSelection.selectionPolygon().length() < 3) // && currentTool == Widget::tool::SELECT)
     {
@@ -1299,7 +1259,6 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y()), 100, 100);
     QFont font = m_currentText.m_font;
     font.setPointSizeF(font.pointSizeF() * m_zoom);
-    // textEdit->document()->setDefaultFont(font);
     m_textEdit->setFont(font);
     m_textEdit->setPlainText(m_currentText.m_text);
     m_textEdit->setFocus();
@@ -1365,7 +1324,6 @@ void Widget::stopDrawing(QPointF mousePos, qreal pressure)
     AddElementCommand *addCommand = new AddElementCommand(this, m_drawingOnPage, m_currentStroke.clone(), true, 0, false, true);
     m_undoStack.push(addCommand);
 
-    //  currentState = state::IDLE;
     setCurrentState(State::IDLE);
 
     update();
@@ -1426,7 +1384,6 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
                         }
 
                         if (intersected) {
-                            //                        if (iPoint != stroke.points.first() && iPoint != stroke.points.last())
                             {
                                 MrDoc::Stroke splitStrokeA = *stroke;
                                 splitStrokeA.points = splitStrokeA.points.mid(0, j + 1);
@@ -1677,8 +1634,6 @@ void Widget::continueResizingSelection(QPointF mousePos)
     transform.translate(moveX, moveY);
     transform.scale(sx, sy);
     transform.translate(moveBackX, moveBackY);
-
-    //  m_currentTransform = transform * m_currentTransform;
 
     TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(this, pageNum, transform);
     m_undoStack.push(transSelectCommand);

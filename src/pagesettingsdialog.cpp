@@ -144,11 +144,9 @@ void PageSettingsDialog::swapWidthHeight()
     QString height = heightLineEdit->text();
 
     widthLineEdit->blockSignals(true);
-    //    heightLineEdit->blockSignals(true);
 
     widthLineEdit->setText(height);
     heightLineEdit->setText(width);
 
     widthLineEdit->blockSignals(false);
-    //    heightLineEdit->blockSignals(false);
 }

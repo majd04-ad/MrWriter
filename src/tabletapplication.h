@@ -7,7 +7,6 @@
 #include <QApplication>
 
 #include "selection.h"
-// #include "mainwindow.h"
 #include <QMainWindow>
 #include <QVector>
 
@@ -29,8 +28,6 @@ protected:
     bool event(QEvent *event) Q_DECL_OVERRIDE;
 
 private:
-    //    bool event(QEvent *event) Q_DECL_OVERRIDE;
-
     bool usingTablet = false;
 };
 

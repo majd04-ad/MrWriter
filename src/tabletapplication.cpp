@@ -6,7 +6,6 @@
 #include <QDebug>
 #include <QFileOpenEvent>
 #include <QMessageBox>
-// #include "mainwindow.h"
 
 TabletApplication::TabletApplication(int &argc, char **argv)
     : QApplication(argc, argv)

@@ -38,7 +38,6 @@ void Stroke::paint(QPainter &painter, qreal zoom, bool last)
             }
             pen.setWidthF(tmpPenWidth);
             painter.setPen(pen);
-            //                painter.drawLine(zoom * points.at(j-1), zoom * points.at(j));
             if (last == false) {
                 painter.drawLine(zoom * points.at(j - 1), zoom * points.at(j));
             } else if (last == true && j == points.length() - 1) {

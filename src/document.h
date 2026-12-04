@@ -38,7 +38,6 @@ public:
     void setDocumentChanged(bool changed);
 
     std::vector<MrDoc::Page> pages;
-    // std::vector<std::unique_ptr<MrDoc::Page>> pages;
 
 private:
     bool m_documentChanged = false;
