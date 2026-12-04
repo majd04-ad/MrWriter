@@ -140,7 +140,7 @@ bool Document::loadXOJ(QString fileName)
 
     while (!reader.atEnd()) {
         reader.readNext();
-        if (reader.name() == "page" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"page" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView width = attributes.value("", "width");
             QStringView height = attributes.value("", "height");
@@ -151,16 +151,16 @@ bool Document::loadXOJ(QString fileName)
             pages.push_back(std::move(newPage));
             // pages.push_back(std::make_unique<Page>(newPage));
         }
-        if (reader.name() == "background" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"background" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView color = attributes.value("", "color");
             QColor newColor = MrDoc::stringToColor(color.toString());
             pages.back().setBackgroundColor(newColor);
         }
-        if (reader.name() == "stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView tool = attributes.value("", "tool");
-            if (tool == "pen") {
+            if (tool == u"pen") {
                 Stroke newStroke;
                 newStroke.pattern = MrDoc::solidLinePattern;
                 QStringView color = attributes.value("", "color");
@@ -317,14 +317,14 @@ bool Document::loadMOJ(QString fileName)
 
     while (!reader.atEnd()) {
         reader.readNext();
-        if (reader.name() == "MrWriter" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"MrWriter" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView docversion = attributes.value("document-version");
             if (docversion.toInt() > DOC_VERSION) {
                 // TODO warn about newer document version
             }
         }
-        if (reader.name() == "page" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"page" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView width = attributes.value("", "width");
             QStringView height = attributes.value("", "height");
@@ -334,16 +334,16 @@ bool Document::loadMOJ(QString fileName)
 
             pages.push_back(std::move(newPage));
         }
-        if (reader.name() == "background" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"background" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView color = attributes.value("", "color");
             QColor newColor = MrDoc::stringToColor(color.toString());
             pages.back().setBackgroundColor(newColor);
         }
-        if (reader.name() == "stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView tool = attributes.value("", "tool");
-            if (tool == "pen") {
+            if (tool == u"pen") {
                 Stroke newStroke;
                 newStroke.fromXml(reader);
                 if (newStroke.pressures.size() != newStroke.points.size()) {
@@ -354,12 +354,12 @@ bool Document::loadMOJ(QString fileName)
                 qDebug() << strokeCount;
             }
         }
-        if (reader.name() == "image" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"image" && reader.tokenType() == QXmlStreamReader::StartElement) {
             Image newImage(QPointF(0, 0));
             newImage.fromXml(reader);
             pages.back().appendElement(newImage.clone());
         }
-        if (reader.name() == "text" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (reader.name() == u"text" && reader.tokenType() == QXmlStreamReader::StartElement) {
             Text newText;
             newText.fromXml(reader);
             pages.back().appendElement(newText.clone());
