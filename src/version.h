@@ -11,7 +11,7 @@
 
 #define MAJOR_VERSION 0
 #define MINOR_VERSION 0
-#define PATCH_VERSION 8
+#define PATCH_VERSION 9
 
 // The .moj format's version, saved as the docversion attribute. Upstream wrote 1 in 2015 and 0
 // from 2016 on, for the same format; both load as this version. Raise it when the format changes,
