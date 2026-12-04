@@ -73,4 +73,3 @@ With the Visual Studio generator, add `-C Release`.
 ## Continuous integration
 
 Every push and pull request is built and tested on Linux, macOS and Windows by GitHub Actions (`.github/workflows/build.yml`).
-The CI does not publish binaries; see [`documentation/Release_Howto.md`](documentation/Release_Howto.md) for packaging.
