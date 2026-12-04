@@ -10,6 +10,7 @@
 #include "image.h"
 #include "stroke.h"
 #include "text.h"
+#include "version.h"
 
 #include <QFile>
 #include <QImage>
@@ -127,6 +128,7 @@ private Q_SLOTS:
     void mojDocumentVersion_data();
     void mojDocumentVersion();
     void mojSaveWritesDocumentVersion();
+    void mojSaveWritesAppVersion();
     void mojRoundTripPreservesAllElementTypes();
     void xojRoundTripPreservesStrokes();
     void loadFailsForMissingFile();
@@ -290,6 +292,21 @@ void TestFileFormat::mojSaveWritesDocumentVersion()
     Document reloaded;
     QVERIFY(reloaded.loadMOJ(saved));
     QVERIFY(!reloaded.isFromNewerVersion());
+}
+
+void TestFileFormat::mojSaveWritesAppVersion()
+{
+    Document doc;
+    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("saved.moj"));
+    QVERIFY(doc.saveMOJ(saved));
+
+    // The MrWriter version that saved the file, as major.minor.patch.
+    const QString expected = QStringLiteral("version=\"%1.%2.%3\"").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION);
+    QVERIFY2(decompressedFile(saved).contains(expected.toUtf8()), qPrintable(expected));
 }
 
 void TestFileFormat::mojRoundTripPreservesAllElementTypes()

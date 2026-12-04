@@ -358,8 +358,7 @@ bool Document::saveMOJ(QString fileName)
 
     writer.writeStartDocument("1.0", false);
     writer.writeStartElement("MrWriter");
-    QString version;
-    version.append(QString::number(MAJOR_VERSION)).append(".").append(QString::number(MINOR_VERSION)).append(QString::number(PATCH_VERSION));
+    const QString version = QStringLiteral("%1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION);
     writer.writeAttribute(QXmlStreamAttribute("version", version));
     QString docVersion = QString::number(DOC_VERSION);
     writer.writeAttribute(QXmlStreamAttribute("docversion", docVersion));
