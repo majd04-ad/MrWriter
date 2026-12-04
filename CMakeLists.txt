@@ -130,7 +130,7 @@ set_property(TARGET MrWriter PROPERTY POSITION_INDEPENDENT_CODE ON)
 if (NOT MSVC)
   target_compile_options(MrWriter PRIVATE -fPIC)
 endif()
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml Test PrintSupport Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml PrintSupport)
 
 find_package(ZLIB REQUIRED)
 
@@ -144,7 +144,7 @@ if (CMAKE_BUILD_TYPE MATCHES Release)
   target_compile_definitions(MrWriter PRIVATE QT_NO_DEBUG_OUTPUT)
 endif()
 
-set(LIBS Qt6::Widgets Qt6::Core Qt6::Gui Qt6::Xml Qt6::Test Qt6::PrintSupport Qt6::Concurrent ZLIB::ZLIB)
+set(LIBS Qt6::Widgets Qt6::Core Qt6::Gui Qt6::Xml Qt6::PrintSupport ZLIB::ZLIB)
 message(${LIBS})
 
 target_link_libraries(MrWriter ${LIBS})

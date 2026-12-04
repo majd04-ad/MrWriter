@@ -11,7 +11,6 @@
 #include <QSettings>
 #include <QStatusBar>
 #include <QSysInfo>
-#include <QTest>
 #include <QToolBar>
 #include <QToolButton>
 #include <qdebug.h>

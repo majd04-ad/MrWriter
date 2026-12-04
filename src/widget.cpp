@@ -13,6 +13,7 @@
 #include <QImage>
 #include <QImageReader>
 #include <QLayout>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPdfWriter>
 #include <QPixmap>
@@ -21,7 +22,6 @@
 #include <QSettings>
 #include <QTimer>
 #include <QUndoCommand>
-#include <QtConcurrent>
 #include <qmath.h>
 
 #include <memory>
