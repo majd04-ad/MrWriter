@@ -4,8 +4,10 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include <QDialog>
 #include <QLabel>
 #include <QMainWindow>
+#include <QPointer>
 #include <QScrollArea>
 #include <QToolButton>
 
@@ -125,6 +127,7 @@ private slots:
 private:
     // widgets
     Widget *mainWidget;
+    QPointer<QDialog> m_helpDialog; // the manual, while it is open
     QScrollArea *scrollArea;
 
     void createActions();

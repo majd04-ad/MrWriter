@@ -3,7 +3,8 @@
 
 #include <QAction>
 #include <QDateTime>
-#include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFontDialog>
 #include <QInputDialog>
@@ -15,8 +16,10 @@
 #include <QSettings>
 #include <QStatusBar>
 #include <QSysInfo>
+#include <QTextBrowser>
 #include <QToolBar>
 #include <QToolButton>
+#include <QVBoxLayout>
 #include <qdebug.h>
 
 #include <iostream>
@@ -1230,7 +1233,25 @@ void MainWindow::white()
 
 void MainWindow::help()
 {
-    QDesktopServices::openUrl(QUrl("http://htmlpreview.github.io/?https://github.com/unruhschuh/MrWriter/blob/master/documentation/MrWriterDoc.html"));
+    // Shows the manual bundled in the resources (docs/MrWriterDoc.html), so it matches this
+    // version and works offline. One window, kept open next to the document while drawing.
+    if (!m_helpDialog) {
+        m_helpDialog = new QDialog(this);
+        m_helpDialog->setWindowTitle(tr("MrWriter Help"));
+        m_helpDialog->setAttribute(Qt::WA_DeleteOnClose);
+        auto browser = new QTextBrowser(m_helpDialog);
+        browser->setOpenExternalLinks(true);
+        browser->setSource(QUrl("qrc:/documentation/MrWriterDoc.html"));
+        auto buttons = new QDialogButtonBox(QDialogButtonBox::Close, m_helpDialog);
+        connect(buttons, &QDialogButtonBox::rejected, m_helpDialog, &QDialog::close);
+        auto layout = new QVBoxLayout(m_helpDialog);
+        layout->addWidget(browser);
+        layout->addWidget(buttons);
+        m_helpDialog->resize(760, 700);
+    }
+    m_helpDialog->show();
+    m_helpDialog->raise();
+    m_helpDialog->activateWindow();
 }
 
 void MainWindow::about()
