@@ -5,7 +5,7 @@ This file provides architectural, coding, and project management guidance for Cl
 ## 1. Project Identity & Core Principles
 - **Project:** **MrWriter**, a low-latency, stylus-first digital blackboard and handwriting application built with modern C++20 and Qt6 (`QtWidgets`).
 - **License & Attribution:** **GPL-3.0-or-later**. Always preserve existing upstream copyright headers (`Thomas Leitz`) in modified files, and prepend new copyright notices above upstream headers when creating or substantially refactoring modules.
-- **Architectural Tenet:** Keep runtime dependencies strictly minimal (`Qt6::Widgets`, `Qt6::Svg`, `Qt6::PrintSupport`, `Qt6::Xml`). Preserve the double-buffered overlay pixmap canvas architecture unless an explicit architectural change is approved.
+- **Architectural Tenet:** Keep runtime dependencies strictly minimal: today `Qt6::Core`, `Qt6::Gui`, `Qt6::Widgets`, `Qt6::PrintSupport` and zlib (plus `Qt6::Test` for the tests). `Qt6::Svg` is the approved addition for SVG icons (section 5). Preserve the double-buffered overlay pixmap canvas architecture unless an explicit architectural change is approved.
 
 ---
 
@@ -25,22 +25,23 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 
 # Run natively on Wayland
-QT_QPA_PLATFORM=wayland ./build/MrWriter
+QT_QPA_PLATFORM=wayland ./build/bin/MrWriter
 
 # Run with fractional scale verification
-QT_SCALE_FACTOR=1.25 QT_QPA_PLATFORM=wayland ./build/MrWriter
+QT_SCALE_FACTOR=1.25 QT_QPA_PLATFORM=wayland ./build/bin/MrWriter
 
-# Format modified C++ files (if .clang-format is configured)
-clang-format -i src/**/*.cpp src/**/*.h
+# Format C++ files (KDE style from .clang-format)
+clang-format -i src/*.cpp src/*.h tests/*.cpp
 ```
 
 ---
 
 ## 3. Repository Layout
-- `src/` — Core C++ application sources, document/stroke models, rendering engine, input handling, and QtWidgets UI.
-- `artwork/` — Scalable SVG icons, Qt `.qrc` resource manifests, and freedesktop integration files (`.desktop`, AppStream `.metainfo.xml`).
-- `docs/` — Architecture Decision Records (`docs/adr/`), `.moj`/`.xoj` file format specifications, and contributor guidelines.
-- `tests/` — Headless `Qt6::Test` unit tests verifying document serialization, stroke geometry, undo/redo commands, and crash recovery.
+- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `mrdoc`, `tools`, `qcompressor`) builds as the `MrWriterCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) is the `MrWriter` application. Binaries go to `build/bin/`.
+- `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`), the freedesktop `.desktop` file, macOS `Info.plist`, and the Illustrator/Inkscape icon sources.
+- `docs/` — The user manual (`MrWriterDoc.md`, rendered to the bundled `MrWriterDoc.html` by `make_doc.sh`), the line-based file format notes, screenshots, and Architecture Decision Records (`docs/adr/`).
+- `tests/` — Headless `Qt6::Test` unit tests run by `ctest` (today: `.moj`/`.xoj` loading and round trips); sample documents in `tests/data/`.
+- `.github/workflows/` — CI: build and test on Linux, macOS and Windows.
 
 ---
 
