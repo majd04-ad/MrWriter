@@ -3,6 +3,8 @@
 [![Build Status](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml/badge.svg)](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml)
 
 > **This is a fork of [MrWriter](https://github.com/unruhschuh/MrWriter) by Thomas Leitz that aims to modernize it.**
+>
+> **MrWriter is alpha software:** expect bugs, and keep backups of your documents.
 
 ## About
 

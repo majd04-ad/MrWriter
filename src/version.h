@@ -11,7 +11,7 @@
 
 #define MAJOR_VERSION 0
 #define MINOR_VERSION 0
-#define PATCH_VERSION 7
+#define PATCH_VERSION 8
 
 #define DOC_VERSION 0
 
