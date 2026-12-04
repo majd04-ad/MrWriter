@@ -1273,8 +1273,6 @@ void MainWindow::about()
     aboutText.append(PRODUCT_NAME);
     aboutText.append(" ");
     aboutText.append(version);
-    //  aboutText.append(" Build ");
-    //  aboutText.append(BUILD);
     aboutText.append("<br/><br/>Written by Thomas Leitz<br/><br/><a href='");
     aboutText.append(PRODUCT_URL);
     aboutText.append("'>");
