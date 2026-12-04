@@ -1,25 +1,28 @@
-= Release HowTo
+# Release HowTo
 
 Build in Release mode first, as described in the README. The commands below assume the build
 directory is `build`.
 
-== macOS
+## macOS
+
 * `macdeployqt build/bin/MrWriter.app -dmg`
-** copies the Qt frameworks and plugins into the app bundle
-** writes the disk image `build/bin/MrWriter.dmg`
+  * copies the Qt frameworks and plugins into the app bundle
+  * writes the disk image `build/bin/MrWriter.dmg`
 * Distributing to other machines without Gatekeeper warnings needs code signing and notarization,
   which this HowTo does not cover.
 * ship it
 
-== Windows
+## Windows
+
 * `windeployqt --release build\bin\Release\MrWriter.exe`
-** copies the Qt DLLs and plugins (platforms, imageformats, printsupport, styles) next to the executable
+  * copies the Qt DLLs and plugins (platforms, imageformats, printsupport, styles) next to the executable
 * `zlib1.dll` is copied next to the executable at build time by the vcpkg toolchain
 * users need the Microsoft Visual C++ Redistributable (x64), or ship its installer alongside
 * zip the `build\bin\Release` folder
 * ship it
 
-== Linux
+## Linux
+
 Distribution packages build against the system Qt 6 and need no bundling.
 A package installs:
 

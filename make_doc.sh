@@ -1,4 +1,9 @@
 #!/bin/bash
-asciidoctor documentation/MrWriterDoc.adoc
-#asciidoc -a max-width=55em article.adoc
-#asciidoc -a data-uri -a icons -a toc -a max-width=55em article.adoc
+# Regenerates documentation/MrWriterDoc.html (embedded in the app for Help) from the Markdown manual.
+# Needs pandoc 2.19 or newer. Run from the repository root.
+set -e
+pandoc documentation/MrWriterDoc.md \
+  --from gfm --standalone --embed-resources \
+  --resource-path=documentation \
+  --metadata pagetitle=MrWriter \
+  --output documentation/MrWriterDoc.html

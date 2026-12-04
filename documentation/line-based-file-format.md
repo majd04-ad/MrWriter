@@ -1,30 +1,30 @@
-= Line based file format
+# Line based file format
 
 This is a draft of the new line based text file format. It should be line based, to allow git to be used.
 
-== Goals
+## Goals
 
 * Readable using regexp
 * Git friendly
 
-== Content
+## Content
 
-=== Header
+### Header
 
 * 'This is a MrWriter document'
 * document version
 * MrWriter version
 
-=== Page
+### Page
 
 * width
 * height
 * background
-** solid color
-** pdf page
-** image
+  * solid color
+  * pdf page
+  * image
 
-=== Stroke
+### Stroke
 
 * color
 * style (solid, dashed, dash-dotted, dotted)
@@ -32,14 +32,14 @@ This is a draft of the new line based text file format. It should be line based,
 * points
 * pressure
 
-== Text
+## Text
 
 * font
 * color
 * width
 * text
 
-== Example
+## Example
 
 ```
 MrDoc; doc-version:1; app-version:0.0.1
