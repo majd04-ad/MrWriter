@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "quickmenu.h"
+#include "logging.h"
 #include "mainwindow.h"
 #include "ui_quickmenu.h"
 #include "widget.h"
@@ -11,7 +12,7 @@ QuickMenu::QuickMenu(QWidget *parent)
     : QWidget(parent, Qt::Widget)
     , ui(new Ui::QuickMenu)
 {
-    qDebug() << "constr";
+    qCDebug(lcUi) << "Quick menu created";
     ui->setupUi(this);
     elapsedTimer.start();
 }
@@ -147,7 +148,7 @@ void QuickMenu::enterEvent(QEnterEvent *event)
 
 void QuickMenu::leaveEvent(QEvent *event)
 {
-    qDebug() << Q_FUNC_INFO;
+    qCDebug(lcUi) << "Pointer left the quick menu";
     (void)event;
     // On Linux, leaveEvent is triggered immediately when using a wacom pen.
     // Waiting for 300 ms before reacting to leaveEvent seems to prevent this.

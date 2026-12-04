@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "document.h"
+#include "logging.h"
 
 #include "image.h"
 #include "stroke.h"
@@ -140,12 +141,12 @@ bool Document::loadXOJ(QString fileName)
                 }
                 pages.back().appendElement(newStroke.clone());
                 strokeCount++;
-                qDebug() << strokeCount;
             }
         }
     }
 
     file.close();
+    qCDebug(lcDocument) << "Loaded" << pages.size() << "pages and" << strokeCount << "strokes from" << fileName;
 
     for (auto &page : pages) {
         page.clearDirtyRect();
@@ -301,7 +302,6 @@ bool Document::loadMOJ(QString fileName)
                 }
                 pages.back().appendElement(newStroke.clone());
                 strokeCount++;
-                qDebug() << strokeCount;
             }
         }
         if (reader.name() == u"image" && reader.tokenType() == QXmlStreamReader::StartElement) {
@@ -318,6 +318,7 @@ bool Document::loadMOJ(QString fileName)
 
     QFileInfo fileInfo(file);
     file.close();
+    qCDebug(lcDocument) << "Loaded" << pages.size() << "pages and" << strokeCount << "strokes from" << fileName;
 
     for (auto &page : pages) {
         page.clearDirtyRect();

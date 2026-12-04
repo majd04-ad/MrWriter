@@ -72,6 +72,15 @@ ctest --test-dir build --output-on-failure
 
 With the Visual Studio generator, add `-C Release`.
 
+### Debug output
+
+Debug builds can print what MrWriter does, by category: `mrwriter.document`, `mrwriter.elements`,
+`mrwriter.input` and `mrwriter.ui`. It is off by default; turn it on with `QT_LOGGING_RULES`:
+
+```sh
+QT_LOGGING_RULES="mrwriter.*.debug=true" ./build/bin/MrWriter
+```
+
 ## Continuous integration
 
 Every push and pull request is built and tested on Linux, macOS and Windows by GitHub Actions (`.github/workflows/build.yml`).

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "tabletapplication.h"
+#include "logging.h"
 #include "mainwindow.h"
 #include "version.h"
 #include <QDebug>
@@ -21,11 +22,11 @@ bool TabletApplication::event(QEvent *event)
 {
     if (event->type() == QEvent::TabletEnterProximity) {
         usingTablet = true;
-        qDebug() << "Enter Proximity";
+        qCDebug(lcInput) << "Tablet pen entered proximity";
     }
     if (event->type() == QEvent::TabletLeaveProximity) {
         usingTablet = false;
-        qDebug() << "Leave Proximity";
+        qCDebug(lcInput) << "Tablet pen left proximity";
     }
 
     if (event->type() == QEvent::FileOpen) {
@@ -61,9 +62,7 @@ bool TabletApplication::isUsingTablet()
 
 void TabletApplication::exit()
 {
-    qDebug() << "Exit";
-
-    qDebug() << mainWindows.length();
+    qCDebug(lcUi) << "Exit requested with" << mainWindows.length() << "windows open";
 
     while (mainWindows.length() > 0) {
         if (mainWindows.last()->close() == false) {

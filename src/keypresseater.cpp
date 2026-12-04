@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "keypresseater.h"
+#include "logging.h"
 #include <QDebug>
 
 KeyPressEater::KeyPressEater(QObject *parent)
@@ -11,10 +12,10 @@ KeyPressEater::KeyPressEater(QObject *parent)
 
 bool KeyPressEater::eventFilter(QObject *obj, QEvent *event)
 {
-    qDebug() << event->type();
+    qCDebug(lcInput) << "Key press eater sees" << event->type();
     if (event->type() == QEvent::ShortcutOverride) {
         QKeyEvent *keyEvent = static_cast<QKeyEvent *>(event);
-        qDebug("Ate key press %d", keyEvent->key());
+        qCDebug(lcInput) << "Key press eater ate the shortcut for key" << keyEvent->key();
         return true;
     } else {
         // standard event processing

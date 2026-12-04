@@ -4,6 +4,7 @@
 #include "commands.h"
 #include "image.h"
 #include "keypresseater.h"
+#include "logging.h"
 #include "tabletapplication.h"
 #include "text.h"
 #include "tools.h"
@@ -118,13 +119,13 @@ Widget::Widget(QWidget *parent)
 
 void Widget::enableInput()
 {
-    qDebug() << Q_FUNC_INFO;
+    qCDebug(lcInput) << "Input enabled";
     m_inputEnabled = true;
 }
 
 void Widget::disableInput()
 {
-    qDebug() << Q_FUNC_INFO;
+    qCDebug(lcInput) << "Input disabled";
     m_inputEnabled = false;
 }
 
@@ -390,7 +391,8 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     // Under Linux the keyboard modifiers are not reported to tabletevent. this should work
     // everywhere.
 
-    qDebug() << Q_FUNC_INFO;
+    qCDebug(lcInput) << (tabletEvent ? "Tablet" : "Mouse") << eventType << "at" << mousePos << "pressure" << pressure << "button" << button << "buttons"
+                     << buttons << "pointer" << pointerType;
 
     keyboardModifiers = qApp->queryKeyboardModifiers();
 
@@ -456,7 +458,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
             m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value() - dx);
             m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value() - dy);
 
-            qDebug() << dy;
+            qCDebug(lcInput) << "Hand tool scrolls by" << dx << dy;
 
             mousePos -= QPointF(dx, dy);
 
@@ -760,11 +762,11 @@ void Widget::mouseDoubleClickEvent(QMouseEvent *event)
 bool Widget::event(QEvent *p_event)
 {
     if (p_event->type() == QEvent::TouchBegin) {
-        qDebug() << "TouchBegin";
+        qCDebug(lcInput) << "Touch begin";
         p_event->accept();
         return true;
     } else if (p_event->type() == QEvent::TouchUpdate || p_event->type() == QEvent::TouchEnd) {
-        qDebug() << "TouchUpdate / TouchEnd";
+        qCDebug(lcInput) << "Touch update or end";
         auto touchEvent = static_cast<QTouchEvent *>(p_event);
         auto touchPoints = touchEvent->points();
         if (touchPoints.size() == 1) {
@@ -1191,8 +1193,7 @@ void Widget::startTexting(QPointF mousePos)
     QFont font = m_currentFont;
     font.setPointSizeF(font.pointSizeF() * m_zoom);
     m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y() - font.pointSizeF() / 2.0), 100, 100);
-    qDebug() << "Word spacing:   " << font.wordSpacing();
-    qDebug() << "Letter spacing: " << font.letterSpacing();
+    qCDebug(lcUi) << "Text editor font" << font << "word spacing" << font.wordSpacing() << "letter spacing" << font.letterSpacing();
     m_textEdit->setFont(font);
     m_textEdit->setPlainText((""));
     m_textEdit->setFocus();
@@ -1201,7 +1202,7 @@ void Widget::startTexting(QPointF mousePos)
 
 void Widget::stopTexting(QPointF mousePos)
 {
-    qDebug() << Q_FUNC_INFO;
+    qCDebug(lcUi) << "Text editing stopped at" << mousePos;
     size_t pageNum = getPageFromMousePos(mousePos);
 
     m_currentText.m_text = m_textEdit->toPlainText();
@@ -1232,7 +1233,7 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     size_t pageNum = getPageFromMousePos(mousePos);
     auto text = dynamic_cast<MrDoc::Text *>(m_currentDocument.pages.at(pageNum).elements().at(index).get());
     if (!text) {
-        qDebug() << "nullptr " << Q_FUNC_INFO;
+        qCDebug(lcUi) << "Element" << index << "on page" << pageNum << "is not text: not editing it";
         return;
     }
     m_currentText.m_font = text->m_font;
@@ -2154,7 +2155,7 @@ void Widget::redo()
 
 void Widget::setCurrentState(State newState)
 {
-    qDebug() << Q_FUNC_INFO << " newState: " << (int)newState;
+    qCDebug(lcUi) << "State changes from" << static_cast<int>(m_currentState) << "to" << static_cast<int>(newState);
     m_currentState = newState;
     if (m_currentState == State::IDLE || m_currentState == State::SELECTED) {
         updateAllDirtyBuffers();
@@ -2318,7 +2319,7 @@ void Widget::setCurrentPenCursor(Widget::Cursor p_cursor)
 
 void Widget::dragEnterEvent(QDragEnterEvent *event)
 {
-    qDebug() << Q_FUNC_INFO;
+    qCDebug(lcUi) << "Drag entered with formats" << event->mimeData()->formats();
     if (event->mimeData()->hasImage()) {
         event->acceptProposedAction();
     }
@@ -2334,7 +2335,7 @@ void Widget::dragEnterEvent(QDragEnterEvent *event)
             }
         }
         if (imageFormatSupported) {
-            qDebug() << "Image format supported!";
+            qCDebug(lcUi) << "Dragged file" << filename << "is a supported image";
             event->acceptProposedAction();
         }
     }
@@ -2352,7 +2353,7 @@ void Widget::dragLeaveEvent(QDragLeaveEvent *event)
 
 void Widget::dropEvent(QDropEvent *event)
 {
-    qDebug() << Q_FUNC_INFO;
+    qCDebug(lcUi) << "Drop with formats" << event->mimeData()->formats();
     if (event->mimeData()->hasImage() || (event->mimeData()->hasUrls() && event->mimeData()->urls().size() == 1)) {
         letGoSelection();
 

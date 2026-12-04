@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "text.h"
+#include "logging.h"
 #include "mrdoc.h"
 #include "tools.h"
 #include <QtDebug>
@@ -24,7 +25,7 @@ void Text::paint(QPainter &painter, qreal zoom, bool last)
     painter.setTransform(newTransform, true);
 
     painter.setFont(m_font);
-    qDebug() << "pointSize: " << painter.font().pointSizeF();
+    qCDebug(lcElements) << "Painting text at point size" << painter.font().pointSizeF();
     painter.drawText(textRect(), m_text);
     painter.setTransform(oldTransform);
 }
@@ -83,8 +84,7 @@ bool Text::containedInPolygon(QPolygonF selectionPolygon)
 
 void Text::transform(QTransform transform)
 {
-    qDebug() << transform;
-    qDebug() << m_transform;
+    qCDebug(lcElements) << "Transforming text by" << transform << "from" << m_transform;
     m_transform = m_transform * transform;
 }
 

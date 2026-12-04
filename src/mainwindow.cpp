@@ -23,6 +23,7 @@
 #include <memory>
 
 #include "commands.h"
+#include "logging.h"
 #include "mainwindow.h"
 #include "mrdoc.h"
 #include "pagesettingsdialog.h"
@@ -1313,7 +1314,7 @@ void MainWindow::verticalScrolling()
 
 void MainWindow::showEvent(QShowEvent *event)
 {
-    qDebug() << "show event";
+    qCDebug(lcUi) << "Main window shown";
     QMainWindow::showEvent(event);
     mainWidget->zoomFitWidth();
 
@@ -1533,7 +1534,7 @@ void MainWindow::pageSettings()
     pageDialog->setWindowModality(Qt::WindowModal);
     if (pageDialog->exec() == QDialog::Accepted) {
         if (pageDialog->currentPageSize.isValid()) {
-            qDebug() << "valid";
+            qCDebug(lcUi) << "Page settings accepted: size" << pageDialog->currentPageSize << "background" << pageDialog->backgroundColor;
             ChangePageSettingsCommand *cpsCommand =
                 new ChangePageSettingsCommand(mainWidget, pageNum, pageDialog->currentPageSize, pageDialog->backgroundColor);
             mainWidget->m_undoStack.push(cpsCommand);

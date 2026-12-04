@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "selection.h"
+#include "logging.h"
 
 #include "tools.h"
 
@@ -120,8 +121,7 @@ Selection::GrabZone Selection::grabZone(QPointF pagePos, qreal zoom)
     } else if (rotateRect.contains(pagePos)) {
         grabZone = GrabZone::Rotate;
     }
-    qDebug() << bRect;
-    qDebug() << rotateRect;
+    qCDebug(lcElements) << "Selection grab zone" << static_cast<int>(grabZone) << "at" << pagePos << "selection" << bRect << "rotate handle" << rotateRect;
     return grabZone;
 }
 

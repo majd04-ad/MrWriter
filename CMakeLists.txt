@@ -95,6 +95,8 @@ add_library(MrWriterCore STATIC
     src/gzip.h
     src/image.cpp
     src/image.h
+    src/logging.cpp
+    src/logging.h
     src/mrdoc.cpp
     src/mrdoc.h
     src/page.cpp

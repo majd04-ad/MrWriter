@@ -37,7 +37,7 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
 ---
 
 ## 3. Repository Layout
-- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `mrdoc`, `tools`, `gzip`) builds as the `MrWriterCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) builds as the `MrWriterApp` static library, which the `MrWriter` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
+- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `mrdoc`, `tools`, `gzip`), plus the `logging` categories, builds as the `MrWriterCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) builds as the `MrWriterApp` static library, which the `MrWriter` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
 - `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`), the freedesktop `.desktop` file, macOS `Info.plist`, and the Illustrator/Inkscape icon sources.
 - `docs/` — The user manual (`MrWriterDoc.md`, rendered to the bundled `MrWriterDoc.html` by `make_doc.sh`), the line-based file format notes, screenshots, and Architecture Decision Records (`docs/adr/`).
 - `tests/` — Headless `Qt6::Test` unit tests run by `ctest` on the `offscreen` platform: file formats and PDF export (`tst_fileformat`), the document model (`tst_model`), and the undo commands on a real `Widget` (`tst_commands`); sample documents in `tests/data/`.
