@@ -46,27 +46,27 @@ Widget::Widget(QWidget *parent) : QWidget(parent)
   // setup cursors
   QPixmap penCursorBitmap = QPixmap(":/images/penCursor3.png");
   QPixmap penCursorMask = QPixmap(":/images/penCursor3Mask.png");
-  penCursorBitmap.setMask(QBitmap(penCursorMask));
+  penCursorBitmap.setMask(QBitmap::fromPixmap(penCursorMask));
   m_penCursor = QCursor(penCursorBitmap, -1, -1);
 
   QPixmap circleCursorBitmap = QPixmap(":/images/circleCursor.png");
   QPixmap circleCursorMask = QPixmap(":/images/circleCursorMask.png");
-  circleCursorBitmap.setMask(QBitmap(circleCursorMask));
+  circleCursorBitmap.setMask(QBitmap::fromPixmap(circleCursorMask));
   m_circleCursor = QCursor(circleCursorBitmap, -1, -1);
 
   QPixmap rulerCursorBitmap = QPixmap(":/images/rulerCursor.png");
   QPixmap rulerCursorMask = QPixmap(":/images/rulerCursorMask.png");
-  rulerCursorBitmap.setMask(QBitmap(rulerCursorMask));
+  rulerCursorBitmap.setMask(QBitmap::fromPixmap(rulerCursorMask));
   m_rulerCursor = QCursor(rulerCursorBitmap, -1, -1);
 
   QPixmap eraserCursorBitmap = QPixmap(":/images/eraserCursor.png");
   QPixmap eraserCursorMask = QPixmap(":/images/eraserCursorMask.png");
-  eraserCursorBitmap.setMask(QBitmap(eraserCursorMask));
+  eraserCursorBitmap.setMask(QBitmap::fromPixmap(eraserCursorMask));
   m_eraserCursor = QCursor(eraserCursorBitmap, -1, -1);
 
   QPixmap strokeEraserCursorBitmap = QPixmap(":/images/strokeEraserCursor.png");
   QPixmap strokeEraserCursorMask = QPixmap(":/images/strokeEraserCursorMask.png");
-  strokeEraserCursorBitmap.setMask(QBitmap(strokeEraserCursorMask));
+  strokeEraserCursorBitmap.setMask(QBitmap::fromPixmap(strokeEraserCursorMask));
   m_strokeEraserCursor = QCursor(strokeEraserCursorBitmap, -1, -1);
 
   m_textEdit = new QPlainTextEdit(this);
@@ -74,7 +74,7 @@ Widget::Widget(QWidget *parent) : QWidget(parent)
   m_textEdit->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   m_textEdit->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   m_textEdit->setStyleSheet("QPlainTextEdit { border: 0px; border-radius: 10px; min-width: 20px; padding: 0px; background-color: #EEEEEE; }");
-  connect(m_textEdit, &QPlainTextEdit::textChanged, [=](){
+  connect(m_textEdit, &QPlainTextEdit::textChanged, [=, this](){
     QFontMetrics fm(m_textEdit->font());
     QRectF textRect = fm.boundingRect(QRect(), Qt::AlignLeft, m_textEdit->toPlainText());
     QRectF geometry = m_textEdit->geometry();
@@ -764,7 +764,7 @@ void Widget::tabletEvent(QTabletEvent *event)
   //if (inputEnabled())
   {
     event->accept();
-    QPointF mousePos = QPointF(event->hiResGlobalX(), event->hiResGlobalY()) - mapToGlobal(QPoint(0, 0));
+    QPointF mousePos = event->globalPosition() - mapToGlobal(QPoint(0, 0));
     qreal pressure = event->pressure();
 
     QEvent::Type eventType;
@@ -805,7 +805,7 @@ void Widget::mousePressEvent(QMouseEvent *event)
     {
       if (!m_penDown)
       {
-        QPointF mousePos = event->localPos();
+        QPointF mousePos = event->position();
         qreal pressure = 1;
 
         Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
@@ -825,7 +825,7 @@ void Widget::mouseMoveEvent(QMouseEvent *event)
     {
       if (!m_penDown)
       {
-        QPointF mousePos = event->localPos();
+        QPointF mousePos = event->position();
         qreal pressure = 1;
 
         Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
@@ -845,7 +845,7 @@ void Widget::mouseReleaseEvent(QMouseEvent *event)
     {
       if (!m_penDown)
       {
-        QPointF mousePos = event->localPos();
+        QPointF mousePos = event->position();
         qreal pressure = 1;
 
         Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
@@ -873,11 +873,11 @@ bool Widget::event(QEvent* p_event)
   {
     qDebug() << "TouchUpdate / TouchEnd";
     auto touchEvent = static_cast<QTouchEvent*>(p_event);
-    auto touchPoints =  touchEvent->touchPoints();
+    auto touchPoints =  touchEvent->points();
     if (touchPoints.size() == 1)
     {
-      auto pos = touchPoints.at(0).pos();
-      auto lastPos = touchPoints.at(0).lastPos();
+      auto pos = touchPoints.at(0).position();
+      auto lastPos = touchPoints.at(0).lastPosition();
       auto dx = static_cast<int>(pos.x() - lastPos.x());
       auto dy = static_cast<int>(pos.y() - lastPos.y());
       m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value() - dx);
@@ -2607,7 +2607,7 @@ void Widget::dropEvent(QDropEvent* event)
   {
     letGoSelection();
 
-    auto mousePos = event->pos();
+    auto mousePos = event->position().toPoint();
     auto pageNum = getPageFromMousePos(mousePos);
     auto pagePos = getPagePosFromMousePos(mousePos, pageNum);
 
