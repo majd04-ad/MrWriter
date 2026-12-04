@@ -13,6 +13,7 @@
 
 #include <QFile>
 #include <QImage>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -52,6 +53,55 @@ Stroke makeStroke(QPolygonF points, QVector<qreal> pressures, QColor color, qrea
     return stroke;
 }
 
+struct PdfPage {
+    QSizeF mediaBox;
+    QByteArray content;
+};
+
+// Reads the pages of a PDF written by Qt's PDF engine. This is not a general PDF
+// parser: it relies on Qt writing one uncompressed page dictionary per page, in
+// page order, and one Flate-compressed content stream per page that starts by
+// flipping the y axis ("1 0 0 -1 0 <height> cm").
+QList<PdfPage> readQtPdfPages(const QString &fileName)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    const QByteArray pdf = file.readAll();
+
+    QList<PdfPage> pages;
+    static const QRegularExpression mediaBox(QStringLiteral(R"(/MediaBox \[0 0 ([0-9.]+) ([0-9.]+)\])"));
+    for (const QRegularExpressionMatch &match : mediaBox.globalMatch(QString::fromLatin1(pdf))) {
+        pages.append({QSizeF(match.captured(1).toDouble(), match.captured(2).toDouble()), {}});
+    }
+
+    static const QRegularExpression pageFlip(QStringLiteral(R"(^/GSa gs[^\n]*\n1 0 0 -1 0 [0-9.]+ cm\n)"));
+    qsizetype contentIndex = 0;
+    qsizetype pos = 0;
+    while ((pos = pdf.indexOf("stream", pos)) >= 0) {
+        const qsizetype start = pdf.indexOf('\n', pos) + 1;
+        const qsizetype end = pdf.indexOf("endstream", start);
+        if (start <= 0 || end < 0) {
+            break;
+        }
+        const qsizetype dictionary = pdf.lastIndexOf("<<", pos);
+        if (dictionary < 0 || !pdf.mid(dictionary, pos - dictionary).contains("/FlateDecode")) {
+            pos = end + 9;
+            continue;
+        }
+        // qUncompress expects zlib data behind a 4-byte big-endian size hint; it grows its buffer if the hint is too small.
+        QByteArray zlibData("\x00\x01\x00\x00", 4);
+        zlibData.append(pdf.mid(start, end - start));
+        const QByteArray content = qUncompress(zlibData);
+        if (pageFlip.match(QString::fromLatin1(content)).hasMatch() && contentIndex < pages.size()) {
+            pages[contentIndex++].content = content;
+        }
+        pos = end + 9;
+    }
+    return pages;
+}
+
 // QCOMPARE returns from this helper only: callers check QTest::currentTestFailed().
 void compareStrokes(const Stroke &actual, const Stroke &expected)
 {
@@ -78,6 +128,7 @@ private Q_SLOTS:
     void xojRoundTripPreservesStrokes();
     void loadFailsForMissingFile();
     void copyKeepsDocumentState();
+    void exportPdfWritesEveryPage();
     void gzipRoundTrip();
     void gzipKeepsEmptyDataEmpty();
     void gzipRejectsInvalidData();
@@ -306,6 +357,45 @@ void TestFileFormat::copyKeepsDocumentState()
     }
 
     QVERIFY(!Document().documentChanged());
+}
+
+void TestFileFormat::exportPdfWritesEveryPage()
+{
+    // One PDF page per document page, each with the document page's size in points,
+    // painted at zoom 1. White pages get no background fill; other colors fill the page.
+    Document doc;
+    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+
+    MrDoc::Page yellow;
+    yellow.setWidth(400.0);
+    yellow.setHeight(300.0);
+    yellow.setBackgroundColor(QColor(255, 255, 0));
+    yellow.appendElement(makeStroke(QPolygonF({QPointF(10, 10), QPointF(390, 290)}), {1.0, 1.0}, QColor(255, 0, 0), 2.0, MrDoc::solidLinePattern).clone());
+    doc.pages.push_back(yellow);
+
+    MrDoc::Page landscape;
+    landscape.setWidth(842.0);
+    landscape.setHeight(595.0);
+    doc.pages.push_back(landscape);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString pdf = dir.filePath(QStringLiteral("export.pdf"));
+    doc.exportPDF(pdf);
+
+    const QList<PdfPage> pages = readQtPdfPages(pdf);
+    QCOMPARE(pages.size(), 3);
+    QCOMPARE(pages.at(0).mediaBox, QSizeF(595, 842));
+    QCOMPARE(pages.at(1).mediaBox, QSizeF(400, 300));
+    QCOMPARE(pages.at(2).mediaBox, QSizeF(842, 595));
+    for (const PdfPage &page : pages) {
+        QVERIFY(!page.content.isEmpty());
+    }
+
+    QVERIFY(!pages.at(0).content.contains(" re\nf\n"));
+    QVERIFY(pages.at(1).content.contains("1 1 0 scn\n/GSa gs\n0 0 400 300 re\nf\n"));
+    QVERIFY(pages.at(1).content.contains("10 10 m\n390 290 l\nS\n"));
+    QVERIFY(!pages.at(2).content.contains(" re\nf\n"));
 }
 
 void TestFileFormat::gzipRoundTrip()
