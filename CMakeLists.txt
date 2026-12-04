@@ -64,7 +64,7 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml PrintSupport)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui PrintSupport)
 find_package(ZLIB REQUIRED)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -110,7 +110,7 @@ add_library(MrWriterCore STATIC
     src/version.h
     )
 target_include_directories(MrWriterCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(MrWriterCore PUBLIC Qt6::Core Qt6::Gui Qt6::Xml Qt6::PrintSupport ZLIB::ZLIB)
+target_link_libraries(MrWriterCore PUBLIC Qt6::Core Qt6::Gui Qt6::PrintSupport ZLIB::ZLIB)
 mrwriter_target_defaults(MrWriterCore)
 
 # Application: widgets, input handling, undo commands and dialogs.

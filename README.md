@@ -14,7 +14,7 @@ Notetaking and blackboard replacement application. Inspired by Xournal. Written 
 
 * CMake 3.16 or newer
 * A C++20 compiler (GCC, Clang, Apple Clang or MSVC 2022)
-* Qt 6 with the Widgets, Gui, Core, Xml, PrintSupport, Concurrent and Test modules (all part of Qt Base)
+* Qt 6 with the Widgets, Gui, Core, PrintSupport and Test modules (all part of Qt Base)
 * zlib
 
 Get the sources:
