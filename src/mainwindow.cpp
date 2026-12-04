@@ -856,6 +856,9 @@ void MainWindow::openFile()
         mainWidget->setDocument(openDocument);
         setTitle();
         modified();
+        if (openDocument.isFromNewerVersion()) {
+            warnAboutNewerVersion();
+        }
     } else {
         QMessageBox errMsgBox;
         errMsgBox.setText("Couldn't open file");
@@ -1548,7 +1551,19 @@ bool MainWindow::loadXOJ(QString fileName)
 
 bool MainWindow::loadMOJ(QString fileName)
 {
-    return mainWidget->m_currentDocument.loadMOJ(fileName);
+    const bool loaded = mainWidget->m_currentDocument.loadMOJ(fileName);
+    if (loaded && mainWidget->m_currentDocument.isFromNewerVersion()) {
+        warnAboutNewerVersion();
+    }
+    return loaded;
+}
+
+void MainWindow::warnAboutNewerVersion()
+{
+    QMessageBox::warning(this,
+                         tr("Newer document version"),
+                         tr("This file was saved by a newer version of MrWriter. Parts of it may not be shown, "
+                            "and saving it with this version may remove them."));
 }
 
 Widget::Tool MainWindow::currentTool()

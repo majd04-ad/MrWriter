@@ -24,6 +24,9 @@ public:
     bool saveXOJ(QString fileName);
 
     bool loadMOJ(QString fileName);
+    // True after loadMOJ read a file whose docversion is higher than DOC_VERSION: it may hold
+    // content that this version does not show and would drop when saving.
+    bool isFromNewerVersion() const;
     bool saveMOJ(QString fileName);
 
     void paintPage(size_t pageNum, QPainter &painter, qreal zoom);
@@ -41,6 +44,7 @@ public:
 
 private:
     bool m_documentChanged = false;
+    bool m_fromNewerVersion = false;
 
     QString m_docName;
     QString m_path;

@@ -243,6 +243,8 @@ bool Document::saveXOJ(QString fileName)
 
 bool Document::loadMOJ(QString fileName)
 {
+    m_fromNewerVersion = false;
+
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) {
         return false;
@@ -277,9 +279,10 @@ bool Document::loadMOJ(QString fileName)
         reader.readNext();
         if (reader.name() == u"MrWriter" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
-            QStringView docversion = attributes.value("document-version");
-            if (docversion.toInt() > DOC_VERSION) {
-                // TODO warn about newer document version
+            const int docVersion = attributes.value("docversion").toInt();
+            if (docVersion > DOC_VERSION) {
+                m_fromNewerVersion = true;
+                qCWarning(lcDocument) << fileName << "has document version" << docVersion << "but this build knows" << DOC_VERSION;
             }
         }
         if (reader.name() == u"page" && reader.tokenType() == QXmlStreamReader::StartElement) {
@@ -424,6 +427,11 @@ bool Document::setPath(QString path)
 QString Document::path()
 {
     return m_path;
+}
+
+bool Document::isFromNewerVersion() const
+{
+    return m_fromNewerVersion;
 }
 
 bool Document::documentChanged()

@@ -124,6 +124,9 @@ private Q_SLOTS:
     void mojRoundTripPreservesSampleDocuments_data();
     void mojRoundTripPreservesSampleDocuments();
     void mojSaveIsStable();
+    void mojDocumentVersion_data();
+    void mojDocumentVersion();
+    void mojSaveWritesDocumentVersion();
     void mojRoundTripPreservesAllElementTypes();
     void xojRoundTripPreservesStrokes();
     void loadFailsForMissingFile();
@@ -152,6 +155,7 @@ void TestFileFormat::loadSampleDocuments()
 
     Document doc;
     QVERIFY(doc.loadMOJ(dataFile(file)));
+    QVERIFY(!doc.isFromNewerVersion());
 
     QCOMPARE(doc.pages.size(), size_t(pageCount));
     QCOMPARE(doc.pages.at(0).width(), 595.0);
@@ -229,6 +233,63 @@ void TestFileFormat::mojSaveIsStable()
     const QByteArray firstXml = decompressedFile(first);
     QVERIFY(!firstXml.isEmpty());
     QCOMPARE(decompressedFile(second), firstXml);
+}
+
+void TestFileFormat::mojDocumentVersion_data()
+{
+    QTest::addColumn<QString>("attribute");
+    QTest::addColumn<bool>("newer");
+
+    // Upstream wrote docversion 1 in 2015 and 0 from 2016 on, for the same format.
+    QTest::newRow("no docversion") << QString() << false;
+    QTest::newRow("docversion 0, 2016 on") << QStringLiteral(" docversion=\"0\"") << false;
+    QTest::newRow("docversion 1, 2015 and now") << QStringLiteral(" docversion=\"1\"") << false;
+    QTest::newRow("docversion 2, newer") << QStringLiteral(" docversion=\"2\"") << true;
+}
+
+void TestFileFormat::mojDocumentVersion()
+{
+    QFETCH(QString, attribute);
+    QFETCH(bool, newer);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("version.moj"));
+    QFile file(fileName);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                              "<MrWriter version=\"9.9.9\"%1>\n"
+                              "<page width=\"595\" height=\"842\"><background type=\"solid\" color=\"#ffffffff\" style=\"plain\"/>"
+                              "<layer/></page>\n"
+                              "</MrWriter>\n")
+                   .arg(attribute)
+                   .toUtf8());
+    file.close();
+
+    // A document that loaded a newer file before must not keep the flag.
+    Document doc;
+    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(doc.loadMOJ(fileName));
+    QCOMPARE(doc.isFromNewerVersion(), newer);
+    QCOMPARE(doc.pages.size(), size_t(1)); // a newer file still loads what this version knows
+    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(!doc.isFromNewerVersion());
+}
+
+void TestFileFormat::mojSaveWritesDocumentVersion()
+{
+    Document doc;
+    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("pen_button_menu.moj"))));
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("saved.moj"));
+    QVERIFY(doc.saveMOJ(saved));
+
+    QVERIFY(decompressedFile(saved).contains("docversion=\"1\""));
+    Document reloaded;
+    QVERIFY(reloaded.loadMOJ(saved));
+    QVERIFY(!reloaded.isFromNewerVersion());
 }
 
 void TestFileFormat::mojRoundTripPreservesAllElementTypes()

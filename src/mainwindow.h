@@ -135,6 +135,7 @@ private:
     void createMenus();
 
     QString askForFileName();
+    void warnAboutNewerVersion();
 
     QLabel statusStatus;
     QLabel pageStatus;
