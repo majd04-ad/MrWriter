@@ -74,7 +74,7 @@
         <file>images/dotCursor.png</file>
         <file>images/gridIcon_48.png</file>
         <file>images/snapToGridIcon_48.png</file>
-        <file>documentation/MrWriterDoc.html</file>
-        <file>MrWriter.png</file>
+        <file alias="documentation/MrWriterDoc.html">../docs/MrWriterDoc.html</file>
+        <file alias="MrWriter.png">icons/MrWriter.png</file>
     </qresource>
 </RCC>

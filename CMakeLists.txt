@@ -64,7 +64,7 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 set(SOURCES
-    myresource.qrc
+    artwork/myresource.qrc
     src/colorbutton.cpp
     src/commands.cpp
     src/document.cpp
@@ -114,12 +114,12 @@ set(HEADERS
     )
 
 if (APPLE)
-  set(osx_icon "${CMAKE_SOURCE_DIR}/MrWriter.icns")
+  set(osx_icon "${CMAKE_SOURCE_DIR}/artwork/macos/MrWriter.icns")
   set_source_files_properties(${osx_icon} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
   add_executable(MrWriter MACOSX_BUNDLE ${osx_icon} ${SOURCES} ${HEADERS})
   set_target_properties(MrWriter PROPERTIES
       BUNDLE True
-      MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/Info.plist
+      MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/artwork/macos/Info.plist
   )
 else()
   add_executable(MrWriter ${SOURCES} ${HEADERS})

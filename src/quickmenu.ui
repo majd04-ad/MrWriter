@@ -43,7 +43,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/eraserIcon.png</normaloff>:/images/eraserIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -63,7 +63,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/redIcon.png</normaloff>:/images/redIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -83,7 +83,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/blueIcon.png</normaloff>:/images/blueIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -103,7 +103,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/selectIcon.png</normaloff>:/images/selectIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -129,7 +129,7 @@
         <string/>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/penIcon.png</normaloff>:/images/penIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -149,7 +149,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/undoIcon.png</normaloff>:/images/undoIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -166,7 +166,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/pasteIcon.png</normaloff>:/images/pasteIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -183,7 +183,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/rectIcon_48.png</normaloff>:/images/rectIcon_48.png</iconset>
        </property>
        <property name="iconSize">
@@ -203,7 +203,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/deleteIcon_48.png</normaloff>:/images/deleteIcon_48.png</iconset>
        </property>
        <property name="iconSize">
@@ -220,7 +220,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/textIcon_48.png</normaloff>:/images/textIcon_48.png</iconset>
        </property>
        <property name="iconSize">
@@ -240,7 +240,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/blackIcon.png</normaloff>:/images/blackIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -260,7 +260,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/gridIcon_48.png</normaloff>:/images/gridIcon_48.png</iconset>
        </property>
        <property name="iconSize">
@@ -283,7 +283,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/cutIcon.png</normaloff>:/images/cutIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -300,7 +300,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/greenIcon.png</normaloff>:/images/greenIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -320,7 +320,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/rulerIcon.png</normaloff>:/images/rulerIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -340,7 +340,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/redoIcon.png</normaloff>:/images/redoIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -357,7 +357,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/circleIcon.png</normaloff>:/images/circleIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -377,7 +377,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/rectSelectIcon_48.png</normaloff>:/images/rectSelectIcon_48.png</iconset>
        </property>
        <property name="iconSize">
@@ -397,7 +397,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/handIcon.png</normaloff>:/images/handIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -417,7 +417,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/copyIcon.png</normaloff>:/images/copyIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -434,7 +434,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/lightblueIcon.png</normaloff>:/images/lightblueIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -454,7 +454,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/strokeEraserIcon.png</normaloff>:/images/strokeEraserIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -474,7 +474,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/fullscreenIcon.png</normaloff>:/images/fullscreenIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -494,7 +494,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/snapToGridIcon_48.png</normaloff>:/images/snapToGridIcon_48.png</iconset>
        </property>
        <property name="iconSize">
@@ -514,7 +514,7 @@
         <string>...</string>
        </property>
        <property name="icon">
-        <iconset resource="../myresource.qrc">
+        <iconset resource="../artwork/myresource.qrc">
          <normaloff>:/images/grayIcon.png</normaloff>:/images/grayIcon.png</iconset>
        </property>
        <property name="iconSize">
@@ -533,7 +533,7 @@
   </layout>
  </widget>
  <resources>
-  <include location="../myresource.qrc"/>
+  <include location="../artwork/myresource.qrc"/>
  </resources>
  <connections/>
  <slots>

@@ -15,12 +15,12 @@ You can find the newest version at [MrWriter](https://github.com/majd04-ad/MrWri
 
 | Icon | Name | Function |
 |:----:|:-----|:---------|
-| <img src="../images/penIcon.png" width="32" alt="Pen"> | Pen | Draw freehand lines. If you use a Wacom style pen, lines change their width with respect to pressure. |
-| <img src="../images/rulerIcon.png" width="32" alt="Ruler"> | Ruler | Draw straight lines. |
-| <img src="../images/circleIcon.png" width="32" alt="Circle"> | Circle | Draw circles starting at the center and defining the radius. |
-| <img src="../images/eraserIcon.png" width="32" alt="Eraser"> | Eraser | Erase strokes. Hold the <kbd>Shift</kbd> key to erase freely. |
-| <img src="../images/selectIcon.png" width="32" alt="Select"> | Select | Select strokes. If selected, strokes can be moved, copied, cut, and rotated. |
-| <img src="../images/handIcon.png" width="32" alt="Hand"> | Hand | Move the document around. |
+| <img src="../artwork/images/penIcon.png" width="32" alt="Pen"> | Pen | Draw freehand lines. If you use a Wacom style pen, lines change their width with respect to pressure. |
+| <img src="../artwork/images/rulerIcon.png" width="32" alt="Ruler"> | Ruler | Draw straight lines. |
+| <img src="../artwork/images/circleIcon.png" width="32" alt="Circle"> | Circle | Draw circles starting at the center and defining the radius. |
+| <img src="../artwork/images/eraserIcon.png" width="32" alt="Eraser"> | Eraser | Erase strokes. Hold the <kbd>Shift</kbd> key to erase freely. |
+| <img src="../artwork/images/selectIcon.png" width="32" alt="Select"> | Select | Select strokes. If selected, strokes can be moved, copied, cut, and rotated. |
+| <img src="../artwork/images/handIcon.png" width="32" alt="Hand"> | Hand | Move the document around. |
 
 ## Keyboard shortcuts
 
