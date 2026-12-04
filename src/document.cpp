@@ -475,7 +475,7 @@ bool Document::saveMOJ(QString fileName)
   writer.writeAttribute(QXmlStreamAttribute("docversion", docVersion));
 
   writer.writeStartElement("title");
-  writer.writeCharacters("MrWriter document - see http://unruhschuh.github.io/MrWriter/");
+  writer.writeCharacters("MrWriter document - see https://github.com/majd04-ad/MrWriter");
   writer.writeEndElement();
 
   for (size_t i = 0; i < pages.size(); ++i)
