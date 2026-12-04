@@ -39,21 +39,21 @@ MainWindow::MainWindow(QWidget *parent)
     //    this->resize(1024,768);
 
     mainWidget = new Widget(this);
-    connect(mainWidget, SIGNAL(select()), this, SLOT(select()));
-    connect(mainWidget, SIGNAL(rectSelect()), this, SLOT(rectSelect()));
-    connect(mainWidget, SIGNAL(pen()), this, SLOT(pen()));
-    connect(mainWidget, SIGNAL(ruler()), this, SLOT(ruler()));
-    connect(mainWidget, SIGNAL(circle()), this, SLOT(circle()));
-    connect(mainWidget, SIGNAL(rect()), this, SLOT(rect()));
-    connect(mainWidget, SIGNAL(eraser()), this, SLOT(eraser()));
-    connect(mainWidget, SIGNAL(strokeEraser()), this, SLOT(strokeEraser()));
-    connect(mainWidget, SIGNAL(hand()), this, SLOT(hand()));
+    connect(mainWidget, &Widget::select, this, &MainWindow::select);
+    connect(mainWidget, &Widget::rectSelect, this, &MainWindow::rectSelect);
+    connect(mainWidget, &Widget::pen, this, &MainWindow::pen);
+    connect(mainWidget, &Widget::ruler, this, &MainWindow::ruler);
+    connect(mainWidget, &Widget::circle, this, &MainWindow::circle);
+    connect(mainWidget, &Widget::rect, this, &MainWindow::rect);
+    connect(mainWidget, &Widget::eraser, this, &MainWindow::eraser);
+    connect(mainWidget, &Widget::strokeEraser, this, &MainWindow::strokeEraser);
+    connect(mainWidget, &Widget::hand, this, &MainWindow::hand);
 
-    connect(mainWidget, SIGNAL(updateGUI()), this, SLOT(updateGUI()));
+    connect(mainWidget, &Widget::updateGUI, this, &MainWindow::updateGUI);
 
-    connect(mainWidget, SIGNAL(modified()), this, SLOT(modified()));
+    connect(mainWidget, &Widget::modified, this, &MainWindow::modified);
 
-    connect(mainWidget, SIGNAL(quickmenu()), this, SLOT(quickmenu()));
+    connect(mainWidget, &Widget::quickmenu, this, &MainWindow::quickmenu);
 
     mainWidget->setAttribute(Qt::WA_AcceptTouchEvents);
 
@@ -92,7 +92,7 @@ MainWindow::MainWindow(QWidget *parent)
         auto touchSimulationTimer = new QTimer(this);
         touchSimulationTimer->setSingleShot(true);
         touchSimulationTimer->setInterval(1000);
-        connect(touchSimulationTimer, SIGNAL(timeout()), this, SLOT(simulateTouchEvents()));
+        connect(touchSimulationTimer, &QTimer::timeout, this, &MainWindow::simulateTouchEvents);
         touchSimulationTimer->start();
     }
 }
@@ -136,70 +136,70 @@ void MainWindow::createActions()
     newWindowAct = new QAction(tr("New &Window"), this);
     newWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_N));
     newWindowAct->setStatusTip(tr("New Window"));
-    connect(newWindowAct, SIGNAL(triggered()), this, SLOT(newWindow()));
+    connect(newWindowAct, &QAction::triggered, this, &MainWindow::newWindow);
     this->addAction(newWindowAct);
 
     cloneWindowAct = new QAction(tr("Clone Window"), this);
     cloneWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_C));
     cloneWindowAct->setStatusTip(tr("Clone Window"));
-    connect(cloneWindowAct, SIGNAL(triggered()), this, SLOT(cloneWindow()));
+    connect(cloneWindowAct, &QAction::triggered, this, &MainWindow::cloneWindow);
     this->addAction(cloneWindowAct);
 
     closeWindowAct = new QAction(tr("Close Window"), this);
     closeWindowAct->setShortcut(QKeySequence(QKeySequence::Close));
     closeWindowAct->setStatusTip(tr("Close Window"));
-    connect(closeWindowAct, SIGNAL(triggered()), this, SLOT(close()));
+    connect(closeWindowAct, &QAction::triggered, this, &MainWindow::close);
     this->addAction(closeWindowAct);
 
     newFileAct = new QAction(QIcon(":/images/newIcon.png"), tr("&New file"), this);
     newFileAct->setShortcuts(QKeySequence::New);
     newFileAct->setStatusTip(tr("New File"));
-    connect(newFileAct, SIGNAL(triggered()), this, SLOT(newFile()));
+    connect(newFileAct, &QAction::triggered, this, &MainWindow::newFile);
     this->addAction(newFileAct); // add to make shortcut work if menubar is hidden
 
     openFileAct = new QAction(QIcon(":/images/openIcon.png"), tr("&Open file"), this);
     openFileAct->setShortcuts(QKeySequence::Open);
     openFileAct->setStatusTip(tr("Open File"));
-    connect(openFileAct, SIGNAL(triggered()), this, SLOT(openFile()));
+    connect(openFileAct, &QAction::triggered, this, &MainWindow::openFile);
     this->addAction(openFileAct);
 
     saveFileAct = new QAction(QIcon(":/images/saveIcon.png"), tr("&Save file"), this);
     saveFileAct->setShortcuts(QKeySequence::Save);
     saveFileAct->setStatusTip(tr("Save File"));
-    connect(saveFileAct, SIGNAL(triggered()), this, SLOT(saveFile()));
+    connect(saveFileAct, &QAction::triggered, this, &MainWindow::saveFile);
     this->addAction(saveFileAct);
 
     saveFileAsAct = new QAction(tr("&Save file as"), this);
     saveFileAsAct->setShortcuts(QKeySequence::SaveAs);
     saveFileAsAct->setStatusTip(tr("Save File as"));
-    connect(saveFileAsAct, SIGNAL(triggered()), this, SLOT(saveFileAs()));
+    connect(saveFileAsAct, &QAction::triggered, this, &MainWindow::saveFileAs);
     this->addAction(saveFileAsAct);
 
     exportPDFAct = new QAction(QIcon(":/images/savePDFIcon.png"), tr("Export PDF"), this);
     exportPDFAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_E));
     exportPDFAct->setStatusTip(tr("Export PDF"));
-    connect(exportPDFAct, SIGNAL(triggered()), this, SLOT(exportPDF()));
+    connect(exportPDFAct, &QAction::triggered, this, &MainWindow::exportPDF);
 
     importXOJAct = new QAction(tr("Import Xournal File"), this);
     importXOJAct->setStatusTip(tr("Import Xournal File"));
-    connect(importXOJAct, SIGNAL(triggered()), this, SLOT(importXOJ()));
+    connect(importXOJAct, &QAction::triggered, this, &MainWindow::importXOJ);
 
     exportXOJAct = new QAction(tr("Export Xournal File"), this);
     exportXOJAct->setStatusTip(tr("Export Xournal File"));
-    connect(exportXOJAct, SIGNAL(triggered()), this, SLOT(exportXOJ()));
+    connect(exportXOJAct, &QAction::triggered, this, &MainWindow::exportXOJ);
 
     exitAct = new QAction(tr("E&xit"), this);
     exitAct->setShortcuts(QKeySequence::Quit);
     exitAct->setStatusTip(tr("Exit MrWriter"));
-    connect(exitAct, SIGNAL(triggered()), this, SLOT(exit()));
+    connect(exitAct, &QAction::triggered, this, &MainWindow::exit);
     this->addAction(exitAct); // add to make shortcut work if menubar is hidden
 
     undoAct = mainWidget->m_undoStack.createUndoAction(this);
     undoAct->setIcon(QIcon(":/images/undoIcon.png"));
     undoAct->setShortcut(QKeySequence::Undo);
     undoAct->setStatusTip(tr("Undo"));
-    undoAct->disconnect(SIGNAL(triggered()));
-    connect(undoAct, SIGNAL(triggered()), mainWidget, SLOT(undo()));
+    disconnect(undoAct, &QAction::triggered, nullptr, nullptr);
+    connect(undoAct, &QAction::triggered, mainWidget, &Widget::undo);
     //    disconnect(undoAct, SIGNAL(triggered()), mainWidget->undoStack, SLOT(undo()));
     this->addAction(undoAct); // add to make shortcut work if menubar is hidden
 
@@ -207,141 +207,141 @@ void MainWindow::createActions()
     redoAct->setIcon(QIcon(":/images/redoIcon.png"));
     redoAct->setShortcut(QKeySequence::Redo);
     redoAct->setStatusTip(tr("Redo"));
-    redoAct->disconnect(SIGNAL(triggered()));
-    connect(redoAct, SIGNAL(triggered()), mainWidget, SLOT(redo()));
+    disconnect(redoAct, &QAction::triggered, nullptr, nullptr);
+    connect(redoAct, &QAction::triggered, mainWidget, &Widget::redo);
     //    disconnect(redoAct, SIGNAL(triggered()), mainWidget->undoStack, SLOT(redo()));
     this->addAction(redoAct); // add to make shortcut work if menubar is hidden
 
     selectAllAct = new QAction(tr("Select &All"), this);
     selectAllAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_A));
     selectAllAct->setToolTip(tr("Select All"));
-    connect(selectAllAct, SIGNAL(triggered()), mainWidget, SLOT(selectAll()));
+    connect(selectAllAct, &QAction::triggered, mainWidget, &Widget::selectAll);
     this->addAction(selectAllAct);
 
     copyAct = new QAction(QIcon(":/images/copyIcon.png"), tr("&Copy"), this);
     copyAct->setShortcuts(QKeySequence::Copy);
     copyAct->setStatusTip(tr("Copy"));
-    connect(copyAct, SIGNAL(triggered()), mainWidget, SLOT(copy()));
+    connect(copyAct, &QAction::triggered, mainWidget, &Widget::copy);
     this->addAction(copyAct); // add to make shortcut work if menubar is hidden
 
     pasteAct = new QAction(QIcon(":/images/pasteIcon.png"), tr("&Paste"), this);
     pasteAct->setShortcuts(QKeySequence::Paste);
     pasteAct->setStatusTip(tr("Paste"));
-    connect(pasteAct, SIGNAL(triggered()), mainWidget, SLOT(paste()));
+    connect(pasteAct, &QAction::triggered, mainWidget, &Widget::paste);
     this->addAction(pasteAct); // add to make shortcut work if menubar is hidden
 
     pasteImageAct = new QAction(tr("Paste &Image"), this);
     pasteImageAct->setStatusTip(tr("Paste"));
-    connect(pasteImageAct, SIGNAL(triggered()), mainWidget, SLOT(pasteImage()));
+    connect(pasteImageAct, &QAction::triggered, mainWidget, &Widget::pasteImage);
 
     pasteTextAct = new QAction(tr("Paste &Text"), this);
     pasteTextAct->setStatusTip(tr("Paste"));
-    connect(pasteTextAct, SIGNAL(triggered()), mainWidget, SLOT(pasteText()));
+    connect(pasteTextAct, &QAction::triggered, mainWidget, &Widget::pasteText);
 
     cutAct = new QAction(QIcon(":/images/cutIcon.png"), tr("Cut"), this);
     cutAct->setShortcuts(QKeySequence::Cut);
     cutAct->setStatusTip(tr("Cut"));
-    connect(cutAct, SIGNAL(triggered()), mainWidget, SLOT(cut()));
+    connect(cutAct, &QAction::triggered, mainWidget, &Widget::cut);
     this->addAction(cutAct); // add to make shortcut work if menubar is hidden
 
     deleteAct = new QAction(QIcon(":/images/deleteIcon_48.png"), tr("Delete"), this);
     deleteAct->setShortcut(QKeySequence::Delete);
     deleteAct->setStatusTip(tr("Delete"));
-    connect(deleteAct, SIGNAL(triggered()), mainWidget, SLOT(deleteSlot()));
+    connect(deleteAct, &QAction::triggered, mainWidget, &Widget::deleteSlot);
     this->addAction(deleteAct); // add to make shortdelete work if menubar is hidden
 
     toTheBackAct = new QAction(tr("To the back"), this);
     toTheBackAct->setStatusTip(tr("To the back"));
-    connect(toTheBackAct, SIGNAL(triggered()), mainWidget, SLOT(toTheBack()));
+    connect(toTheBackAct, &QAction::triggered, mainWidget, &Widget::toTheBack);
 
     zoomInAct = new QAction(QIcon(":/images/zoomInIcon.png"), tr("Zoom &In"), this);
     zoomInAct->setShortcut(QKeySequence::ZoomIn);
     zoomInAct->setStatusTip(tr("Zoom In"));
-    connect(zoomInAct, SIGNAL(triggered()), this, SLOT(zoomIn()));
+    connect(zoomInAct, &QAction::triggered, this, &MainWindow::zoomIn);
     this->addAction(zoomInAct); // add to make shortcut work if menubar is hidden
 
     zoomOutAct = new QAction(QIcon(":/images/zoomOutIcon.png"), tr("Zoom &Out"), this); // QAction(QIcon(":/images/new.png"), tr("&New"), this);
     zoomOutAct->setShortcut(QKeySequence::ZoomOut);
     zoomOutAct->setStatusTip(tr("Zoom Out"));
-    connect(zoomOutAct, SIGNAL(triggered()), this, SLOT(zoomOut()));
+    connect(zoomOutAct, &QAction::triggered, this, &MainWindow::zoomOut);
     this->addAction(zoomOutAct); // add to make shortcut work if menubar is hidden
 
     zoomFitWidthAct =
         new QAction(QIcon(":/images/zoomFitWidthIcon.png"), tr("Zoom to fit width"), this); // QAction(QIcon(":/images/new.png"), tr("&New"), this);
     zoomFitWidthAct->setStatusTip(tr("Zoom to fit width"));
     zoomFitWidthAct->setShortcut(QKeySequence(Qt::Key_Z));
-    connect(zoomFitWidthAct, SIGNAL(triggered()), this, SLOT(zoomFitWidth()));
+    connect(zoomFitWidthAct, &QAction::triggered, this, &MainWindow::zoomFitWidth);
     this->addAction(zoomFitWidthAct); // add to make shortcut work if menubar is hidden
 
     zoomFitHeightAct =
         new QAction(QIcon(":/images/zoomFitHeightIcon.png"), tr("Zoom to fit Height"), this); // QAction(QIcon(":/images/new.png"), tr("&New"), this);
     zoomFitHeightAct->setStatusTip(tr("Zoom to fit Height"));
     zoomFitHeightAct->setShortcut(QKeySequence(Qt::Key_X));
-    connect(zoomFitHeightAct, SIGNAL(triggered()), this, SLOT(zoomFitHeight()));
+    connect(zoomFitHeightAct, &QAction::triggered, this, &MainWindow::zoomFitHeight);
     this->addAction(zoomFitHeightAct); // add to make shortcut work if menubar is hidden
 
     pageFirstAct = new QAction(QIcon(":/images/pageFirstIcon.png"), tr("First Page"), this);
     pageFirstAct->setStatusTip(tr("First Page"));
-    connect(pageFirstAct, SIGNAL(triggered()), mainWidget, SLOT(pageFirst()));
+    connect(pageFirstAct, &QAction::triggered, mainWidget, &Widget::pageFirst);
 
     pageLastAct = new QAction(QIcon(":/images/pageLastIcon.png"), tr("Last Page"), this);
     pageLastAct->setStatusTip(tr("Last Page"));
-    connect(pageLastAct, SIGNAL(triggered()), mainWidget, SLOT(pageLast()));
+    connect(pageLastAct, &QAction::triggered, mainWidget, &Widget::pageLast);
 
     pageUpAct = new QAction(QIcon(":/images/pageUpIcon.png"), tr("Page &Up"), this);
     pageUpAct->setStatusTip(tr("Page Up"));
     pageUpAct->setShortcut(QKeySequence(Qt::Key_Up));
-    connect(pageUpAct, SIGNAL(triggered()), mainWidget, SLOT(pageUp()));
+    connect(pageUpAct, &QAction::triggered, mainWidget, &Widget::pageUp);
     this->addAction(pageUpAct);
 
     pageDownAct = new QAction(QIcon(":/images/pageDownIcon.png"), tr("Page &Down"), this);
     pageDownAct->setStatusTip(tr("Page Down"));
     pageDownAct->setShortcut(QKeySequence(Qt::Key_Down));
-    connect(pageDownAct, SIGNAL(triggered()), mainWidget, SLOT(pageDown()));
+    connect(pageDownAct, &QAction::triggered, mainWidget, &Widget::pageDown);
     this->addAction(pageDownAct);
 
     pageAddBeforeAct = new QAction(tr("New Page &Before"), this);
     pageAddBeforeAct->setStatusTip(tr("New Page before current Page"));
-    connect(pageAddBeforeAct, SIGNAL(triggered()), mainWidget, SLOT(pageAddBefore()));
+    connect(pageAddBeforeAct, &QAction::triggered, mainWidget, &Widget::pageAddBefore);
 
     pageAddAfterAct = new QAction(tr("New Page &After"), this);
     pageAddAfterAct->setStatusTip(tr("New Page after current Page"));
-    connect(pageAddAfterAct, SIGNAL(triggered()), mainWidget, SLOT(pageAddAfter()));
+    connect(pageAddAfterAct, &QAction::triggered, mainWidget, &Widget::pageAddAfter);
 
     pageAddEndAct = new QAction(tr("New Page at &End"), this);
     pageAddEndAct->setStatusTip(tr("New Page after last Page"));
-    connect(pageAddEndAct, SIGNAL(triggered()), mainWidget, SLOT(pageAddEnd()));
+    connect(pageAddEndAct, &QAction::triggered, mainWidget, &Widget::pageAddEnd);
 
     pageAddBeginningAct = new QAction(tr("New Page at Beginning"), this);
     pageAddBeginningAct->setStatusTip(tr("New Page before first Page"));
-    connect(pageAddBeginningAct, SIGNAL(triggered()), mainWidget, SLOT(pageAddBeginning()));
+    connect(pageAddBeginningAct, &QAction::triggered, mainWidget, &Widget::pageAddBeginning);
 
     pageRemoveAct = new QAction(tr("Remove Current Page"), this);
     pageRemoveAct->setStatusTip(tr("Remove Current Page"));
-    connect(pageRemoveAct, SIGNAL(triggered()), mainWidget, SLOT(pageRemove()));
+    connect(pageRemoveAct, &QAction::triggered, mainWidget, &Widget::pageRemove);
 
     pageSettingsAct = new QAction(tr("Page Settings"), this);
     pageSettingsAct->setStatusTip(tr("Page Settings"));
-    connect(pageSettingsAct, SIGNAL(triggered()), this, SLOT(pageSettings()));
+    connect(pageSettingsAct, &QAction::triggered, this, &MainWindow::pageSettings);
 
     settingsAct = new QAction(tr("Settings"), this);
     settingsAct->setStatusTip(tr("Settings"));
-    connect(settingsAct, SIGNAL(triggered()), this, SLOT(settings()));
+    connect(settingsAct, &QAction::triggered, this, &MainWindow::settings);
 
     saveMyStateAct = new QAction(tr("Save window state"), this);
     saveMyStateAct->setStatusTip(tr("Save window state"));
-    connect(saveMyStateAct, SIGNAL(triggered()), this, SLOT(saveMyState()));
+    connect(saveMyStateAct, &QAction::triggered, this, &MainWindow::saveMyState);
 
     loadMyStateAct = new QAction(tr("Load window state"), this);
     loadMyStateAct->setStatusTip(tr("Load window state"));
-    connect(loadMyStateAct, SIGNAL(triggered()), this, SLOT(loadMyState()));
+    connect(loadMyStateAct, &QAction::triggered, this, &MainWindow::loadMyState);
 
     penAct = new QAction(QIcon(":/images/penIcon.png"), tr("Pen"), this);
     penAct->setStatusTip(tr("Pen Tool"));
     penAct->setShortcut(QKeySequence(Qt::Key_1));
     penAct->setCheckable(true);
     penAct->setChecked(true);
-    connect(penAct, SIGNAL(triggered()), this, SLOT(pen()));
+    connect(penAct, &QAction::triggered, this, &MainWindow::pen);
     this->addAction(penAct); // add to make shortcut work if menubar is hidden
 
     rulerAct = new QAction(QIcon(":/images/rulerIcon.png"), tr("Ruler"), this);
@@ -349,7 +349,7 @@ void MainWindow::createActions()
     rulerAct->setShortcut(QKeySequence(Qt::Key_2));
     rulerAct->setCheckable(true);
     rulerAct->setChecked(false);
-    connect(rulerAct, SIGNAL(triggered()), this, SLOT(ruler()));
+    connect(rulerAct, &QAction::triggered, this, &MainWindow::ruler);
     this->addAction(rulerAct); // add to make shortcut work if menubar is hidden
 
     circleAct = new QAction(QIcon(":/images/circleIcon.png"), tr("Circle"), this);
@@ -357,7 +357,7 @@ void MainWindow::createActions()
     circleAct->setShortcut(QKeySequence(Qt::Key_3));
     circleAct->setCheckable(true);
     circleAct->setChecked(false);
-    connect(circleAct, SIGNAL(triggered()), this, SLOT(circle()));
+    connect(circleAct, &QAction::triggered, this, &MainWindow::circle);
     this->addAction(circleAct); // add to make shortcut work if menubar is hidden
 
     rectAct = new QAction(QIcon(":/images/rectIcon_48.png"), tr("Rectangle"), this);
@@ -365,144 +365,144 @@ void MainWindow::createActions()
     rectAct->setShortcut(QKeySequence(Qt::Key_4));
     rectAct->setCheckable(true);
     rectAct->setChecked(false);
-    connect(rectAct, SIGNAL(triggered()), this, SLOT(rect()));
+    connect(rectAct, &QAction::triggered, this, &MainWindow::rect);
     this->addAction(rectAct); // add to make shortcut work if menubar is hidden
 
     textAct = new QAction(QIcon(":/images/textIcon_48.png"), tr("Text"), this);
     textAct->setStatusTip(tr("Text Tool"));
     textAct->setCheckable(true);
     textAct->setChecked(false);
-    connect(textAct, SIGNAL(triggered()), this, SLOT(text()));
+    connect(textAct, &QAction::triggered, this, &MainWindow::text);
 
     fontAct = new QAction(tr("Select Font"), this);
     fontAct->setStatusTip(tr("Select Font"));
-    connect(fontAct, SIGNAL(triggered()), this, SLOT(font()));
+    connect(fontAct, &QAction::triggered, this, &MainWindow::font);
 
     eraserAct = new QAction(QIcon(":/images/eraserIcon.png"), tr("Eraser"), this);
     eraserAct->setStatusTip(tr("Eraser Tool"));
     eraserAct->setShortcut(QKeySequence(Qt::Key_5));
     eraserAct->setCheckable(true);
-    connect(eraserAct, SIGNAL(triggered()), this, SLOT(eraser()));
+    connect(eraserAct, &QAction::triggered, this, &MainWindow::eraser);
     this->addAction(eraserAct); // add to make shortcut work if menubar is hidden
 
     strokeEraserAct = new QAction(QIcon(":/images/strokeEraserIcon.png"), tr("Stroke Eraser"), this);
     strokeEraserAct->setStatusTip(tr("Stroke Eraser Tool"));
     strokeEraserAct->setShortcut(QKeySequence(Qt::Modifier::SHIFT | Qt::Key_5));
     strokeEraserAct->setCheckable(true);
-    connect(strokeEraserAct, SIGNAL(triggered()), this, SLOT(strokeEraser()));
+    connect(strokeEraserAct, &QAction::triggered, this, &MainWindow::strokeEraser);
 
     selectAct = new QAction(QIcon(":/images/selectIcon.png"), tr("Select"), this);
     selectAct->setStatusTip(tr("Select Tool"));
     selectAct->setShortcut(QKeySequence(Qt::Key_6));
     selectAct->setCheckable(true);
-    connect(selectAct, SIGNAL(triggered()), this, SLOT(select()));
+    connect(selectAct, &QAction::triggered, this, &MainWindow::select);
     this->addAction(selectAct); // add to make shortcut work if menubar is hidden
 
     rectSelectAct = new QAction(QIcon(":/images/rectSelectIcon_48.png"), tr("Rectangular Select"), this);
     rectSelectAct->setStatusTip(tr("Rectangular Select Tool"));
     rectSelectAct->setShortcut(QKeySequence(Qt::Modifier::SHIFT | Qt::Key_6));
     rectSelectAct->setCheckable(true);
-    connect(rectSelectAct, SIGNAL(triggered()), this, SLOT(rectSelect()));
+    connect(rectSelectAct, &QAction::triggered, this, &MainWindow::rectSelect);
     this->addAction(rectSelectAct); // add to make shortcut work if menubar is hidden
 
     handAct = new QAction(QIcon(":/images/handIcon.png"), tr("Hand"), this);
     handAct->setStatusTip(tr("Hand Tool"));
     handAct->setShortcut(QKeySequence(Qt::Key_7));
     handAct->setCheckable(true);
-    connect(handAct, SIGNAL(triggered()), this, SLOT(hand()));
+    connect(handAct, &QAction::triggered, this, &MainWindow::hand);
     this->addAction(handAct); // add to make shortcut work if menubar is hidden
 
     solidPatternAct = new QAction(QIcon(":/images/solidPatternIcon.png"), tr("solid line"), this);
     solidPatternAct->setStatusTip(tr("solid line"));
     solidPatternAct->setCheckable(true);
-    connect(solidPatternAct, SIGNAL(triggered()), mainWidget, SLOT(solidPattern()));
+    connect(solidPatternAct, &QAction::triggered, mainWidget, &Widget::solidPattern);
 
     dashPatternAct = new QAction(QIcon(":/images/dashPatternIcon.png"), tr("dash line"), this);
     dashPatternAct->setStatusTip(tr("dash line"));
     dashPatternAct->setCheckable(true);
-    connect(dashPatternAct, SIGNAL(triggered()), mainWidget, SLOT(dashPattern()));
+    connect(dashPatternAct, &QAction::triggered, mainWidget, &Widget::dashPattern);
 
     dashDotPatternAct = new QAction(QIcon(":/images/dashDotPatternIcon.png"), tr("dash dot line"), this);
     dashDotPatternAct->setStatusTip(tr("dash dot line"));
     dashDotPatternAct->setCheckable(true);
-    connect(dashDotPatternAct, SIGNAL(triggered()), mainWidget, SLOT(dashDotPattern()));
+    connect(dashDotPatternAct, &QAction::triggered, mainWidget, &Widget::dashDotPattern);
 
     dotPatternAct = new QAction(QIcon(":/images/dotPatternIcon.png"), tr("dot line"), this);
     dotPatternAct->setStatusTip(tr("dot line"));
     dotPatternAct->setCheckable(true);
-    connect(dotPatternAct, SIGNAL(triggered()), mainWidget, SLOT(dotPattern()));
+    connect(dotPatternAct, &QAction::triggered, mainWidget, &Widget::dotPattern);
 
     veryFinePenWidthAct = new QAction(QIcon(":/images/veryFinePenWidthIcon.png"), tr("Very Fine"), this);
     veryFinePenWidthAct->setStatusTip(tr("Very Fine Pen Width"));
     veryFinePenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_1));
     veryFinePenWidthAct->setCheckable(true);
     veryFinePenWidthAct->setChecked(false);
-    connect(veryFinePenWidthAct, SIGNAL(triggered()), mainWidget, SLOT(veryFine()));
+    connect(veryFinePenWidthAct, &QAction::triggered, mainWidget, &Widget::veryFine);
 
     finePenWidthAct = new QAction(QIcon(":/images/finePenWidthIcon.png"), tr("Fine"), this);
     finePenWidthAct->setStatusTip(tr("Fine Pen Width"));
     finePenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_2));
     finePenWidthAct->setCheckable(true);
     finePenWidthAct->setChecked(false);
-    connect(finePenWidthAct, SIGNAL(triggered()), mainWidget, SLOT(fine()));
+    connect(finePenWidthAct, &QAction::triggered, mainWidget, &Widget::fine);
 
     mediumPenWidthAct = new QAction(QIcon(":/images/mediumPenWidthIcon.png"), tr("Medium"), this);
     mediumPenWidthAct->setStatusTip(tr("Medium Pen Width"));
     mediumPenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_3));
     mediumPenWidthAct->setCheckable(true);
     mediumPenWidthAct->setChecked(false);
-    connect(mediumPenWidthAct, SIGNAL(triggered()), mainWidget, SLOT(medium()));
+    connect(mediumPenWidthAct, &QAction::triggered, mainWidget, &Widget::medium);
 
     thickPenWidthAct = new QAction(QIcon(":/images/thickPenWidthIcon.png"), tr("Thick"), this);
     thickPenWidthAct->setStatusTip(tr("Thick Pen Width"));
     thickPenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_4));
     thickPenWidthAct->setCheckable(true);
     thickPenWidthAct->setChecked(false);
-    connect(thickPenWidthAct, SIGNAL(triggered()), mainWidget, SLOT(thick()));
+    connect(thickPenWidthAct, &QAction::triggered, mainWidget, &Widget::thick);
 
     veryThickPenWidthAct = new QAction(QIcon(":/images/veryThickPenWidthIcon.png"), tr("Very Thick"), this);
     veryThickPenWidthAct->setStatusTip(tr("Very Thick Pen Width"));
     veryThickPenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_5));
     veryThickPenWidthAct->setCheckable(true);
     veryThickPenWidthAct->setChecked(false);
-    connect(veryThickPenWidthAct, SIGNAL(triggered()), mainWidget, SLOT(veryThick()));
+    connect(veryThickPenWidthAct, &QAction::triggered, mainWidget, &Widget::veryThick);
 
     pencilIconAct = new QAction(QIcon(":/images/penCursor3.png"), tr("Pencil Cursor"), this);
     pencilIconAct->setStatusTip(tr("Pencil Cursor"));
     pencilIconAct->setCheckable(true);
     pencilIconAct->setChecked(false);
-    connect(pencilIconAct, SIGNAL(triggered()), mainWidget, SLOT(setPencilCursorIcon()));
+    connect(pencilIconAct, &QAction::triggered, mainWidget, &Widget::setPencilCursorIcon);
 
     dotIconAct = new QAction(QIcon(":/images/dotCursor.png"), tr("Dot Cursor"), this);
     dotIconAct->setStatusTip(tr("Dot Cursor"));
     dotIconAct->setCheckable(true);
     dotIconAct->setChecked(false);
-    connect(dotIconAct, SIGNAL(triggered()), mainWidget, SLOT(setDotCursorIcon()));
+    connect(dotIconAct, &QAction::triggered, mainWidget, &Widget::setDotCursorIcon);
 
     toolbarAct = new QAction(tr("show Toolbar"), this);
     toolbarAct->setShortcut(QKeySequence(Qt::Key_T));
     toolbarAct->setCheckable(true);
     toolbarAct->setChecked(true);
-    connect(toolbarAct, SIGNAL(triggered()), this, SLOT(toolbar()));
+    connect(toolbarAct, &QAction::triggered, this, &MainWindow::toolbar);
     this->addAction(toolbarAct); // add to make shortcut work if menubar is hidden
 
     statusbarAct = new QAction(tr("show Statusbar"), this);
     statusbarAct->setShortcut(QKeySequence(Qt::Key_S));
     statusbarAct->setCheckable(true);
     statusbarAct->setChecked(true);
-    connect(statusbarAct, SIGNAL(triggered()), this, SLOT(statusbar()));
+    connect(statusbarAct, &QAction::triggered, this, &MainWindow::statusbar);
     this->addAction(statusbarAct); // add to make shortcut work if menubar is hidden
 
     fullscreenAct = new QAction(QIcon(":/images/fullscreenIcon.png"), tr("show fullscreen"), this);
     fullscreenAct->setShortcut(QKeySequence(Qt::Key_F));
     fullscreenAct->setCheckable(true);
     fullscreenAct->setChecked(false);
-    connect(fullscreenAct, SIGNAL(triggered()), this, SLOT(fullscreen()));
+    connect(fullscreenAct, &QAction::triggered, this, &MainWindow::fullscreen);
     this->addAction(fullscreenAct); // add to make shortcut work if menubar is hidden
 
     maximizeAct = new QAction(tr("Maximize"), this);
     maximizeAct->setShortcut(QKeySequence(Qt::Key_M));
-    connect(maximizeAct, SIGNAL(triggered()), this, SLOT(maximize()));
+    connect(maximizeAct, &QAction::triggered, this, &MainWindow::maximize);
     this->addAction(maximizeAct);
 
     // grid actions
@@ -510,14 +510,14 @@ void MainWindow::createActions()
     showGridAct->setShortcut(QKeySequence(Qt::Key_G));
     showGridAct->setCheckable(true);
     showGridAct->setChecked(false);
-    connect(showGridAct, SIGNAL(triggered()), this, SLOT(showGrid()));
+    connect(showGridAct, &QAction::triggered, this, &MainWindow::showGrid);
     this->addAction(showGridAct); // add to make shortcut work if menubar is hidden
 
     snapToGridAct = new QAction(QIcon(":/images/snapToGridIcon_48.png"), tr("snap to grid"), this);
     snapToGridAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_G));
     snapToGridAct->setCheckable(true);
     snapToGridAct->setChecked(false);
-    connect(snapToGridAct, SIGNAL(triggered()), this, SLOT(snapToGrid()));
+    connect(snapToGridAct, &QAction::triggered, this, &MainWindow::snapToGrid);
     this->addAction(snapToGridAct); // add to make shortcut work if menubar is hidden
 
     // colorActions
@@ -526,82 +526,82 @@ void MainWindow::createActions()
     blackAct->setStatusTip(tr("black"));
     blackAct->setCheckable(true);
     blackAct->setChecked(true);
-    connect(blackAct, SIGNAL(triggered()), this, SLOT(black()));
+    connect(blackAct, &QAction::triggered, this, &MainWindow::black);
     this->addAction(blackAct); // add to make shortcut work if menubar is hidden
 
     redAct = new QAction(QIcon(":/images/redIcon.png"), tr("red"), this);
     redAct->setShortcut(QKeySequence(Qt::Key_W));
     redAct->setStatusTip(tr("red"));
     redAct->setCheckable(true);
-    connect(redAct, SIGNAL(triggered()), this, SLOT(red()));
+    connect(redAct, &QAction::triggered, this, &MainWindow::red);
     this->addAction(redAct); // add to make shortcut work if menubar is hidden
 
     greenAct = new QAction(QIcon(":/images/greenIcon.png"), tr("green"), this);
     greenAct->setShortcut(QKeySequence(Qt::Key_E));
     greenAct->setStatusTip(tr("green"));
     greenAct->setCheckable(true);
-    connect(greenAct, SIGNAL(triggered()), this, SLOT(green()));
+    connect(greenAct, &QAction::triggered, this, &MainWindow::green);
     this->addAction(greenAct); // add to make shortcut work if menubar is hidden
 
     blueAct = new QAction(QIcon(":/images/blueIcon.png"), tr("blue"), this);
     blueAct->setShortcut(QKeySequence(Qt::Key_R));
     blueAct->setStatusTip(tr("blue"));
     blueAct->setCheckable(true);
-    connect(blueAct, SIGNAL(triggered()), this, SLOT(blue()));
+    connect(blueAct, &QAction::triggered, this, &MainWindow::blue);
     this->addAction(blueAct); // add to make shortcut work if menubar is hidden
 
     grayAct = new QAction(QIcon(":/images/grayIcon.png"), tr("gray"), this);
     grayAct->setStatusTip(tr("gray"));
     grayAct->setCheckable(true);
-    connect(grayAct, SIGNAL(triggered()), this, SLOT(gray()));
+    connect(grayAct, &QAction::triggered, this, &MainWindow::gray);
 
     lightblueAct = new QAction(QIcon(":/images/lightblueIcon.png"), tr("lightblue"), this);
     lightblueAct->setStatusTip(tr("lightblue"));
     lightblueAct->setCheckable(true);
-    connect(lightblueAct, SIGNAL(triggered()), this, SLOT(lightblue()));
+    connect(lightblueAct, &QAction::triggered, this, &MainWindow::lightblue);
 
     lightgreenAct = new QAction(QIcon(":/images/lightgreenIcon.png"), tr("lightgreen"), this);
     lightgreenAct->setStatusTip(tr("lightgreen"));
     lightgreenAct->setCheckable(true);
-    connect(lightgreenAct, SIGNAL(triggered()), this, SLOT(lightgreen()));
+    connect(lightgreenAct, &QAction::triggered, this, &MainWindow::lightgreen);
 
     magentaAct = new QAction(QIcon(":/images/magentaIcon.png"), tr("magenta"), this);
     magentaAct->setStatusTip(tr("magenta"));
     magentaAct->setCheckable(true);
-    connect(magentaAct, SIGNAL(triggered()), this, SLOT(magenta()));
+    connect(magentaAct, &QAction::triggered, this, &MainWindow::magenta);
 
     orangeAct = new QAction(QIcon(":/images/orangeIcon.png"), tr("orange"), this);
     orangeAct->setStatusTip(tr("orange"));
     orangeAct->setCheckable(true);
-    connect(orangeAct, SIGNAL(triggered()), this, SLOT(orange()));
+    connect(orangeAct, &QAction::triggered, this, &MainWindow::orange);
 
     yellowAct = new QAction(QIcon(":/images/yellowIcon.png"), tr("yellow"), this);
     yellowAct->setStatusTip(tr("yellow"));
     yellowAct->setCheckable(true);
-    connect(yellowAct, SIGNAL(triggered()), this, SLOT(yellow()));
+    connect(yellowAct, &QAction::triggered, this, &MainWindow::yellow);
 
     whiteAct = new QAction(QIcon(":/images/whiteIcon.png"), tr("white"), this);
     whiteAct->setStatusTip(tr("white"));
     whiteAct->setCheckable(true);
-    connect(whiteAct, SIGNAL(triggered()), this, SLOT(white()));
+    connect(whiteAct, &QAction::triggered, this, &MainWindow::white);
 
     rotateAct = new QAction(tr("Rotate"), this);
     rotateAct->setStatusTip("Rotate Selection");
     rotateAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_R));
-    connect(rotateAct, SIGNAL(triggered()), this, SLOT(rotate()));
+    connect(rotateAct, &QAction::triggered, this, &MainWindow::rotate);
     this->addAction(rotateAct); // add to make shortcut work if menubar is hidden
 
     helpAct = new QAction(tr("&Help"), this);
     helpAct->setShortcut(QKeySequence(Qt::Key_F1));
-    connect(helpAct, SIGNAL(triggered()), this, SLOT(help()));
+    connect(helpAct, &QAction::triggered, this, &MainWindow::help);
 
     aboutAct = new QAction(tr("&About"), this);
-    connect(aboutAct, SIGNAL(triggered()), this, SLOT(about()));
+    connect(aboutAct, &QAction::triggered, this, &MainWindow::about);
 
     aboutQtAct = new QAction(tr("About &Qt"), this);
-    connect(aboutQtAct, SIGNAL(triggered()), qApp, SLOT(aboutQt()));
+    connect(aboutQtAct, &QAction::triggered, qApp, &QApplication::aboutQt);
 
-    QObject::connect(scrollArea->verticalScrollBar(), SIGNAL(valueChanged(int)), this, SLOT(verticalScrolling()));
+    QObject::connect(scrollArea->verticalScrollBar(), &QAbstractSlider::valueChanged, this, &MainWindow::verticalScrolling);
 }
 
 void MainWindow::createMenus()

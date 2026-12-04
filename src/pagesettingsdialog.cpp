@@ -43,18 +43,18 @@ PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &
 
     widthLineEdit = new QLineEdit(this);
     widthLineEdit->setValidator(validator);
-    connect(widthLineEdit, SIGNAL(textChanged(QString)), this, SLOT(textChanged()));
+    connect(widthLineEdit, &QLineEdit::textChanged, this, &PageSettingsDialog::textChanged);
 
     heightLineEdit = new QLineEdit(this);
     widthLineEdit->setValidator(validator);
-    connect(heightLineEdit, SIGNAL(textChanged(QString)), this, SLOT(textChanged()));
+    connect(heightLineEdit, &QLineEdit::textChanged, this, &PageSettingsDialog::textChanged);
 
     swapWidthHeightButton = new QPushButton(tr("Swap width and height"), this);
-    connect(swapWidthHeightButton, SIGNAL(clicked()), this, SLOT(swapWidthHeight()));
+    connect(swapWidthHeightButton, &QAbstractButton::clicked, this, &PageSettingsDialog::swapWidthHeight);
 
     colorButton = new ColorButton();
     colorButton->setColor(backgroundColor);
-    connect(colorButton, SIGNAL(clicked()), this, SLOT(chooseBackgroundColor()));
+    connect(colorButton, &ColorButton::clicked, this, &PageSettingsDialog::chooseBackgroundColor);
 
     okButton = new QPushButton(tr("OK"), this);
     okButton->setDefault(true);
@@ -83,8 +83,8 @@ PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &
     widthLineEdit->setText(QString::number(newPageSize.width()));
     heightLineEdit->setText(QString::number(newPageSize.height()));
 
-    connect(cancelButton, SIGNAL(clicked()), this, SLOT(reject()));
-    connect(okButton, SIGNAL(clicked()), this, SLOT(accept()));
+    connect(cancelButton, &QAbstractButton::clicked, this, &PageSettingsDialog::reject);
+    connect(okButton, &QAbstractButton::clicked, this, &PageSettingsDialog::accept);
 }
 
 void PageSettingsDialog::textChanged()

@@ -24,92 +24,92 @@ void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
 {
     if (mainWindow) {
         // tool buttons
-        connect(ui->penButton, SIGNAL(clicked()), mainWindow, SLOT(pen()));
-        connect(ui->penButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->penButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->penButton, &QAbstractButton::clicked, mainWindow, &MainWindow::pen);
+        connect(ui->penButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->penButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->rulerButton, SIGNAL(clicked()), mainWindow, SLOT(ruler()));
-        connect(ui->rulerButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->rulerButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->rulerButton, &QAbstractButton::clicked, mainWindow, &MainWindow::ruler);
+        connect(ui->rulerButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->rulerButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->circleButton, SIGNAL(clicked()), mainWindow, SLOT(circle()));
-        connect(ui->circleButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->circleButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->circleButton, &QAbstractButton::clicked, mainWindow, &MainWindow::circle);
+        connect(ui->circleButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->circleButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->eraserButton, SIGNAL(clicked()), mainWindow, SLOT(eraser()));
-        connect(ui->eraserButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->eraserButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->eraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::eraser);
+        connect(ui->eraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->eraserButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->strokeEraserButton, SIGNAL(clicked()), mainWindow, SLOT(strokeEraser()));
-        connect(ui->strokeEraserButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->strokeEraserButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->strokeEraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::strokeEraser);
+        connect(ui->strokeEraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->strokeEraserButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->rectButton, SIGNAL(clicked()), mainWindow, SLOT(rect()));
-        connect(ui->rectButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->rectButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->rectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::rect);
+        connect(ui->rectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->rectButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->selectButton, SIGNAL(clicked()), mainWindow, SLOT(select()));
-        connect(ui->selectButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->selectButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->selectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::select);
+        connect(ui->selectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->selectButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->rectSelectButton, SIGNAL(clicked()), mainWindow, SLOT(rectSelect()));
-        connect(ui->rectSelectButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->rectSelectButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->rectSelectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::rectSelect);
+        connect(ui->rectSelectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->rectSelectButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->handButton, SIGNAL(clicked()), mainWindow, SLOT(hand()));
-        connect(ui->handButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->handButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->handButton, &QAbstractButton::clicked, mainWindow, &MainWindow::hand);
+        connect(ui->handButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->handButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->textButton, SIGNAL(clicked()), mainWindow, SLOT(text()));
-        connect(ui->textButton, SIGNAL(clicked()), mainWindow, SLOT(letGoSelection()));
-        connect(ui->textButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->textButton, &QAbstractButton::clicked, mainWindow, &MainWindow::text);
+        connect(ui->textButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+        connect(ui->textButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
         // color buttons
-        connect(ui->blackButton, SIGNAL(clicked()), mainWindow, SLOT(black()));
-        connect(ui->blackButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->blackButton, &QAbstractButton::clicked, mainWindow, &MainWindow::black);
+        connect(ui->blackButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->blueButton, SIGNAL(clicked()), mainWindow, SLOT(blue()));
-        connect(ui->blueButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->blueButton, &QAbstractButton::clicked, mainWindow, &MainWindow::blue);
+        connect(ui->blueButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->redButton, SIGNAL(clicked()), mainWindow, SLOT(red()));
-        connect(ui->redButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->redButton, &QAbstractButton::clicked, mainWindow, &MainWindow::red);
+        connect(ui->redButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->greenButton, SIGNAL(clicked()), mainWindow, SLOT(green()));
-        connect(ui->greenButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->greenButton, &QAbstractButton::clicked, mainWindow, &MainWindow::green);
+        connect(ui->greenButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->grayButton, SIGNAL(clicked()), mainWindow, SLOT(gray()));
-        connect(ui->grayButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->grayButton, &QAbstractButton::clicked, mainWindow, &MainWindow::gray);
+        connect(ui->grayButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->lightblueButton, SIGNAL(clicked()), mainWindow, SLOT(lightblue()));
-        connect(ui->lightblueButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->lightblueButton, &QAbstractButton::clicked, mainWindow, &MainWindow::lightblue);
+        connect(ui->lightblueButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
         // copy paste cut buttons
-        connect(ui->copyButton, SIGNAL(clicked()), mainWindow, SLOT(copy()));
-        connect(ui->copyButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->copyButton, &QAbstractButton::clicked, mainWindow, &MainWindow::copy);
+        connect(ui->copyButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->pasteButton, SIGNAL(clicked()), mainWindow, SLOT(paste()));
-        connect(ui->pasteButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->pasteButton, &QAbstractButton::clicked, mainWindow, &MainWindow::paste);
+        connect(ui->pasteButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->cutButton, SIGNAL(clicked()), mainWindow, SLOT(cut()));
-        connect(ui->cutButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->cutButton, &QAbstractButton::clicked, mainWindow, &MainWindow::cut);
+        connect(ui->cutButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        connect(ui->deleteButton, SIGNAL(clicked()), mainWindow, SLOT(deleteSlot()));
-        connect(ui->deleteButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->deleteButton, &QAbstractButton::clicked, mainWindow, &MainWindow::deleteSlot);
+        connect(ui->deleteButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
         // undo redo buttons
-        connect(ui->undoButton, SIGNAL(clicked()), mainWindow, SLOT(undo()));
-        connect(ui->redoButton, SIGNAL(clicked()), mainWindow, SLOT(redo()));
+        connect(ui->undoButton, &QAbstractButton::clicked, mainWindow, &MainWindow::undo);
+        connect(ui->redoButton, &QAbstractButton::clicked, mainWindow, &MainWindow::redo);
 
         // grid buttons
-        connect(ui->showGridButton, SIGNAL(clicked()), mainWindow, SLOT(showGrid()));
-        connect(ui->snapToGridButton, SIGNAL(clicked()), mainWindow, SLOT(snapToGrid()));
+        connect(ui->showGridButton, &QAbstractButton::clicked, mainWindow, &MainWindow::showGrid);
+        connect(ui->snapToGridButton, &QAbstractButton::clicked, mainWindow, &MainWindow::snapToGrid);
 
         // other buttons
-        connect(ui->fullscreenButton, SIGNAL(clicked()), mainWindow, SLOT(fullscreen()));
-        connect(ui->fullscreenButton, SIGNAL(clicked()), this, SLOT(close()));
+        connect(ui->fullscreenButton, &QAbstractButton::clicked, mainWindow, &MainWindow::fullscreen);
+        connect(ui->fullscreenButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
         // close event
-        connect(this, SIGNAL(destroyed()), mainWindow, SLOT(quickmenuClose()));
+        connect(this, &QObject::destroyed, mainWindow, &MainWindow::quickmenuClose);
 
         QColor currentColor = mainWindow->currentColor();
 

@@ -35,6 +35,35 @@ protected:
 public slots:
     void updateGUI();
 
+    // Also triggered by the quick menu.
+    void undo();
+    void redo();
+    void copy();
+    void cut();
+    void paste();
+    void deleteSlot();
+    void letGoSelection();
+    void pen();
+    void ruler();
+    void circle();
+    void rect();
+    void text();
+    void eraser();
+    void strokeEraser();
+    void select();
+    void rectSelect();
+    void hand();
+    void quickmenuClose();
+    void fullscreen();
+    void showGrid();
+    void snapToGrid();
+    void black();
+    void blue();
+    void red();
+    void green();
+    void gray();
+    void lightblue();
+
 private slots:
     void simulateTouchEvents();
 
@@ -57,48 +86,20 @@ private slots:
     void zoomFitWidth();
     void zoomFitHeight();
 
-    void undo();
-    void redo();
-    void copy();
-    void cut();
-    void paste();
-    void deleteSlot();
     void toTheBack();
 
-    void letGoSelection();
-
-    void pen();
-    void ruler();
-    void circle();
-    void rect();
-    void text();
     void font();
-    void eraser();
-    void strokeEraser();
-    void select();
-    void rectSelect();
-    void hand();
 
     void modified();
     void quickmenu();
-    void quickmenuClose();
 
     void toolbar();
     void statusbar();
-    void fullscreen();
-    void showGrid();
-    void snapToGrid();
     void maximize();
 
     void pageSettings();
     void settings();
 
-    void black();
-    void blue();
-    void red();
-    void green();
-    void gray();
-    void lightblue();
     void lightgreen();
     void magenta();
     void orange();

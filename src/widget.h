@@ -165,6 +165,28 @@ public slots:
     void deleteSlot();
     void toTheBack();
 
+    // Triggered by the main window's actions.
+    void pageFirst();
+    void pageLast();
+    void pageUp();
+    void pageDown();
+    void pageAddBefore();
+    void pageAddAfter();
+    void pageAddBeginning();
+    void pageAddEnd();
+    void pageRemove();
+    void veryFine();
+    void fine();
+    void medium();
+    void thick();
+    void veryThick();
+    void setPencilCursorIcon();
+    void setDotCursorIcon();
+    void solidPattern();
+    void dashPattern();
+    void dashDotPattern();
+    void dotPattern();
+
     /*##############################################################################
     # SINGALS
     ##############################################################################*/
@@ -297,32 +319,6 @@ private:
     ------------------------------------------------------------------------------*/
 private slots:
     void updateAllDirtyBuffers();
-
-    void pageFirst();
-    void pageLast();
-    void pageUp();
-    void pageDown();
-
-    void pageAddBefore();
-    void pageAddAfter();
-    void pageAddBeginning();
-    void pageAddEnd();
-
-    void pageRemove();
-
-    void veryFine();
-    void fine();
-    void medium();
-    void thick();
-    void veryThick();
-
-    void setPencilCursorIcon();
-    void setDotCursorIcon();
-
-    void solidPattern();
-    void dashPattern();
-    void dashDotPattern();
-    void dotPattern();
 
     void updateWhileDrawing();
 

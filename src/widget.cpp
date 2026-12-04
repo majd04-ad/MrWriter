@@ -108,10 +108,10 @@ Widget::Widget(QWidget *parent)
     parent->update();
 
     m_updateTimer = new QTimer(this);
-    connect(m_updateTimer, SIGNAL(timeout()), this, SLOT(updateWhileDrawing()));
+    connect(m_updateTimer, &QTimer::timeout, this, &Widget::updateWhileDrawing);
 
     m_updateDirtyTimer = new QTimer(this);
-    connect(m_updateDirtyTimer, SIGNAL(timeout()), this, SLOT(updateAllDirtyBuffers()));
+    connect(m_updateDirtyTimer, &QTimer::timeout, this, &Widget::updateAllDirtyBuffers);
     m_updateDirtyTimer->setInterval(15);
 
     //  updateAllPageBuffers();
