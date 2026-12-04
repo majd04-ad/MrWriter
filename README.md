@@ -1,14 +1,12 @@
 # MrWriter
 
-[![Gitter](https://badges.gitter.im/unruhschuh/MrWriter.svg)](https://gitter.im/unruhschuh/MrWriter?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge) [![Build Status](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml/badge.svg)](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml)
+[![Build Status](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml/badge.svg)](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml)
+
+> **This is a fork of [MrWriter](https://github.com/unruhschuh/MrWriter) by Thomas Leitz that aims to modernize it.**
 
 ## About
 
 Notetaking and blackboard replacement application. Inspired by Xournal. Written in C++/Qt for Linux / Windows / Mac.
-
-See the [project homepage](http://unruhschuh.github.io/MrWriter/) for more informations and screenshots.
-
-[Release stats](https://tooomm.github.io/github-release-stats/?username=unruhschuh&repository=MrWriter)
 
 ## Build
 

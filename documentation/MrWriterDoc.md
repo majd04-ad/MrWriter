@@ -1,7 +1,7 @@
 # MrWriter
 
 MrWriter is a programm aimed at replacing pen and paper for note taking as well as blackboards in schools and universities.
-You can find the newest version at [MrWriter](http://github.com/unruhschuh/MrWriter)
+You can find the newest version at [MrWriter](https://github.com/majd04-ad/MrWriter)
 
 * [Users Guide](#users-guide)
   * [Tools](#tools)
