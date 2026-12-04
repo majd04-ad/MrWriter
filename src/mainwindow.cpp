@@ -771,7 +771,10 @@ void MainWindow::createToolBars()
     patternToolButton = new QToolButton();
     patternToolButton->setMenu(patternMenu);
     patternToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    patternToolButton->setPopupMode(QToolButton::InstantPopup);
+    // MenuButtonPopup draws the arrow that shows this button opens a list, like the eraser and
+    // select buttons; a click on the icon opens the list as well.
+    patternToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    connect(patternToolButton, &QToolButton::clicked, patternToolButton, &QToolButton::showMenu);
     toolsToolBar->addWidget(patternToolButton);
 
     toolsToolBar->addSeparator();
