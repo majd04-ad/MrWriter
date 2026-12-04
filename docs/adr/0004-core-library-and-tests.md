@@ -31,5 +31,6 @@ needs tests that catch format changes.
 - Changes to the file formats now fail a test.
 - `MrWriterCore` still links Qt Gui and Qt PrintSupport, because the model
   paints itself and exports PDF. Separating painting from the model would be
-  a larger refactor.
+  a larger refactor. (ADR 0006 keeps painting in the model and drops Qt
+  PrintSupport.)
 - The widgets, input handling and undo commands are not covered yet.

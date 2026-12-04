@@ -5,7 +5,7 @@ This file provides architectural, coding, and project management guidance for Cl
 ## 1. Project Identity & Core Principles
 - **Project:** **MrWriter**, a low-latency, stylus-first digital blackboard and handwriting application built with modern C++20 and Qt6 (`QtWidgets`).
 - **License & Attribution:** **GPL-3.0-or-later**. Always preserve existing upstream copyright headers (`Thomas Leitz`) in modified files, and prepend new copyright notices above upstream headers when creating or substantially refactoring modules.
-- **Architectural Tenet:** Keep runtime dependencies strictly minimal: today `Qt6::Core`, `Qt6::Gui`, `Qt6::Widgets`, `Qt6::PrintSupport` and zlib (plus `Qt6::Test` for the tests). `Qt6::Svg` is the approved addition for SVG icons (section 5). Preserve the double-buffered overlay pixmap canvas architecture unless an explicit architectural change is approved.
+- **Architectural Tenet:** Keep runtime dependencies strictly minimal: today `Qt6::Core`, `Qt6::Gui`, `Qt6::Widgets` and zlib (plus `Qt6::Test` for the tests). `Qt6::Svg` is the approved addition for SVG icons (section 5). Preserve the double-buffered overlay pixmap canvas architecture unless an explicit architectural change is approved.
 
 ---
 

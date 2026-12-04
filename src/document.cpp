@@ -14,7 +14,6 @@
 #include <QFileInfo>
 #include <QPageSize>
 #include <QPdfWriter>
-#include <QPrinter>
 #include <QXmlStreamReader>
 #include <iostream>
 // #include <QSvgGenerator>
@@ -66,36 +65,23 @@ pages[pageNum+1].height()));
 
 void Document::exportPDF(QString fileName)
 {
-    //    QPdfWriter pdfWriter("/Users/tom/Desktop/qpdfwriter.pdf");
-    //    QPdfWriter pdfWriter(fileName);
-
-    QPrinter pdfWriter(QPrinter::HighResolution);
-    pdfWriter.setOutputFormat(QPrinter::PdfFormat);
-    pdfWriter.setOutputFileName(fileName);
-    //    pdfWriter.setMargins();
-
-    pdfWriter.setPageSize(QPageSize(QSizeF(pages[0].width(), pages[0].height()), QPageSize::Point));
-    pdfWriter.setPageMargins(QMarginsF(0, 0, 0, 0));
-    qreal zoomW = ((qreal)pdfWriter.pageRect(QPrinter::DevicePixel).width()) / ((qreal)pdfWriter.paperRect(QPrinter::DevicePixel).width());
-    qreal zoomH = ((qreal)pdfWriter.pageRect(QPrinter::DevicePixel).height()) / ((qreal)pdfWriter.paperRect(QPrinter::DevicePixel).height());
-    qreal zoom = zoomW;
-    if (zoomH < zoomW)
-        zoom = zoomH;
+    // One PDF page per document page, at 72 dpi and without margins, so that
+    // painter coordinates are PostScript points and pages are painted at zoom 1.
+    QPdfWriter pdfWriter(fileName);
     pdfWriter.setResolution(72);
-    pdfWriter.pageLayout().setUnits(QPageLayout::Point);
+    pdfWriter.setPageMargins(QMarginsF(0, 0, 0, 0));
+    pdfWriter.setPageSize(QPageSize(QSizeF(pages[0].width(), pages[0].height()), QPageSize::Point));
+
     QPainter painter;
-
-    //    std::cout << "PDF " << pdfWriter.colorCount() << std::endl;
-
     painter.begin(&pdfWriter);
     painter.setRenderHint(QPainter::Antialiasing, true);
     for (size_t pageNum = 0; pageNum < pages.size(); ++pageNum) {
         if (pages[pageNum].backgroundColor() != QColor("white")) {
-            QRectF pageRect = pdfWriter.pageRect(QPrinter::Point);
+            QRectF pageRect = pdfWriter.pageLayout().fullRect(QPageLayout::Point);
             pageRect.translate(-pageRect.topLeft());
             painter.fillRect(pageRect, pages[pageNum].backgroundColor());
         }
-        pages[pageNum].paint(painter, zoom, QRect(0, 0, 0, 0));
+        pages[pageNum].paint(painter, 1.0, QRect(0, 0, 0, 0));
 
         if (pageNum + 1 < pages.size()) {
             pdfWriter.setPageSize(QPageSize(QSize(pages[pageNum + 1].width(), pages[pageNum + 1].height())));
