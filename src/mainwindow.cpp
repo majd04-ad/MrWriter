@@ -50,6 +50,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(mainWidget, &Widget::hand, this, &MainWindow::hand);
 
     connect(mainWidget, &Widget::updateGUI, this, &MainWindow::updateGUI);
+    // Page adds and removals, and their undo and redo, all go through the undo stack.
+    connect(&mainWidget->m_undoStack, &QUndoStack::indexChanged, this, &MainWindow::updatePageActions);
 
     connect(mainWidget, &Widget::modified, this, &MainWindow::modified);
 
@@ -289,7 +291,12 @@ void MainWindow::createActions()
     pageAddBeginningAct->setStatusTip(tr("New Page before first Page"));
     connect(pageAddBeginningAct, &QAction::triggered, mainWidget, &Widget::pageAddBeginning);
 
-    pageRemoveAct = new QAction(tr("Remove Current Page"), this);
+    pageAddAct = new QAction(QIcon(":/images/pageAddIcon.png"), tr("Add Page"), this);
+    pageAddAct->setToolTip(tr("Add a page after the current page (the arrow offers other places)"));
+    pageAddAct->setStatusTip(tr("New Page after current Page"));
+    connect(pageAddAct, &QAction::triggered, mainWidget, &Widget::pageAddAfter);
+
+    pageRemoveAct = new QAction(QIcon(":/images/pageRemoveIcon.png"), tr("Remove Current Page"), this);
     pageRemoveAct->setStatusTip(tr("Remove Current Page"));
     connect(pageRemoveAct, &QAction::triggered, mainWidget, &Widget::pageRemove);
 
@@ -732,6 +739,20 @@ void MainWindow::createToolBars()
     viewToolBar->addAction(showGridAct);
     viewToolBar->addAction(snapToGridAct);
     viewToolBar->addSeparator();
+    // A click adds a page after the current one; the arrow opens the menu with the other places.
+    pageAddMenu = new QMenu(this);
+    pageAddMenu->addAction(pageAddBeforeAct);
+    pageAddMenu->addAction(pageAddAfterAct);
+    pageAddMenu->addAction(pageAddBeginningAct);
+    pageAddMenu->addAction(pageAddEndAct);
+    pageAddToolButton = new QToolButton();
+    pageAddToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    pageAddToolButton->setDefaultAction(pageAddAct);
+    pageAddToolButton->setMenu(pageAddMenu);
+    pageAddToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    viewToolBar->addWidget(pageAddToolButton);
+    viewToolBar->addAction(pageRemoveAct);
+    viewToolBar->addSeparator();
     viewToolBar->addAction(fullscreenAct);
     viewToolBar->setIconSize(iconSize);
 
@@ -1115,6 +1136,13 @@ void MainWindow::hand()
 void MainWindow::modified()
 {
     setWindowModified(mainWidget->m_currentDocument.documentChanged());
+    updatePageActions();
+}
+
+void MainWindow::updatePageActions()
+{
+    // Widget::pageRemove() keeps the last page, so the button would do nothing.
+    pageRemoveAct->setEnabled(mainWidget->m_currentDocument.pages.size() > 1);
 }
 
 void MainWindow::quickmenu()
@@ -1359,6 +1387,8 @@ bool MainWindow::maybeSave()
 
 void MainWindow::updateGUI()
 {
+    updatePageActions();
+
     QColor currentColor = mainWidget->currentColor();
 
     blackAct->setChecked(currentColor == MrDoc::black);

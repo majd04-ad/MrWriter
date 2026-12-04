@@ -16,6 +16,8 @@
         <file>images/penCursor3Mask.png</file>
         <file>images/openIcon.png</file>
         <file>images/newIcon.png</file>
+        <file>images/pageAddIcon.png</file>
+        <file>images/pageRemoveIcon.png</file>
         <file>images/zoomInIcon.png</file>
         <file>images/zoomOutIcon.png</file>
         <file>images/zoomFitWidthIcon.png</file>

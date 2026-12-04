@@ -108,6 +108,7 @@ private slots:
 
     void rotate();
 
+    void updatePageActions();
     void help();
     void about();
 
@@ -173,6 +174,7 @@ private:
     QAction *pageUpAct;
     QAction *pageDownAct;
 
+    QAction *pageAddAct;
     QAction *pageAddEndAct;
     QAction *pageAddBeginningAct;
     QAction *pageAddBeforeAct;
@@ -248,10 +250,12 @@ private:
     QToolButton *patternToolButton;
     QToolButton *eraserToolButton;
     QToolButton *selectToolButton;
+    QToolButton *pageAddToolButton;
 
     QMenu *fileMenu;
     QMenu *editMenu;
     QMenu *pageMenu;
+    QMenu *pageAddMenu;
     QMenu *toolsMenu;
     QMenu *penWidthMenu;
     QMenu *patternMenu;
