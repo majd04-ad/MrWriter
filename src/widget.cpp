@@ -659,105 +659,97 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
 
 void Widget::tabletEvent(QTabletEvent *event)
 {
-    {
-        event->accept();
-        QPointF mousePos = event->globalPosition() - mapToGlobal(QPoint(0, 0));
-        qreal pressure = event->pressure();
+    event->accept();
+    QPointF mousePos = event->globalPosition() - mapToGlobal(QPoint(0, 0));
+    qreal pressure = event->pressure();
 
-        QEvent::Type eventType;
-        switch (event->type()) {
-        case QTabletEvent::TabletPress:
-            eventType = QEvent::MouseButtonPress;
-            m_penDown = true;
-            break;
-        case QTabletEvent::TabletMove:
-            eventType = QEvent::MouseMove;
-            m_penDown = true;
-            break;
-        case QTabletEvent::TabletRelease:
-            eventType = QEvent::MouseButtonRelease;
-            break;
-        default:
-            eventType = event->type();
-        }
-
-        Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-
-        mouseAndTabletEvent(mousePos, event->button(), event->buttons(), keyboardModifiers, event->pointerType(), eventType, pressure, true);
+    QEvent::Type eventType;
+    switch (event->type()) {
+    case QTabletEvent::TabletPress:
+        eventType = QEvent::MouseButtonPress;
+        m_penDown = true;
+        break;
+    case QTabletEvent::TabletMove:
+        eventType = QEvent::MouseMove;
+        m_penDown = true;
+        break;
+    case QTabletEvent::TabletRelease:
+        eventType = QEvent::MouseButtonRelease;
+        break;
+    default:
+        eventType = event->type();
     }
+
+    Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
+
+    mouseAndTabletEvent(mousePos, event->button(), event->buttons(), keyboardModifiers, event->pointerType(), eventType, pressure, true);
 }
 
 void Widget::mousePressEvent(QMouseEvent *event)
 {
-    {
-        bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
+    bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
 
-        if (!usingTablet) {
-            if (!m_penDown) {
-                QPointF mousePos = event->position();
-                qreal pressure = 1;
+    if (!usingTablet) {
+        if (!m_penDown) {
+            QPointF mousePos = event->position();
+            qreal pressure = 1;
 
-                Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-                mouseAndTabletEvent(mousePos,
-                                    event->button(),
-                                    event->buttons(),
-                                    keyboardModifiers,
-                                    QPointingDevice::PointerType::Pen,
-                                    event->type(),
-                                    pressure,
-                                    false);
-            }
+            Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
+            mouseAndTabletEvent(mousePos,
+                                event->button(),
+                                event->buttons(),
+                                keyboardModifiers,
+                                QPointingDevice::PointerType::Pen,
+                                event->type(),
+                                pressure,
+                                false);
         }
     }
 }
 
 void Widget::mouseMoveEvent(QMouseEvent *event)
 {
-    {
-        bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
+    bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
 
-        if (!usingTablet) {
-            if (!m_penDown) {
-                QPointF mousePos = event->position();
-                qreal pressure = 1;
+    if (!usingTablet) {
+        if (!m_penDown) {
+            QPointF mousePos = event->position();
+            qreal pressure = 1;
 
-                Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-                mouseAndTabletEvent(mousePos,
-                                    event->button(),
-                                    event->buttons(),
-                                    keyboardModifiers,
-                                    QPointingDevice::PointerType::Pen,
-                                    event->type(),
-                                    pressure,
-                                    false);
-            }
+            Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
+            mouseAndTabletEvent(mousePos,
+                                event->button(),
+                                event->buttons(),
+                                keyboardModifiers,
+                                QPointingDevice::PointerType::Pen,
+                                event->type(),
+                                pressure,
+                                false);
         }
     }
 }
 
 void Widget::mouseReleaseEvent(QMouseEvent *event)
 {
-    {
-        bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
+    bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
 
-        if (!usingTablet) {
-            if (!m_penDown) {
-                QPointF mousePos = event->position();
-                qreal pressure = 1;
+    if (!usingTablet) {
+        if (!m_penDown) {
+            QPointF mousePos = event->position();
+            qreal pressure = 1;
 
-                Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-                mouseAndTabletEvent(mousePos,
-                                    event->button(),
-                                    event->buttons(),
-                                    keyboardModifiers,
-                                    QPointingDevice::PointerType::Pen,
-                                    event->type(),
-                                    pressure,
-                                    false);
-            }
+            Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
+            mouseAndTabletEvent(mousePos,
+                                event->button(),
+                                event->buttons(),
+                                keyboardModifiers,
+                                QPointingDevice::PointerType::Pen,
+                                event->type(),
+                                pressure,
+                                false);
         }
-        m_penDown = false;
     }
+    m_penDown = false;
 }
 
 void Widget::mouseDoubleClickEvent(QMouseEvent *event)
