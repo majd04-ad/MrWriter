@@ -297,6 +297,7 @@ private:
     void startTexting(QPointF mousePos);
     void stopTexting(QPointF mousePos);
     void startEditingText(QPointF mousePos, size_t index);
+    void styleTextEdit(size_t pageNum);
 
     void startSelecting(QPointF mousePos);
     void continueSelecting(QPointF mousePos);

@@ -14,6 +14,8 @@
 #include "text.h"
 #include "widget.h"
 
+#include <QApplication>
+#include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QStandardPaths>
 #include <QTest>
@@ -133,6 +135,7 @@ private Q_SLOTS:
     void changePageSettings();
     void pasteCutDelete();
     void undoAllRestoresDocument();
+    void textEditorShowsTextColors();
 };
 
 void TestCommands::addElement()
@@ -437,6 +440,33 @@ void TestCommands::undoAllRestoresDocument()
     }
     QCOMPARE(snapshot(canvas.document()), edited);
     QCOMPARE(canvas.widget->m_pageBuffer.size(), canvas.document().pages.size());
+}
+
+// Not an undo command, but this file has the real Widget: the text tool's editor shows the text in
+// its own color on the page's background, whatever the desktop palette, so it stays legible.
+void TestCommands::textEditorShowsTextColors()
+{
+    const QPalette original = QApplication::palette();
+    QPalette dark = original;
+    dark.setColor(QPalette::Base, QColor(30, 30, 30));
+    dark.setColor(QPalette::Text, QColor(235, 235, 235));
+    QApplication::setPalette(dark);
+
+    Canvas canvas;
+    canvas.page().setBackgroundColor(QColor(255, 250, 220));
+    canvas.widget->setCurrentColor(MrDoc::red);
+    canvas.widget->setCurrentTool(Widget::Tool::TEXT);
+    QTest::mouseClick(canvas.widget, Qt::LeftButton, {}, QPoint(120, 120));
+
+    auto edit = canvas.widget->findChild<QPlainTextEdit *>();
+    QVERIFY(edit);
+    QVERIFY(edit->isVisible());
+    edit->ensurePolished();
+    const QColor text = edit->palette().color(QPalette::Text);
+    const QColor base = edit->palette().color(QPalette::Base);
+    QApplication::setPalette(original);
+    QCOMPARE(text, MrDoc::red);
+    QCOMPARE(base, QColor(255, 250, 220));
 }
 
 int main(int argc, char **argv)

@@ -76,7 +76,6 @@ Widget::Widget(QWidget *parent)
     m_textEdit->setWordWrapMode(QTextOption::NoWrap);
     m_textEdit->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_textEdit->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_textEdit->setStyleSheet("QPlainTextEdit { border: 0px; border-radius: 10px; min-width: 20px; padding: 0px; background-color: #EEEEEE; }");
     connect(m_textEdit, &QPlainTextEdit::textChanged, [=, this]() {
         QFontMetrics fm(m_textEdit->font());
         QRectF textRect = fm.boundingRect(QRect(), Qt::AlignLeft, m_textEdit->toPlainText());
@@ -1195,9 +1194,23 @@ void Widget::startTexting(QPointF mousePos)
     m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y() - font.pointSizeF() / 2.0), 100, 100);
     qCDebug(lcUi) << "Text editor font" << font << "word spacing" << font.wordSpacing() << "letter spacing" << font.letterSpacing();
     m_textEdit->setFont(font);
+    styleTextEdit(pageNum);
     m_textEdit->setPlainText((""));
     m_textEdit->setFocus();
     m_textEdit->show();
+}
+
+void Widget::styleTextEdit(size_t pageNum)
+{
+    // Show the text as it will look on the page: in its own color on the page's background, so it
+    // is legible whatever the desktop theme, with a border in the theme's highlight color to mark
+    // the editor. Selected text swaps the two colors.
+    const QColor text = m_currentText.m_color;
+    const QColor background = m_currentDocument.pages.at(pageNum).backgroundColor();
+    const QColor border = palette().color(QPalette::Highlight);
+    m_textEdit->setStyleSheet(QStringLiteral("QPlainTextEdit { border: 1px solid %1; border-radius: 10px; min-width: 20px; padding: 0px; "
+                                             "color: %2; background-color: %3; selection-color: %3; selection-background-color: %2; }")
+                                  .arg(border.name(QColor::HexArgb), text.name(QColor::HexArgb), background.name(QColor::HexArgb)));
 }
 
 void Widget::stopTexting(QPointF mousePos)
@@ -1252,6 +1265,7 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     QFont font = m_currentText.m_font;
     font.setPointSizeF(font.pointSizeF() * m_zoom);
     m_textEdit->setFont(font);
+    styleTextEdit(pageNum);
     m_textEdit->setPlainText(m_currentText.m_text);
     m_textEdit->setFocus();
     m_textEdit->show();
