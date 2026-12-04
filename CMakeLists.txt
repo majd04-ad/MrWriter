@@ -63,53 +63,83 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml PrintSupport)
+find_package(ZLIB REQUIRED)
+
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+message("build type: ${CMAKE_BUILD_TYPE}")
+if (CMAKE_BUILD_TYPE MATCHES Release)
+  message("Release build")
+endif()
+
+# Compiler settings shared by every MrWriter target.
+function(mrwriter_target_defaults target)
+  if (NOT MSVC)
+    target_compile_options(${target} PRIVATE -fPIC -Wall -Wextra -Wpedantic)
+  endif()
+  if (CMAKE_BUILD_TYPE MATCHES Release)
+    target_compile_definitions(${target} PRIVATE QT_NO_DEBUG_OUTPUT)
+  endif()
+endfunction()
+
+# Document model: pages, strokes, text, images, selection and the .moj/.xoj/PDF file formats.
+# A static library so that the application and the unit tests share the same code.
+add_library(MrWriterCore STATIC
+    src/document.cpp
+    src/document.h
+    src/element.cpp
+    src/element.h
+    src/image.cpp
+    src/image.h
+    src/mrdoc.cpp
+    src/mrdoc.h
+    src/page.cpp
+    src/page.h
+    src/qcompressor.cpp
+    src/qcompressor.h
+    src/selection.cpp
+    src/selection.h
+    src/stroke.cpp
+    src/stroke.h
+    src/text.cpp
+    src/text.h
+    src/tools.cpp
+    src/tools.h
+    src/version.h
+    )
+target_include_directories(MrWriterCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(MrWriterCore PUBLIC Qt6::Core Qt6::Gui Qt6::Xml Qt6::PrintSupport ZLIB::ZLIB)
+mrwriter_target_defaults(MrWriterCore)
+
+# Application: widgets, input handling, undo commands and dialogs.
 set(SOURCES
     artwork/myresource.qrc
     src/colorbutton.cpp
     src/commands.cpp
-    src/document.cpp
-    src/element.cpp
-    src/image.cpp
     src/keypresseater.cpp
     src/main.cpp
     src/mainwindow.cpp
-    src/mrdoc.cpp
-    src/page.cpp
     src/pagesettingsdialog.cpp
-    src/qcompressor.cpp
     src/quickmenu.cpp
     src/quickmenu.ui
-    src/selection.cpp
     src/settingsdialog.cpp
     src/settingsdialog.ui
-    src/stroke.cpp
     src/tabletapplication.cpp
-    src/text.cpp
-    src/tools.cpp
     src/widget.cpp
     )
 
 set(HEADERS
     src/colorbutton.h
     src/commands.h
-    src/document.h
-    src/element.h
-    src/image.h
     src/keypresseater.h
     src/mainwindow.h
-    src/mrdoc.h
-    src/page.h
     src/pagesettingsdialog.h
-    src/qcompressor.h
     src/quickmenu.h
-    src/selection.h
     src/settingsdialog.h
-    src/stroke.h
     src/tabletapplication.h
-    src/text.h
     src/tictoc.h
-    src/tools.h
-    src/version.h
     src/widget.h
     )
 
@@ -125,28 +155,21 @@ else()
   add_executable(MrWriter ${SOURCES} ${HEADERS})
 endif()
 
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-set_property(TARGET MrWriter PROPERTY POSITION_INDEPENDENT_CODE ON)
-if (NOT MSVC)
-  target_compile_options(MrWriter PRIVATE -fPIC -Wall -Wextra -Wpedantic)
-endif()
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Xml PrintSupport)
-
-find_package(ZLIB REQUIRED)
-
 if (WIN32)
   set_target_properties(MrWriter PROPERTIES WIN32_EXECUTABLE true)
 endif()
 
-message("build type: ${CMAKE_BUILD_TYPE}")
-if (CMAKE_BUILD_TYPE MATCHES Release)
-  message("Release build")
-  target_compile_definitions(MrWriter PRIVATE QT_NO_DEBUG_OUTPUT)
+target_link_libraries(MrWriter PRIVATE MrWriterCore Qt6::Widgets Qt6::Core Qt6::Gui)
+mrwriter_target_defaults(MrWriter)
+
+# Installation: the application, and on Linux its desktop entry and icon.
+include(GNUInstallDirs)
+install(TARGETS MrWriter
+    BUNDLE DESTINATION .
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if (UNIX AND NOT APPLE)
+  install(FILES artwork/MrWriter.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+  install(FILES artwork/icons/MrWriter128.png
+      DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
+      RENAME MrWriter.png)
 endif()
-
-set(LIBS Qt6::Widgets Qt6::Core Qt6::Gui Qt6::Xml Qt6::PrintSupport ZLIB::ZLIB)
-message(${LIBS})
-
-target_link_libraries(MrWriter ${LIBS})
-
-install(TARGETS MrWriter DESTINATION ${CMAKE_BINARY_DIR}/appdir/usr/bin)
