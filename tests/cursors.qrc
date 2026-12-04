@@ -1,0 +1,16 @@
+<!-- The cursor images Widget loads on construction, so that widget tests run
+     without the application's full resource file. -->
+<RCC>
+    <qresource prefix="/">
+        <file alias="images/penCursor3.png">../artwork/images/penCursor3.png</file>
+        <file alias="images/penCursor3Mask.png">../artwork/images/penCursor3Mask.png</file>
+        <file alias="images/circleCursor.png">../artwork/images/circleCursor.png</file>
+        <file alias="images/circleCursorMask.png">../artwork/images/circleCursorMask.png</file>
+        <file alias="images/rulerCursor.png">../artwork/images/rulerCursor.png</file>
+        <file alias="images/rulerCursorMask.png">../artwork/images/rulerCursorMask.png</file>
+        <file alias="images/eraserCursor.png">../artwork/images/eraserCursor.png</file>
+        <file alias="images/eraserCursorMask.png">../artwork/images/eraserCursorMask.png</file>
+        <file alias="images/strokeEraserCursor.png">../artwork/images/strokeEraserCursor.png</file>
+        <file alias="images/strokeEraserCursorMask.png">../artwork/images/strokeEraserCursorMask.png</file>
+    </qresource>
+</RCC>

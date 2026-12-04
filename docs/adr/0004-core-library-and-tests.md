@@ -33,4 +33,5 @@ needs tests that catch format changes.
   paints itself and exports PDF. Separating painting from the model would be
   a larger refactor. (ADR 0006 keeps painting in the model and drops Qt
   PrintSupport.)
-- The widgets, input handling and undo commands are not covered yet.
+- The widgets, input handling and undo commands are not covered yet. (ADR 0007
+  adds tests for the undo commands.)

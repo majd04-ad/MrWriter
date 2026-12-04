@@ -13,3 +13,5 @@ endfunction()
 
 mrwriter_add_test(tst_fileformat MrWriterCore)
 mrwriter_add_test(tst_model MrWriterCore)
+mrwriter_add_test(tst_commands MrWriterApp)
+target_sources(tst_commands PRIVATE cursors.qrc)
