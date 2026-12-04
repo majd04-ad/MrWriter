@@ -1447,7 +1447,7 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
         m_currentDocument.setDocumentChanged(true);
         emit modified();
 
-        std::sort(strokesToDelete.begin(), strokesToDelete.end(), std::greater<int>());
+        std::sort(strokesToDelete.begin(), strokesToDelete.end(), std::greater<>());
         for (size_t i = 0; i < strokesToDelete.size(); ++i) {
             RemoveElementCommand *removeCommand = new RemoveElementCommand(this, pageNum, strokesToDelete[i]);
             m_undoStack.push(removeCommand);
