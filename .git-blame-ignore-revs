@@ -1,0 +1,5 @@
+# Commits that only reformat code; git blame skips them.
+# GitHub uses this file automatically. Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: reformat sources with the KDE clang-format style
+b554805945110d2bf0a3f916369d35bdaf50a3f4
