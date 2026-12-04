@@ -74,7 +74,7 @@ bool Text::containedInPolygon(QPolygonF selectionPolygon)
                 containsText = false;
             }
         }
-        if (MrWriter::polygonLinesIntersect(selectionPolygon, poly)) {
+        if (MrWriter::polygonLinesIntersect(poly, selectionPolygon)) {
             containsText = false;
         }
     }

@@ -75,7 +75,7 @@ bool Image::containedInPolygon(QPolygonF selectionPolygon)
                 containsImage = false;
             }
         }
-        if (MrWriter::polygonLinesIntersect(selectionPolygon, poly)) {
+        if (MrWriter::polygonLinesIntersect(poly, selectionPolygon)) {
             containsImage = false;
         }
     }

@@ -405,9 +405,12 @@ void TestModel::polygonHelpers()
 
     QVERIFY(MrWriter::polygonLinesIntersect(QPolygonF({QPointF(5, -5), QPointF(5, 5)}), square));
     QVERIFY(MrWriter::polygonLinesIntersect(QPolygonF({QPointF(15, 5), QPointF(5, 5)}), square));
-    // Both polygons are treated as open lines: the closing edge from the last point
-    // back to the first (here the left side of the square) is not checked.
-    QVERIFY(!MrWriter::polygonLinesIntersect(QPolygonF({QPointF(-5, 5), QPointF(5, 5)}), square));
+    // The polygon is closed: its edge from the last point back to the first (here the
+    // left side of the square) counts, whether or not the polygon repeats its first point.
+    QVERIFY(MrWriter::polygonLinesIntersect(QPolygonF({QPointF(-5, 5), QPointF(5, 5)}), square));
+    QVERIFY(!square.isClosed());
+    // The line is open: a line that only crosses where its ends would join does not count.
+    QVERIFY(!MrWriter::polygonLinesIntersect(QPolygonF({QPointF(-5, 2), QPointF(5, 2), QPointF(5, 8), QPointF(-5, 8)}), lasso(QRectF(-6, 4, 2, 2), true)));
     QVERIFY(!MrWriter::polygonLinesIntersect(QPolygonF({QPointF(2, 5), QPointF(8, 5)}), square));
     QVERIFY(!MrWriter::polygonLinesIntersect(QPolygonF({QPointF(20, 5), QPointF(30, 5)}), square));
 }

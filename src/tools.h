@@ -15,7 +15,9 @@ namespace MrWriter
 double polygonSignedArea(const QPolygonF &polygon);
 bool polygonIsClockwise(const QPolygonF &polygon);
 
-bool polygonLinesIntersect(const QPolygonF &polygonA, const QPolygonF &polygonB);
+// True if a segment of the open line crosses an edge of the closed polygon, including
+// the edge from the polygon's last point back to its first.
+bool polygonLinesIntersect(const QPolygonF &line, const QPolygonF &polygon);
 
 QTransform reallyScaleTransform(QTransform transform, qreal factor);
 

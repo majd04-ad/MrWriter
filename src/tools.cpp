@@ -58,16 +58,20 @@ bool MrWriter::polygonIsClockwise(const QPolygonF &polygon)
     }
 }
 
-bool MrWriter::polygonLinesIntersect(const QPolygonF &polygonA, const QPolygonF &polygonB)
+bool MrWriter::polygonLinesIntersect(const QPolygonF &line, const QPolygonF &polygon)
 {
+    QPolygonF closedPolygon = polygon;
+    if (!closedPolygon.isEmpty() && !closedPolygon.isClosed()) {
+        closedPolygon.append(closedPolygon.first());
+    }
     QLineF lineA;
     QLineF lineB;
-    for (int i = 0; i < polygonA.length() - 1; i++) {
-        lineA.setP1(polygonA.at(i));
-        lineA.setP2(polygonA.at(i + 1));
-        for (int j = 0; j < polygonB.length() - 1; j++) {
-            lineB.setP1(polygonB.at(j));
-            lineB.setP2(polygonB.at(j + 1));
+    for (int i = 0; i < line.length() - 1; i++) {
+        lineA.setP1(line.at(i));
+        lineA.setP2(line.at(i + 1));
+        for (int j = 0; j < closedPolygon.length() - 1; j++) {
+            lineB.setP1(closedPolygon.at(j));
+            lineB.setP2(closedPolygon.at(j + 1));
             if (lineA.intersects(lineB, nullptr) == QLineF::BoundedIntersection) {
                 return true;
             }
