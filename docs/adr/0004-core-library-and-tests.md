@@ -13,7 +13,7 @@ needs tests that catch format changes.
 ## Decision
 
 - Build the document model (`document`, `page`, `element`, `stroke`,
-  `text`, `image`, `selection`, `mrdoc`, `tools`, `qcompressor`) as the
+  `text`, `image`, `selection`, `mrdoc`, `tools`, `gzip`) as the
   `MrWriterCore` static library. The `MrWriter` application and the tests
   both link it.
 - A static library, not a shared one: nothing outside this project uses

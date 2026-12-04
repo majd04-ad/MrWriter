@@ -7,7 +7,7 @@
 #include "stroke.h"
 #include "text.h"
 
-#include "qcompressor.h"
+#include "gzip.h"
 #include "version.h"
 
 #include <QErrorMessage>
@@ -20,8 +20,6 @@
 #include <iostream>
 // #include <QSvgGenerator>
 #include <QDebug>
-
-#include <zlib.h>
 
 // static members
 
@@ -123,12 +121,11 @@ bool Document::loadXOJ(QString fileName)
         if (s.at(0) == static_cast<char>(0x1f) && s.at(1) == static_cast<char>(0x8b)) {
             // this is a gzipped file
             file.reset();
-            QByteArray compressedData = file.readAll();
-            QByteArray uncompressedData;
-            if (!QCompressor::gzipDecompress(compressedData, uncompressedData)) {
+            const std::optional<QByteArray> uncompressedData = gzipDecompress(file.readAll());
+            if (!uncompressedData) {
                 return false;
             }
-            reader.addData(uncompressedData);
+            reader.addData(*uncompressedData);
         } else {
             file.reset();
             reader.setDevice(&file);
@@ -273,11 +270,7 @@ bool Document::saveXOJ(QString fileName)
 
     writer.writeEndDocument();
 
-    QByteArray compressedData;
-
-    QCompressor::gzipCompress(uncompressedData, compressedData);
-
-    file.write(compressedData);
+    file.write(gzipCompress(uncompressedData));
 
     //  QFileInfo fileInfo(file);
 
@@ -305,12 +298,11 @@ bool Document::loadMOJ(QString fileName)
         if (s.at(0) == static_cast<char>(0x1f) && s.at(1) == static_cast<char>(0x8b)) {
             // this is a gzipped file
             file.reset();
-            QByteArray compressedData = file.readAll();
-            QByteArray uncompressedData;
-            if (!QCompressor::gzipDecompress(compressedData, uncompressedData)) {
+            const std::optional<QByteArray> uncompressedData = gzipDecompress(file.readAll());
+            if (!uncompressedData) {
                 return false;
             }
-            reader.addData(uncompressedData);
+            reader.addData(*uncompressedData);
         } else {
             file.reset();
             reader.setDevice(&file);
@@ -438,9 +430,7 @@ bool Document::saveMOJ(QString fileName)
 
     writer.writeEndDocument();
 
-    QByteArray compressedData;
-    QCompressor::gzipCompress(uncompressedData, compressedData);
-    file.write(compressedData);
+    file.write(gzipCompress(uncompressedData));
 
     QFileInfo fileInfo(file);
 

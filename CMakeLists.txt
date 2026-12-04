@@ -91,14 +91,14 @@ add_library(MrWriterCore STATIC
     src/document.h
     src/element.cpp
     src/element.h
+    src/gzip.cpp
+    src/gzip.h
     src/image.cpp
     src/image.h
     src/mrdoc.cpp
     src/mrdoc.h
     src/page.cpp
     src/page.h
-    src/qcompressor.cpp
-    src/qcompressor.h
     src/selection.cpp
     src/selection.h
     src/stroke.cpp
@@ -110,7 +110,7 @@ add_library(MrWriterCore STATIC
     src/version.h
     )
 target_include_directories(MrWriterCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(MrWriterCore PUBLIC Qt6::Core Qt6::Gui Qt6::PrintSupport ZLIB::ZLIB)
+target_link_libraries(MrWriterCore PUBLIC Qt6::Core Qt6::Gui Qt6::PrintSupport PRIVATE ZLIB::ZLIB)
 mrwriter_target_defaults(MrWriterCore)
 
 # Application: widgets, input handling, undo commands and dialogs.

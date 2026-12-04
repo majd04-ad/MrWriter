@@ -6,8 +6,8 @@
 // behavior so that later changes cannot silently break existing documents.
 
 #include "document.h"
+#include "gzip.h"
 #include "image.h"
-#include "qcompressor.h"
 #include "stroke.h"
 #include "text.h"
 
@@ -38,9 +38,7 @@ QByteArray decompressedFile(const QString &fileName)
     if (!file.open(QIODevice::ReadOnly)) {
         return {};
     }
-    QByteArray uncompressed;
-    QCompressor::gzipDecompress(file.readAll(), uncompressed);
-    return uncompressed;
+    return MrDoc::gzipDecompress(file.readAll()).value_or(QByteArray());
 }
 
 Stroke makeStroke(QPolygonF points, QVector<qreal> pressures, QColor color, qreal penWidth, QVector<qreal> pattern)
@@ -81,6 +79,7 @@ private Q_SLOTS:
     void loadFailsForMissingFile();
     void copyKeepsDocumentState();
     void gzipRoundTrip();
+    void gzipKeepsEmptyDataEmpty();
     void gzipRejectsInvalidData();
 };
 
@@ -316,19 +315,29 @@ void TestFileFormat::gzipRoundTrip()
         input.append(char(i * 7 % 251));
     }
 
-    QByteArray compressed;
-    QVERIFY(QCompressor::gzipCompress(input, compressed));
+    const QByteArray compressed = MrDoc::gzipCompress(input);
     QCOMPARE(compressed.left(2), QByteArray("\x1f\x8b"));
 
-    QByteArray output;
-    QVERIFY(QCompressor::gzipDecompress(compressed, output));
-    QCOMPARE(output, input);
+    const std::optional<QByteArray> output = MrDoc::gzipDecompress(compressed);
+    QVERIFY(output);
+    QCOMPARE(*output, input);
+
+    // Anything after the end of the stream is ignored.
+    QCOMPARE(MrDoc::gzipDecompress(compressed + "trailing data").value_or(QByteArray()), input);
+}
+
+void TestFileFormat::gzipKeepsEmptyDataEmpty()
+{
+    QVERIFY(MrDoc::gzipCompress(QByteArray()).isEmpty());
+    QCOMPARE(MrDoc::gzipDecompress(QByteArray()), std::optional<QByteArray>(QByteArray()));
 }
 
 void TestFileFormat::gzipRejectsInvalidData()
 {
-    QByteArray output;
-    QVERIFY(!QCompressor::gzipDecompress(QByteArray("\x1f\x8b this is not deflate data"), output));
+    QVERIFY(!MrDoc::gzipDecompress(QByteArray("\x1f\x8b this is not deflate data")));
+
+    const QByteArray compressed = MrDoc::gzipCompress(QByteArray("some text to compress"));
+    QVERIFY(!MrDoc::gzipDecompress(compressed.chopped(1)));
 }
 
 QTEST_MAIN(TestFileFormat)
