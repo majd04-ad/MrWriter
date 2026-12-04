@@ -79,6 +79,7 @@ private Q_SLOTS:
     void mojRoundTripPreservesAllElementTypes();
     void xojRoundTripPreservesStrokes();
     void loadFailsForMissingFile();
+    void copyKeepsDocumentState();
     void gzipRoundTrip();
     void gzipRejectsInvalidData();
 };
@@ -284,6 +285,28 @@ void TestFileFormat::loadFailsForMissingFile()
     Document doc;
     QVERIFY(!doc.loadMOJ(dataFile(QStringLiteral("does-not-exist.moj"))));
     QVERIFY(!doc.loadXOJ(dataFile(QStringLiteral("does-not-exist.xoj"))));
+}
+
+void TestFileFormat::copyKeepsDocumentState()
+{
+    // Copying and assigning a document keep its pages, name, path and changed flag.
+    Document doc;
+    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    doc.setDocumentChanged(true);
+
+    Document copy(doc);
+    Document assigned;
+    assigned = doc;
+
+    for (Document *other : {&copy, &assigned}) {
+        QCOMPARE(other->pages.size(), doc.pages.size());
+        QCOMPARE(other->pages.at(0).elements().size(), doc.pages.at(0).elements().size());
+        QCOMPARE(other->docName(), QStringLiteral("MrWriter"));
+        QCOMPARE(other->path(), QStringLiteral(MRWRITER_TEST_DATA_DIR));
+        QVERIFY(other->documentChanged());
+    }
+
+    QVERIFY(!Document().documentChanged());
 }
 
 void TestFileFormat::gzipRoundTrip()

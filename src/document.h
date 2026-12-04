@@ -12,7 +12,7 @@ class Document
 {
 public:
     Document();
-    Document(const Document &doc);
+    Document(const Document &doc) = default;
     Document &operator=(const Document &doc) = default;
 
     void exportPDF(QString fileName);
@@ -38,7 +38,7 @@ public:
     // std::vector<std::unique_ptr<MrDoc::Page>> pages;
 
 private:
-    bool m_documentChanged;
+    bool m_documentChanged = false;
 
     QString m_docName;
     QString m_path;

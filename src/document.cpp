@@ -34,13 +34,6 @@ Document::Document()
     setDocumentChanged(false);
 }
 
-Document::Document(const Document &doc)
-{
-    for (size_t i = 0; i < doc.pages.size(); ++i) {
-        pages.push_back(doc.pages.at(i));
-    }
-}
-
 void Document::paintPage(size_t pageNum, QPainter &painter, qreal zoom)
 {
     pages[pageNum].paint(painter, zoom);
