@@ -15,7 +15,7 @@ Neither service builds this repository any more.
   system or from an installed Qt.
 - Run CI on GitHub Actions, building and testing on three platforms:
   - Linux: Ubuntu 24.04 with the distribution's Qt 6.4.
-  - macOS 14 and Windows Server 2022: Qt 6.8 from
+  - macOS 15 and Windows Server 2022: Qt 6.8 from
     `jurplel/install-qt-action`.
   - Windows has no system zlib, so it comes from the vcpkg that GitHub's
     Windows runners provide.
