@@ -68,8 +68,6 @@ public slots:
     void lightblue();
 
 private slots:
-    void simulateTouchEvents();
-
     void newWindow();
     void cloneWindow();
     void newFile();

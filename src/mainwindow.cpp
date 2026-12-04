@@ -3,6 +3,7 @@
 
 #include <QAction>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QFileDialog>
 #include <QFontDialog>
 #include <QInputDialog>
@@ -17,9 +18,6 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <qdebug.h>
-// #include <QWebEngineView>
-#include <QBoxLayout>
-#include <QDesktopServices>
 
 #include <iostream>
 #include <memory>
@@ -90,33 +88,11 @@ MainWindow::MainWindow(QWidget *parent)
     createToolBars();
 
     updateGUI();
-
-    if (0) {
-        auto touchSimulationTimer = new QTimer(this);
-        touchSimulationTimer->setSingleShot(true);
-        touchSimulationTimer->setInterval(1000);
-        connect(touchSimulationTimer, &QTimer::timeout, this, &MainWindow::simulateTouchEvents);
-        touchSimulationTimer->start();
-    }
 }
 
 MainWindow::~MainWindow()
 {
     // delete ui;
-}
-
-void MainWindow::simulateTouchEvents()
-{
-#if 0
-  qDebug() << Q_FUNC_INFO;
-
-  QTouchDevice *touchDevice = QTest::createTouchDevice();
-
-  QTest::touchEvent(scrollArea, touchDevice).press(0, QPoint(10,300), this);
-  QTest::touchEvent(scrollArea, touchDevice).move(0, QPoint(100,500), this);
-  QTest::touchEvent(scrollArea, touchDevice).move(0, QPoint(150,600), this);
-  QTest::touchEvent(scrollArea, touchDevice).release(0, QPoint(150,600), this);
-#endif
 }
 
 void MainWindow::setTitle()
@@ -1238,24 +1214,6 @@ void MainWindow::help()
 {
     QDesktopServices::openUrl(QUrl("http://htmlpreview.github.io/?https://github.com/unruhschuh/MrWriter/blob/master/documentation/MrWriterDoc.html"));
 }
-
-/*
-void MainWindow::help()
-{
-  QDialog *helpDialog = new QDialog();
-  QWebEngineView *helpView = new QWebEngineView(helpDialog);
-  QPushButton *closeButton = new QPushButton(helpDialog);
-  closeButton->setText(tr("Close"));
-  connect(closeButton, SIGNAL(clicked()), helpDialog, SLOT(close()));
-  QBoxLayout *helpLayout = new QBoxLayout(QBoxLayout::TopToBottom);
-  helpLayout->addWidget(helpView);
-  helpLayout->addWidget(closeButton);
-  helpDialog->setLayout(helpLayout);
-  helpView->load(QUrl("qrc:/documentation/MrWriterDoc.html"));
-
-  helpDialog->show();
-}
-*/
 
 void MainWindow::about()
 {

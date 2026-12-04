@@ -10,7 +10,6 @@
 #include "gzip.h"
 #include "version.h"
 
-#include <QErrorMessage>
 #include <QFile>
 #include <QFileInfo>
 #include <QPageSize>
