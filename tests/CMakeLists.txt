@@ -1,9 +1,15 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
-add_executable(tst_fileformat tst_fileformat.cpp)
-target_link_libraries(tst_fileformat PRIVATE MrWriterCore Qt6::Test)
-target_compile_definitions(tst_fileformat PRIVATE MRWRITER_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
-mrwriter_target_defaults(tst_fileformat)
+# Adds a Qt Test executable tests/<name>.cpp linked against the given libraries,
+# run by ctest on the offscreen platform so that no display is needed.
+function(mrwriter_add_test name)
+  add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} PRIVATE ${ARGN} Qt6::Test)
+  target_compile_definitions(${name} PRIVATE MRWRITER_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+  mrwriter_target_defaults(${name})
+  add_test(NAME ${name} COMMAND ${name})
+  set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endfunction()
 
-add_test(NAME tst_fileformat COMMAND tst_fileformat)
-set_tests_properties(tst_fileformat PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+mrwriter_add_test(tst_fileformat MrWriterCore)
+mrwriter_add_test(tst_model MrWriterCore)
