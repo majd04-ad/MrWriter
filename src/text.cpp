@@ -65,11 +65,7 @@ bool Text::containedInPolygon(QPolygonF selectionPolygon)
 
     bool containsText;
     if (MrWriter::polygonIsClockwise(selectionPolygon)) {
-        if (!selectionPolygon.intersected(poly).empty()) {
-            containsText = true;
-        } else {
-            containsText = false;
-        }
+        containsText = selectionPolygon.intersects(poly);
     } else {
         containsText = true;
         for (auto &point : poly) {

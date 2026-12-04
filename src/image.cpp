@@ -67,11 +67,7 @@ bool Image::containedInPolygon(QPolygonF selectionPolygon)
 
     bool containsImage;
     if (MrWriter::polygonIsClockwise(selectionPolygon)) {
-        if (!selectionPolygon.intersected(poly).empty()) {
-            containsImage = true;
-        } else {
-            containsImage = false;
-        }
+        containsImage = selectionPolygon.intersects(poly);
     } else {
         containsImage = true;
         for (auto &point : poly) {

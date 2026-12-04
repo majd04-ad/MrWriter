@@ -326,6 +326,8 @@ void TestModel::imageGeometryFollowsTransform()
     QVERIFY(!image.containedInPolygon(lasso(QRectF(0, 0, 15, 15), false)));
     QVERIFY(image.containedInPolygon(lasso(QRectF(0, 0, 15, 15), true)));
     QVERIFY(!image.containedInPolygon(lasso(QRectF(50, 50, 10, 10), true)));
+    // A clockwise lasso that only touches the image's edge selects it.
+    QVERIFY(image.containedInPolygon(lasso(QRectF(0, 0, 10, 20), true)));
 }
 
 void TestModel::textGeometryFollowsTransform()
