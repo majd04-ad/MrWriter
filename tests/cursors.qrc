@@ -3,7 +3,6 @@
 <RCC>
     <qresource prefix="/">
         <file alias="images/penCursor3.png">../artwork/images/penCursor3.png</file>
-        <file alias="images/penCursor3Mask.png">../artwork/images/penCursor3Mask.png</file>
         <file alias="images/circleCursor.png">../artwork/images/circleCursor.png</file>
         <file alias="images/circleCursorMask.png">../artwork/images/circleCursorMask.png</file>
         <file alias="images/rulerCursor.png">../artwork/images/rulerCursor.png</file>

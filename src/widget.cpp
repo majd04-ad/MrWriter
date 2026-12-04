@@ -47,9 +47,8 @@ Widget::Widget(QWidget *parent)
     setAcceptDrops(true);
 
     // setup cursors
+    // The pen cursor image has an alpha channel, so unlike the 1-bit cursors below it needs no mask.
     QPixmap penCursorBitmap = QPixmap(":/images/penCursor3.png");
-    QPixmap penCursorMask = QPixmap(":/images/penCursor3Mask.png");
-    penCursorBitmap.setMask(QBitmap::fromPixmap(penCursorMask));
     m_penCursor = QCursor(penCursorBitmap, -1, -1);
 
     QPixmap circleCursorBitmap = QPixmap(":/images/circleCursor.png");
