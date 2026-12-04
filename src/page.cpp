@@ -258,8 +258,9 @@ void Page::appendElements(const std::vector<std::unique_ptr<Element>> &elements)
 
 void Page::prependElements(const std::vector<std::unique_ptr<Element>> &elements)
 {
-    for (auto &element : elements) {
-        prependElement(element->clone());
+    // Prepend from the last element to the first, so that the elements keep their order.
+    for (auto element = elements.rbegin(); element != elements.rend(); ++element) {
+        prependElement((*element)->clone());
     }
 }
 }

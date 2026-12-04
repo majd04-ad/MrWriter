@@ -236,8 +236,7 @@ void TestCommands::releaseSelection()
     for (const auto &element : canvas.page().elements()) {
         xs.append(dynamic_cast<const Stroke *>(element.get())->points.first().x());
     }
-    // Sending to the back reverses the order of the selected elements among themselves.
-    QCOMPARE(xs, toTheBack ? QList<qreal>({20, 10, 300}) : QList<qreal>({300, 10, 20}));
+    QCOMPARE(xs, toTheBack ? QList<qreal>({10, 20, 300}) : QList<qreal>({300, 10, 20}));
 
     canvas.stack().undo();
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);

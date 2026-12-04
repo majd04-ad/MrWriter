@@ -137,9 +137,8 @@ void TestModel::pageElementOrder()
     more.push_back(strokeAt(2, 0));
     page.appendElements(more);
     QCOMPARE(firstXs(page), QList<qreal>({20, 1, 2}));
-    // Prepending a list puts each element in front of the previous one, so the list ends up reversed.
     page.prependElements(more);
-    QCOMPARE(firstXs(page), QList<qreal>({2, 1, 20, 1, 2}));
+    QCOMPARE(firstXs(page), QList<qreal>({1, 2, 20, 1, 2}));
 }
 
 void TestModel::pageTracksDirtyRect()
