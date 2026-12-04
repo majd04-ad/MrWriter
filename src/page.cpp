@@ -153,6 +153,7 @@ bool Page::changeStrokeColor(size_t elementNum, QColor color)
         if (nullptr != text) {
             text->m_color = color;
             m_dirtyRect = m_dirtyRect.united(text->boundingRect());
+            return true;
         }
     }
     return false;

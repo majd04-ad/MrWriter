@@ -262,8 +262,7 @@ void TestModel::changeElementProperties()
     QVERIFY(!page.changePenWidth(1, 3.0));
     QVERIFY(!page.changeStrokePattern(1, MrDoc::dotLinePattern));
 
-    // Text takes the new color, but changeStrokeColor still reports false for it.
-    QVERIFY(!page.changeStrokeColor(1, MrDoc::blue));
+    QVERIFY(page.changeStrokeColor(1, MrDoc::blue));
     auto changedText = dynamic_cast<const MrDoc::Text *>(page.elements().at(1).get());
     QCOMPARE(changedText->m_color, MrDoc::blue);
     QCOMPARE(changedText->m_font, font);
