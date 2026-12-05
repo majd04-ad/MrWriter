@@ -38,8 +38,8 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
 
 ## 3. Repository Layout
 - `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `qinkdoc`, `tools`, `gzip`), plus the `logging` categories, builds as the `QInkCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) builds as the `QInkApp` static library, which the `qink` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
-- `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`, made from `sources/qink-dark.svg` by `sources/make_app_icons.py`), the freedesktop `.desktop` file and MIME type, macOS `Info.plist`, and in `sources/` the QInk icon SVGs (dark is the app icon, light is kept unused) and MrWriter's Illustrator/Inkscape icon sources.
-- `docs/` — The user manual (`QInkDoc.md`, rendered to the bundled `QInkDoc.html` by `make_doc.sh`), the line-based file format notes, screenshots, and Architecture Decision Records (`docs/adr/`).
+- `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`, made from `sources/qink-dark.svg` by `sources/make_app_icons.py`), the freedesktop `.desktop` file and MIME type, macOS `Info.plist`, and in `sources/` the QInk icon SVGs (dark is the app icon, light is kept unused) and the toolbar icons' Illustrator/Inkscape sources.
+- `docs/` — The user manual (`QInkDoc.md`, rendered to the bundled `QInkDoc.html` by `make_doc.sh`), the line-based file format notes, and Architecture Decision Records (`docs/adr/`).
 - `tests/` — Headless `Qt6::Test` unit tests run by `ctest` on the `offscreen` platform: file formats and PDF export (`tst_fileformat`), the document model (`tst_model`), and the undo commands on a real `Widget` (`tst_commands`); sample documents in `tests/data/`.
 - `.github/workflows/` — CI: build and test on Linux, macOS and Windows.
 

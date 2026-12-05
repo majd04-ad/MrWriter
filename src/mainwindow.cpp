@@ -1277,7 +1277,7 @@ void MainWindow::about()
         "href='http://www.gnu.org/licenses/'>www.gnu.org/licenses</a></center>");
     msgBox.setText(aboutText);
     msgBox.setStandardButtons(QMessageBox::Ok);
-    msgBox.setIconPixmap(QIcon(":/images/Icon1024.png").pixmap(QSize(100, 100)));
+    msgBox.setIconPixmap(QIcon(":/QInk.png").pixmap(QSize(100, 100)));
     msgBox.exec();
 }
 
