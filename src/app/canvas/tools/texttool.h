@@ -42,6 +42,9 @@ private:
     QMetaObject::Connection m_editChanged;
     QInkDoc::Text m_text;
     size_t m_pageNum = 0; // the page the text is on
+    // Whether existing text is being edited: taking it off the page and putting it back are one
+    // undo step.
+    bool m_editingExisting = false;
 };
 
 #endif // TEXTTOOL_H

@@ -195,6 +195,7 @@ private Q_SLOTS:
     void shapePreviewFollowsThePen();
     void dragTheSelection();
     void textGoesOnThePageItWasStartedOn();
+    void textIsOneUndoStep();
     void eraserGrowsWithZoom_data();
     void eraserGrowsWithZoom();
     void quickMenuIsPopupAtPen_data();
@@ -912,6 +913,44 @@ void TestCommands::textGoesOnThePageItWasStartedOn()
     QVERIFY(!edit->isVisible());
     QCOMPARE(canvas.page(0).elements().size(), size_t(1));
     QVERIFY(canvas.page(1).elements().empty());
+}
+
+void TestCommands::textIsOneUndoStep()
+{
+    // Writing new text, and editing text, are one undo step each.
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("endMacro")));
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.widget->setCurrentTool(Widget::Tool::TEXT);
+    auto edit = canvas.widget->findChild<QPlainTextEdit *>();
+    QVERIFY(edit);
+    const auto tap = [&](QPointF pos) {
+        canvas.pen(QEvent::MouseButtonPress, pos);
+        canvas.pen(QEvent::MouseButtonRelease, pos);
+    };
+    const auto text = [&]() {
+        return dynamic_cast<const QInkDoc::Text *>(canvas.page(0).elements().at(0).get())->m_text;
+    };
+
+    const int depth = canvas.stack().count();
+    tap({100, 100});
+    edit->setPlainText(QStringLiteral("Hello"));
+    tap({400, 400});
+    QCOMPARE(canvas.stack().count(), depth + 1);
+    QCOMPARE(text(), QStringLiteral("Hello"));
+
+    tap({105, 100}); // on the text
+    QVERIFY(edit->isVisible());
+    QCOMPARE(edit->toPlainText(), QStringLiteral("Hello"));
+    edit->setPlainText(QStringLiteral("Hello again"));
+    tap({400, 400});
+    QCOMPARE(canvas.stack().count(), depth + 2);
+    QCOMPARE(text(), QStringLiteral("Hello again"));
+
+    canvas.stack().undo();
+    QCOMPARE(text(), QStringLiteral("Hello"));
+    canvas.stack().undo();
+    QVERIFY(canvas.page(0).elements().empty());
 }
 
 void TestCommands::shapePreviewFollowsThePen()

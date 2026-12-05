@@ -132,7 +132,10 @@ void TextTool::finish(QPointF mousePos)
         m_host.documentModified();
     }
 
-    m_host.editor().undoStack().endMacro();
+    if (m_editingExisting) {
+        m_host.editor().undoStack().endMacro();
+        m_editingExisting = false;
+    }
 
     m_edit->hide();
     m_host.setCurrentState(CanvasState::IDLE);
@@ -159,6 +162,7 @@ void TextTool::startEditing(QPointF mousePos, size_t index)
     text = nullptr;
 
     m_host.editor().undoStack().beginMacro("Edit text");
+    m_editingExisting = true;
     auto remElem = new RemoveElementCommand(&m_host.editor(), pageNum, index);
     m_host.editor().undoStack().push(remElem);
 
