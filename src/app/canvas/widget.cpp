@@ -442,6 +442,7 @@ void Widget::handlePointer(const PointerEvent &event)
     }
     // Under Linux the keyboard modifiers are not reported to tablet events; this works everywhere.
     const ToolEvent toolEvent{event.pos, pressure, qApp->queryKeyboardModifiers()};
+    m_lastToolEvent = toolEvent;
 
     // A gesture goes to the tool that got its press, until the button that started it is released.
     // Other buttons pressed and released meanwhile change nothing.
@@ -449,8 +450,7 @@ void Widget::handlePointer(const PointerEvent &event)
         if (event.phase == Phase::Move) {
             m_gestureTool->move(toolEvent);
         } else if (event.phase == Phase::Release && (event.button == m_gestureButton || event.buttons == Qt::NoButton)) {
-            std::exchange(m_gestureTool, nullptr)->release(toolEvent);
-            stopLendingTool();
+            endGesture();
         }
         return;
     }
@@ -496,6 +496,14 @@ void Widget::startGesture(const PointerEvent &event, const ToolEvent &toolEvent)
     }
     m_gestureTool = canvasTool(tool);
     m_gestureTool->press(toolEvent);
+}
+
+void Widget::endGesture()
+{
+    if (m_gestureTool) {
+        std::exchange(m_gestureTool, nullptr)->release(m_lastToolEvent);
+        stopLendingTool();
+    }
 }
 
 CanvasTool *Widget::canvasTool(Tool tool)
@@ -866,14 +874,19 @@ void Widget::scrollDocumentToPageNum(size_t pageNum)
 
 void Widget::setCurrentTool(Tool p_tool)
 {
-    if (m_currentState == State::IDLE || m_currentState == State::SELECTED || m_currentState == State::SELECTING) {
-        if (p_tool == Tool::SELECT && m_currentState == State::SELECTED) {
-            letGoSelection();
-        }
-        m_currentTool = p_tool;
-        setCursor(toolCursor(currentTool()));
-        emit toolChanged();
+    // Choosing a tool always chooses it. A gesture still under way ends where the pen was last
+    // seen: a shortcut pressed while drawing, or a pen release the system never delivered (Qt on
+    // Wayland drops tablet events it has no window for). Text being written is finished.
+    endGesture();
+    if (m_currentState == State::TEXTING) {
+        m_textTool.finish();
     }
+    if (p_tool == Tool::SELECT && m_currentState == State::SELECTED) {
+        letGoSelection();
+    }
+    m_currentTool = p_tool;
+    setCursor(toolCursor(currentTool()));
+    emit toolChanged();
 }
 
 Widget::Tool Widget::currentTool() const

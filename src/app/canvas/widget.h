@@ -214,6 +214,8 @@ private:
     void handlePointer(const PointerEvent &event);
     // A press with no gesture going on: picks the tool for the gesture and presses it.
     void startGesture(const PointerEvent &event, const ToolEvent &toolEvent);
+    // Ends the gesture under way, if any, where the pen was last seen.
+    void endGesture();
     CanvasTool *canvasTool(Tool tool);
     QCursor toolCursor(Tool tool) const;
     // The eraser end or the pen's middle button lends a tool: the canvas and the main window show
@@ -284,6 +286,7 @@ private:
     // The tool the gesture going on (pen down to pen up) goes to.
     CanvasTool *m_gestureTool = nullptr;
     Qt::MouseButton m_gestureButton = Qt::NoButton;
+    ToolEvent m_lastToolEvent;
 
     bool m_showGrid;
     bool m_snapToGrid;

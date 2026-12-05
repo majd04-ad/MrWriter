@@ -233,6 +233,8 @@ private slots:
     void panningKeepsTheSelection();
     void otherButtonsDuringAStrokeChangeNothing();
     void toolActionsChooseTheTool();
+    void choosingAToolFinishesTheText();
+    void choosingAToolEndsAStrokeWhoseReleaseWasLost();
     void penActionsSetThePen();
     void penActionsChangeTheSelection();
     void shortcutsWorkWithoutMenuBarAndToolBars();
@@ -710,6 +712,50 @@ void TestInput::toolActionsChooseTheTool()
     QCOMPARE(w.menuButton(select)->defaultAction(), rectSelect);
     select->trigger();
     QCOMPARE(w.menuButton(select)->defaultAction(), select);
+}
+
+void TestInput::choosingAToolFinishesTheText()
+{
+    // Choosing another tool while writing text finishes the text, as touching elsewhere does, and
+    // chooses the tool.
+    Window w;
+    w.canvas->setCurrentTool(Tool::TEXT);
+    w.tablet(QEvent::TabletPress, {100, 100}, 1.0);
+    w.tablet(QEvent::TabletRelease, {100, 100}, 0.0);
+    auto edit = w.canvas->findChild<QPlainTextEdit *>();
+    QVERIFY(edit && edit->isVisible());
+    edit->setPlainText(QStringLiteral("Hello"));
+
+    w.action(QStringLiteral("Pen"))->trigger();
+    QCOMPARE(w.canvas->currentTool(), Tool::PEN);
+    QCOMPARE(w.checkedTool(), QStringLiteral("Pen"));
+    QCOMPARE(w.canvas->currentState(), Widget::State::IDLE);
+    QVERIFY(!edit->isVisible());
+    QCOMPARE(w.elements().size(), size_t(1));
+    QCOMPARE(dynamic_cast<const QInkDoc::Text *>(w.elements().at(0).get())->m_text, QStringLiteral("Hello"));
+}
+
+void TestInput::choosingAToolEndsAStrokeWhoseReleaseWasLost()
+{
+    // Qt on Wayland drops tablet events it has no window for ("Can't send tablet event with no
+    // proximity surface"), so the pen's release may never come. Choosing a tool then still
+    // chooses it, ending the stroke where the pen was last seen and keeping it.
+    Window w;
+    w.tablet(QEvent::TabletPress, {100, 100}, 1.0);
+    w.tablet(QEvent::TabletMove, {150, 120}, 1.0);
+    w.tablet(QEvent::TabletMove, {200, 100}, 1.0);
+
+    w.action(QStringLiteral("Ruler"))->trigger();
+    QCOMPARE(w.canvas->currentTool(), Tool::RULER);
+    QCOMPARE(w.checkedTool(), QStringLiteral("Ruler"));
+    QCOMPARE(w.canvas->currentState(), Widget::State::IDLE);
+    QCOMPARE(w.elements().size(), size_t(1));
+    QCOMPARE(w.stroke(0)->points.last(), QPointF(200, 100));
+
+    // The next stroke is the chosen tool's: a straight line of its own.
+    w.tabletStroke({{100, 300}, {150, 330}, {200, 300}}, {1.0, 1.0, 1.0});
+    QCOMPARE(w.elements().size(), size_t(2));
+    QCOMPARE(w.stroke(1)->points.size(), 2);
 }
 
 void TestInput::penActionsSetThePen()
