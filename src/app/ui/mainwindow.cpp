@@ -427,13 +427,13 @@ void MainWindow::createActions()
     veryThickPenWidthAct->setChecked(false);
     connect(veryThickPenWidthAct, &QAction::triggered, mainWidget, &Widget::veryThick);
 
-    pencilIconAct = new QAction(QIcon(":/images/penCursor3.png"), tr("Pencil Cursor"), this);
+    pencilIconAct = new QAction(Icons::themed("draw-calligraphic"), tr("Pencil Cursor"), this);
     pencilIconAct->setStatusTip(tr("Pencil Cursor"));
     pencilIconAct->setCheckable(true);
     pencilIconAct->setChecked(false);
     connect(pencilIconAct, &QAction::triggered, mainWidget, &Widget::setPencilCursorIcon);
 
-    dotIconAct = new QAction(QIcon(":/images/dotCursor.png"), tr("Dot Cursor"), this);
+    dotIconAct = new QAction(Icons::themed("highlight-pointer-spot"), tr("Dot Cursor"), this);
     dotIconAct->setStatusTip(tr("Dot Cursor"));
     dotIconAct->setCheckable(true);
     dotIconAct->setChecked(false);
@@ -473,7 +473,7 @@ void MainWindow::createActions()
     connect(showGridAct, &QAction::triggered, this, &MainWindow::showGrid);
     this->addAction(showGridAct); // add to make shortcut work if menubar is hidden
 
-    snapToGridAct = new QAction(Icons::bundled("snap-to-grid"), tr("snap to grid"), this);
+    snapToGridAct = new QAction(Icons::themed("snap-grid-guide-intersections"), tr("snap to grid"), this);
     snapToGridAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_G));
     snapToGridAct->setCheckable(true);
     snapToGridAct->setChecked(false);

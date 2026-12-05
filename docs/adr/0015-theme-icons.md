@@ -24,19 +24,28 @@ standard names.
   (`QIcon::fromTheme`). Where the theme has it, the theme's icon is shown.
 - Where it has none, QInk shows its own: a subset of Breeze's icons
   (LGPL-3.0-or-later, `artwork/toolbar/`), compiled into `QInkApp`. They are
-  drawn when shown, with Breeze's text colour replaced by the palette's, so
-  they suit light and dark themes and follow a change between them. Breeze's
-  red icons (delete, remove page, stroke eraser) stay red.
-- Snap to grid, and next page on the last page (which adds a page), have no
-  freedesktop name. QInk always shows its own icons for them, drawn in the
-  Breeze style.
+  drawn when shown, with Breeze's text colour replaced by the palette's text
+  colour and its accent by the palette's highlight, so they suit light and
+  dark themes and follow a change between them. Breeze's red icons (delete,
+  remove page, stroke eraser) stay red.
+- As many icons as possible are Breeze's, even where the name is not a
+  freedesktop standard one: snap to grid is Inkscape's
+  `snap-grid-guide-intersections`, the pencil and dot cursor choices are
+  `draw-calligraphic` and `highlight-pointer-spot`.
+- Next page on the last page (which adds a page) has no icon in Breeze. QInk
+  always shows its own for it, drawn in the Breeze style from `go-down` and
+  `list-add`.
+- Oxygen, the other KDE theme, was not taken as the bundled set: it has 31 of
+  the 35 icons (no lasso, hand, snap to grid or dot), as PNGs in fixed sizes
+  and full colour, which cannot follow a dark palette.
 - The colour, pen width and line pattern icons show the setting itself. They
   are drawn in code from the colour, the width and the stroke's dash pattern,
   with lines in the palette's text colour.
 - `src/app/ui/icons.{h,cpp}` holds all of this, behind one icon engine that
   draws an icon for the size and mode asked, in the current palette.
 - `Qt6::Svg` is linked (privately to `QInkApp`) for the SVG renderer.
-- The cursors keep their PNG images, which are not icons.
+- The cursors keep their PNG images, but the menu that chooses the pen's
+  cursor shows icons, not the cursor images.
 
 ## Consequences
 
@@ -46,8 +55,8 @@ standard names.
   icons, and the rest are QInk's.
 - The look depends on the theme, so the manual's tool table, which shows the
   Breeze icons, says the desktop's may differ.
-- The 16 px Breeze icons (show grid, stroke eraser) are drawn larger than
-  they were made for.
+- The 16 px Breeze icons (show grid, stroke eraser, dot cursor) are drawn
+  larger than they were made for.
 - Packages need Qt SVG, which the Linux CI installs. The deploy tools bundle
   it, with its plugins, because QInk links it.
 - `tst_icons` runs with no icon theme, so it checks that every icon the main

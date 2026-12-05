@@ -92,6 +92,7 @@ private slots:
 
     void everyBundledIconIsDrawn();
     void bundledIconsTakeThePaletteTextColor();
+    void bundledIconsTakeThePaletteAccent();
     void redBundledIconsStayRed();
     void themedIconsFallBackToBundledOnes();
     void iconsAreSharpAtDisplayScales();
@@ -135,6 +136,20 @@ void TestIcons::bundledIconsTakeThePaletteTextColor()
     // A changed palette, as when the desktop goes from light to dark, draws the icon anew.
     TextColors colors(QColor(0xfc, 0xfc, 0xfc), QColor(0x80, 0x80, 0x80));
     QCOMPARE(opaqueColors(imageOf(Icons::bundled(QStringLiteral("draw-eraser")))), only(QColor(0xfc, 0xfc, 0xfc)));
+}
+
+// Breeze's accent (the square of snap to grid) takes the palette's highlight colour, as Breeze's
+// own theme takes the desktop's accent colour.
+void TestIcons::bundledIconsTakeThePaletteAccent()
+{
+    TextColors colors(QColor(0x10, 0x20, 0x30), QColor(0x80, 0x80, 0x80));
+    QPalette palette = QApplication::palette();
+    palette.setColor(QPalette::Active, QPalette::Highlight, QColor(0xc0, 0x40, 0x90));
+    QApplication::setPalette(palette);
+    const QIcon snap = Icons::bundled(QStringLiteral("snap-grid-guide-intersections"));
+    QCOMPARE(opaqueColors(imageOf(snap)), (QSet<QRgb>{QColor(0x10, 0x20, 0x30).rgb() & RGB_MASK, QColor(0xc0, 0x40, 0x90).rgb() & RGB_MASK}));
+    // Disabled, the whole icon is in the disabled text colour.
+    QCOMPARE(opaqueColors(imageOf(snap, QIcon::Disabled)), only(QColor(0x80, 0x80, 0x80)));
 }
 
 // Breeze draws delete, remove and the stroke eraser in its red, which no palette colour replaces.

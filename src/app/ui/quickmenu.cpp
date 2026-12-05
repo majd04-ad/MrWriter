@@ -47,7 +47,7 @@ void QuickMenu::setIcons()
     ui->deleteButton->setIcon(Icons::themed("edit-delete"));
 
     ui->showGridButton->setIcon(Icons::themed("show-grid"));
-    ui->snapToGridButton->setIcon(Icons::bundled("snap-to-grid"));
+    ui->snapToGridButton->setIcon(Icons::themed("snap-grid-guide-intersections"));
     ui->fullscreenButton->setIcon(Icons::themed("view-fullscreen"));
 
     ui->blackButton->setIcon(Icons::colorSwatch(QInkDoc::black));

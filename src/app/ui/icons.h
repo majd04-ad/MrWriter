@@ -15,7 +15,7 @@ namespace Icons
 {
 // The desktop theme's icon of this freedesktop name or, where the theme has none, QInk's own.
 QIcon themed(const QString &name);
-// QInk's own icon of this name (artwork/toolbar), in the palette's text colour.
+// QInk's own icon of this name (artwork/toolbar), in the palette's text and accent colours.
 QIcon bundled(const QString &name);
 
 // A round swatch of a pen colour.
