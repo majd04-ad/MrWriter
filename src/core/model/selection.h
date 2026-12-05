@@ -52,7 +52,7 @@ public:
 
     const QImage &buffer();
 
-    bool empty();
+    bool empty() const;
 
 private:
     QImage m_buffer;

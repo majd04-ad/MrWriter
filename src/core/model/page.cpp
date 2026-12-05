@@ -172,7 +172,7 @@ bool Page::changeStrokePattern(size_t elementNum, QVector<qreal> pattern)
     return false;
 }
 
-const std::vector<std::unique_ptr<Element>> &Page::elements()
+const std::vector<std::unique_ptr<Element>> &Page::elements() const
 {
     return m_elements;
 }

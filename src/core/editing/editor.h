@@ -43,6 +43,24 @@ public:
 
     QUndoStack &undoStack();
 
+    // Edits as the user makes them: each is one undo step, or does nothing.
+    // Selects every element on a page; false, changing nothing, if the page has none.
+    bool selectAll(size_t pageNum);
+    // Puts the shown selection back onto its page.
+    void releaseSelection();
+    // Shows a copy of elements on a page, moved by offset (page units), as the selection, after
+    // letting go of a shown selection.
+    void paste(const Selection &elements, size_t pageNum, QPointF offset);
+    // Takes the shown selection off into clipboard.
+    void cut(Selection &clipboard);
+    void deleteSelection();
+    // Puts the shown selection back onto its page, below everything else.
+    void sendSelectionToBack();
+
+    // Selections to paste: an image (at half its pixel size) or a text, at the page's top left.
+    static Selection imageSelection(const QImage &image);
+    static Selection textSelection(const QString &text);
+
     // Page changes, each followed by its signal.
     void insertPage(size_t pageNum, const Page &page);
     void removePage(size_t pageNum);

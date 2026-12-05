@@ -7,6 +7,7 @@
 #include "core/editing/commands.h"
 #include "core/editing/editor.h"
 #include "core/formats/qinkdoc.h"
+#include "core/model/image.h"
 #include "core/model/selection.h"
 #include "core/model/stroke.h"
 #include "core/model/text.h"
@@ -85,6 +86,13 @@ private slots:
     void cutPutsTheSelectionOnTheClipboard();
     void deleteDropsTheSelection();
     void selectionChangesAreUndone();
+    void selectAllSelectsThePage();
+    void selectAllOnAnEmptyPageDoesNothing();
+    void releaseSelectionPutsItOnItsPage();
+    void pasteMovesACopyAndLetsGoOfTheSelection();
+    void cutAndDeleteNeedASelection();
+    void sendSelectionToBack();
+    void imagesAndTextBecomeSelections();
 };
 
 void TestEditor::startsWithOneEmptyPage()
@@ -319,6 +327,109 @@ void TestEditor::selectionChangesAreUndone()
     QCOMPARE(selected()->penWidth, 1.41);
     QCOMPARE(selected()->pattern, QInkDoc::solidLinePattern);
     QCOMPARE(selected()->points.first(), QPointF(100, 100));
+}
+
+// The operations the canvas calls, each one undo step.
+
+void TestEditor::selectAllSelectsThePage()
+{
+    TwoStrokes two;
+    QVERIFY(two.editor.selectAll(0));
+    QVERIFY(two.editor.isSelectionShown());
+    QCOMPARE(two.editor.selection().pageNum(), size_t(0));
+    QCOMPARE(two.editor.selection().elements().size(), size_t(2));
+    QVERIFY(two.elements().empty());
+
+    two.editor.undoStack().undo();
+    QVERIFY(!two.editor.isSelectionShown());
+    QCOMPARE(two.elements().size(), size_t(2));
+}
+
+void TestEditor::selectAllOnAnEmptyPageDoesNothing()
+{
+    Editor editor;
+    QVERIFY(!editor.selectAll(0));
+    QVERIFY(!editor.isSelectionShown());
+    QCOMPARE(editor.undoStack().count(), 0);
+}
+
+void TestEditor::releaseSelectionPutsItOnItsPage()
+{
+    TwoStrokes two;
+    two.editor.releaseSelection(); // nothing shown: nothing to do
+    QCOMPARE(two.editor.undoStack().count(), 2);
+
+    two.selectFirst();
+    two.editor.releaseSelection();
+    QVERIFY(!two.editor.isSelectionShown());
+    QCOMPARE(two.elements().size(), size_t(2));
+    QCOMPARE(dynamic_cast<const Stroke *>(two.elements().at(1).get())->points.first(), QPointF(100, 100));
+}
+
+void TestEditor::pasteMovesACopyAndLetsGoOfTheSelection()
+{
+    TwoStrokes two;
+    two.selectFirst();
+    const int steps = two.editor.undoStack().count();
+    Selection clipboard;
+    clipboard.appendElement(strokeAt(400, 400));
+    clipboard.finalize();
+
+    two.editor.paste(clipboard, 0, QPointF(-100, 50));
+    QCOMPARE(two.editor.undoStack().count(), steps + 1);
+    QVERIFY(two.editor.document().documentChanged());
+    QCOMPARE(two.elements().size(), size_t(2)); // the selected stroke is back on its page
+    QVERIFY(two.editor.isSelectionShown());
+    QCOMPARE(two.editor.selection().pageNum(), size_t(0));
+    QCOMPARE(dynamic_cast<const Stroke *>(two.editor.selection().elements().at(0).get())->points.first(), QPointF(300, 450));
+    QCOMPARE(dynamic_cast<const Stroke *>(clipboard.elements().at(0).get())->points.first(), QPointF(400, 400));
+
+    two.editor.undoStack().undo();
+    QVERIFY(two.editor.isSelectionShown());
+    QCOMPARE(two.elements().size(), size_t(1));
+    QCOMPARE(dynamic_cast<const Stroke *>(two.editor.selection().elements().at(0).get())->points.first(), QPointF(100, 100));
+}
+
+void TestEditor::cutAndDeleteNeedASelection()
+{
+    TwoStrokes two;
+    Selection clipboard;
+    two.editor.cut(clipboard);
+    two.editor.deleteSelection();
+    QCOMPARE(two.editor.undoStack().count(), 2);
+
+    two.selectFirst();
+    two.editor.cut(clipboard);
+    QCOMPARE(clipboard.elements().size(), size_t(1));
+    QVERIFY(!two.editor.isSelectionShown());
+    two.editor.undoStack().undo();
+
+    two.editor.deleteSelection();
+    QVERIFY(!two.editor.isSelectionShown());
+    QCOMPARE(two.elements().size(), size_t(1));
+}
+
+void TestEditor::sendSelectionToBack()
+{
+    TwoStrokes two;
+    two.editor.undoStack().push(new CreateSelectionCommand(&two.editor, 0, lasso(0, QRectF(290, 290, 30, 30))));
+    two.editor.sendSelectionToBack();
+    QVERIFY(!two.editor.isSelectionShown());
+    QCOMPARE(dynamic_cast<const Stroke *>(two.elements().at(0).get())->points.first(), QPointF(300, 300));
+    QCOMPARE(dynamic_cast<const Stroke *>(two.elements().at(1).get())->points.first(), QPointF(100, 100));
+}
+
+void TestEditor::imagesAndTextBecomeSelections()
+{
+    QImage picture(200, 100, QImage::Format_ARGB32);
+    picture.fill(Qt::red);
+    const Selection image = Editor::imageSelection(picture);
+    QCOMPARE(image.elements().size(), size_t(1));
+    QCOMPARE(image.boundingRect().size(), QSizeF(100, 50)); // pasted at half size
+
+    const Selection text = Editor::textSelection(QStringLiteral("hello"));
+    QCOMPARE(text.elements().size(), size_t(1));
+    QCOMPARE(dynamic_cast<const QInkDoc::Text *>(text.elements().at(0).get())->m_text, QStringLiteral("hello"));
 }
 
 QTEST_MAIN(TestEditor)

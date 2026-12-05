@@ -1008,9 +1008,7 @@ void Widget::stopSelecting(QPointF mousePos)
 void Widget::letGoSelection()
 {
     if (currentState() == State::SELECTED) {
-        size_t pageNum = m_editor.selection().pageNum();
-        ReleaseSelectionCommand *releaseCommand = new ReleaseSelectionCommand(&m_editor, pageNum);
-        m_editor.undoStack().push(releaseCommand);
+        m_editor.releaseSelection();
         updateAllDirtyBuffers();
         setCurrentState(State::IDLE);
     }
@@ -2172,22 +2170,7 @@ void Widget::selectAll()
         letGoSelection();
     }
 
-    size_t pageNum = currentPage();
-    QRectF selectRect;
-    for (auto &element : m_editor.document().pages[pageNum].elements()) {
-        selectRect = selectRect.united(element->boundingRect());
-    }
-    QPolygonF selectionPolygon = QPolygonF(selectRect);
-
-    QInkDoc::Selection selection;
-    selection.setPageNum(pageNum);
-    selection.setSelectionPolygon(selectionPolygon);
-
-    if (!m_editor.document().pages[pageNum].getElements(selection.selectionPolygon()).empty()) {
-        m_editor.selection() = selection;
-        CreateSelectionCommand *createSelectionCommand = new CreateSelectionCommand(&m_editor, pageNum, selection);
-        m_editor.undoStack().push(createSelectionCommand);
-
+    if (m_editor.selectAll(currentPage())) {
         emit updateGUI();
         update();
     } else {
@@ -2215,103 +2198,59 @@ void Widget::copy()
 
 void Widget::paste()
 {
-    if (!m_clipboard.empty() && m_currentState != State::TEXTING) {
-        QInkDoc::Selection tmpSelection = m_clipboard;
-        tmpSelection.setPageNum(currentPage());
+    pasteSelection(m_clipboard);
+}
 
-        QPoint globalMousePos = parentWidget()->mapToGlobal(QPoint(0, 0)) + QPoint(parentWidget()->size().width() / 2, parentWidget()->size().height() / 2);
-        QPoint mousePos = this->mapFromGlobal(globalMousePos);
-        QPointF selectionPos = pageLayout().toPage(mousePos, currentPage()) - tmpSelection.boundingRect().center();
-
-        if (m_snapToGrid) {
-            selectionPos = pagePosToGrid(selectionPos);
-        }
-
-        QTransform myTrans;
-        myTrans = myTrans.translate(selectionPos.x(), selectionPos.y());
-
-        tmpSelection.transform(myTrans, tmpSelection.pageNum());
-
-        tmpSelection.finalize();
-        tmpSelection.updateBuffer(m_zoom);
-
-        m_editor.undoStack().beginMacro("Paste");
-        if (m_currentState == State::SELECTED) {
-            letGoSelection();
-        }
-        PasteCommand *pasteCommand = new PasteCommand(&m_editor, tmpSelection);
-        m_editor.undoStack().push(pasteCommand);
-        m_editor.undoStack().endMacro();
-
-        m_editor.document().setDocumentChanged(true);
-        emit modified();
-        emit updateGUI();
+void Widget::pasteSelection(const QInkDoc::Selection &elements)
+{
+    if (elements.empty() || m_currentState == State::TEXTING) {
+        return;
     }
+    // Centered in the view, on the page in its middle.
+    const size_t pageNum = currentPage();
+    const QPoint viewCenter = mapFromGlobal(parentWidget()->mapToGlobal(QPoint(parentWidget()->width() / 2, parentWidget()->height() / 2)));
+    QPointF offset = pageLayout().toPage(viewCenter, pageNum) - elements.boundingRect().center();
+    if (m_snapToGrid) {
+        offset = pagePosToGrid(offset);
+    }
+
+    m_editor.paste(elements, pageNum, offset);
+    emit modified();
+    emit updateGUI();
 }
 
 void Widget::pasteImage()
 {
-    const QClipboard *clipboard = QApplication::clipboard();
-    const QMimeData *mimeData = clipboard->mimeData();
-
+    const QMimeData *mimeData = QApplication::clipboard()->mimeData();
     if (mimeData->hasImage()) {
-        QInkDoc::Image image(QPointF(0, 0));
-
-        image.m_image = qvariant_cast<QImage>(mimeData->imageData());
-
-        QTransform transform;
-        transform.scale(0.5, 0.5);
-        image.transform(transform);
-
-        QInkDoc::Selection selection;
-        selection.appendElement(image.clone());
-        selection.finalize();
-        QInkDoc::Selection prevClipboard = this->m_clipboard;
-        this->m_clipboard = selection;
-        paste();
-        this->m_clipboard = prevClipboard;
+        pasteSelection(QInkDoc::Editor::imageSelection(qvariant_cast<QImage>(mimeData->imageData())));
     }
 }
 
 void Widget::pasteText()
 {
-    const QClipboard *clipboard = QApplication::clipboard();
-    const QMimeData *mimeData = clipboard->mimeData();
-
+    const QMimeData *mimeData = QApplication::clipboard()->mimeData();
     if (mimeData->hasText()) {
-        QInkDoc::Text text;
-
-        text.m_text = mimeData->text();
-
-        QInkDoc::Selection selection;
-        selection.appendElement(text.clone());
-        selection.finalize();
-        QInkDoc::Selection prevClipboard = this->m_clipboard;
-        this->m_clipboard = selection;
-        paste();
-        this->m_clipboard = prevClipboard;
+        pasteSelection(QInkDoc::Editor::textSelection(mimeData->text()));
     }
 }
 
 void Widget::cut()
 {
-    CutCommand *cutCommand = new CutCommand(&m_editor, m_clipboard);
-    m_editor.undoStack().push(cutCommand);
+    m_editor.cut(m_clipboard);
     emit updateGUI();
 }
 
 void Widget::deleteSlot()
 {
-    DeleteCommand *deleteCommand = new DeleteCommand(&m_editor);
-    m_editor.undoStack().push(deleteCommand);
+    m_editor.deleteSelection();
     emit updateGUI();
 }
 
 void Widget::toTheBack()
 {
     if (m_currentState == State::SELECTED) {
-        auto toTheBackCommand = new ReleaseSelectionCommand(&m_editor, m_editor.selection().pageNum(), true);
-        m_editor.undoStack().push(toTheBackCommand);
+        m_editor.sendSelectionToBack();
         emit updateGUI();
     }
 }

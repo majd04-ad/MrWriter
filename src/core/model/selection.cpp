@@ -152,7 +152,7 @@ const QImage &Selection::buffer()
     return m_buffer;
 }
 
-bool Selection::empty()
+bool Selection::empty() const
 {
     if (m_elements.size() == 0) {
         return true;

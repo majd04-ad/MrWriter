@@ -44,7 +44,7 @@ public:
     bool changeStrokeColor(size_t strokeNum, QColor color);
     bool changeStrokePattern(size_t strokeNum, QVector<qreal> pattern);
 
-    const std::vector<std::unique_ptr<Element>> &elements();
+    const std::vector<std::unique_ptr<Element>> &elements() const;
 
     std::vector<QPair<std::unique_ptr<Element>, size_t>> getElements(QPolygonF selectionPolygon);
     void removeElementAt(size_t i);

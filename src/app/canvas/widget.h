@@ -266,6 +266,8 @@ private:
     void setCurrentPattern(QVector<qreal> newPattern);
 
     void scrollDocumentToPageNum(size_t pageNum);
+    // Pastes copies of elements in the middle of the view, as the selection.
+    void pasteSelection(const QInkDoc::Selection &elements);
 
     QPointF pagePosToGrid(QPointF pagePos);
 

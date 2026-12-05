@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/editing/editor.h"
+#include "core/editing/commands.h"
+#include "core/model/image.h"
+#include "core/model/text.h"
 
 namespace QInkDoc
 {
@@ -56,6 +59,85 @@ void Editor::setSelectionShown(bool shown)
 QUndoStack &Editor::undoStack()
 {
     return m_undoStack;
+}
+
+bool Editor::selectAll(size_t pageNum)
+{
+    QRectF selectRect;
+    for (const auto &element : m_document.pages.at(pageNum).elements()) {
+        selectRect = selectRect.united(element->boundingRect());
+    }
+    Selection selection;
+    selection.setPageNum(pageNum);
+    selection.setSelectionPolygon(QPolygonF(selectRect));
+    if (m_document.pages[pageNum].getElements(selection.selectionPolygon()).empty()) {
+        return false;
+    }
+    m_undoStack.push(new CreateSelectionCommand(this, pageNum, selection));
+    return true;
+}
+
+void Editor::releaseSelection()
+{
+    if (m_selectionShown) {
+        m_undoStack.push(new ReleaseSelectionCommand(this, m_selection.pageNum()));
+    }
+}
+
+void Editor::paste(const Selection &elements, size_t pageNum, QPointF offset)
+{
+    Selection pasted = elements;
+    pasted.setPageNum(pageNum);
+    pasted.transform(QTransform::fromTranslate(offset.x(), offset.y()), pageNum);
+    pasted.finalize();
+
+    m_undoStack.beginMacro(QStringLiteral("Paste"));
+    releaseSelection();
+    m_undoStack.push(new PasteCommand(this, pasted));
+    m_undoStack.endMacro();
+    m_document.setDocumentChanged(true);
+}
+
+void Editor::cut(Selection &clipboard)
+{
+    if (m_selectionShown) {
+        m_undoStack.push(new CutCommand(this, clipboard));
+    }
+}
+
+void Editor::deleteSelection()
+{
+    if (m_selectionShown) {
+        m_undoStack.push(new DeleteCommand(this));
+    }
+}
+
+void Editor::sendSelectionToBack()
+{
+    if (m_selectionShown) {
+        m_undoStack.push(new ReleaseSelectionCommand(this, m_selection.pageNum(), true));
+    }
+}
+
+Selection Editor::imageSelection(const QImage &image)
+{
+    Image element(QPointF(0, 0));
+    element.m_image = image;
+    element.transform(QTransform::fromScale(0.5, 0.5));
+    Selection selection;
+    selection.appendElement(element.clone());
+    selection.finalize();
+    return selection;
+}
+
+Selection Editor::textSelection(const QString &text)
+{
+    Text element;
+    element.m_text = text;
+    Selection selection;
+    selection.appendElement(element.clone());
+    selection.finalize();
+    return selection;
 }
 
 void Editor::insertPage(size_t pageNum, const Page &page)
