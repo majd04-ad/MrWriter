@@ -166,6 +166,7 @@ private Q_SLOTS:
     void changeSelectionProperties();
     void addPage();
     void removePage();
+    void removedPageIsReplacedInView();
     void changePageSettings();
     void pasteCutDelete();
     void undoAllRestoresDocument();
@@ -394,6 +395,31 @@ void TestCommands::removePage()
     canvas.stack().undo();
     QCOMPARE(canvas.widget->m_pageBuffer.size(), size_t(2));
     QCOMPARE(snapshot(canvas.document()), before);
+}
+
+void TestCommands::removedPageIsReplacedInView()
+{
+    // Removing the page in view shows the next page in its place right away. That page was
+    // off-screen before, so it had no page buffer drawn yet.
+    Canvas canvas{QString()};
+    canvas.stack().push(new AddPageCommand(canvas.widget, 1));
+    canvas.widget->zoomTo(1.0); // page 0 is 842 high, so the 600 high view shows only page 0
+    canvas.page(1).setBackgroundColor(MrDoc::yellow);
+    canvas.widget->updateAllPageBuffers(true);
+
+    canvas.widget->pageRemove();
+    QCOMPARE(canvas.document().pages.size(), size_t(1));
+    QCOMPARE(canvas.page(0).backgroundColor(), MrDoc::yellow);
+    const QImage image = canvas.widget->grab().toImage();
+    QCOMPARE(image.pixelColor(300, 300), MrDoc::yellow);
+
+    // The same when undoing an added page brings the next page into view.
+    canvas.stack().push(new AddPageCommand(canvas.widget, 0));
+    canvas.page(0).setBackgroundColor(MrDoc::white);
+    canvas.widget->updateAllPageBuffers(true); // as after scrolling: the hidden yellow page loses its buffer
+    QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), MrDoc::white);
+    canvas.stack().undo();
+    QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), MrDoc::yellow);
 }
 
 void TestCommands::changePageSettings()

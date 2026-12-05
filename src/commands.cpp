@@ -339,6 +339,7 @@ void AddPageCommand::undo()
 {
     widget->m_currentDocument.pages.erase(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum));
     widget->m_pageBuffer.erase(widget->m_pageBuffer.begin() + static_cast<long>(pageNum));
+    widget->updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
     widget->update();
 }
 
@@ -387,6 +388,7 @@ void RemovePageCommand::redo()
 {
     widget->m_currentDocument.pages.erase(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum));
     widget->m_pageBuffer.erase(widget->m_pageBuffer.begin() + static_cast<long>(pageNum));
+    widget->updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
     widget->update();
 }
 
