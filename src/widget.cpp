@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "appsettings.h"
 #include "commands.h"
 #include "image.h"
 #include "keypresseater.h"
@@ -94,8 +93,6 @@ void deleteSharedClipboard()
 Widget::Widget(QScrollArea *scrollArea)
     : m_scrollArea(scrollArea)
 {
-    AppSettings settings;
-
     m_currentState = State::IDLE;
 
     setAcceptDrops(true);
