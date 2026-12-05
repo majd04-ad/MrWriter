@@ -143,18 +143,18 @@ QFont font(QStringView name, qreal size)
 void readStroke(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
 {
     const QXmlStreamAttributes attributes = reader.attributes();
-    const bool highlighter = attributes.value(u"tool") == u"highlighter";
-    if (attributes.hasAttribute(u"fill") && attributes.value(u"fill").toInt() != -1) {
+    const bool highlighter = attributes.value(QLatin1String("tool")) == u"highlighter";
+    if (attributes.hasAttribute(QLatin1String("fill")) && attributes.value(QLatin1String("fill")).toInt() != -1) {
         losses.insert(XoppLoss::Fill);
     }
-    if (attributes.hasAttribute(u"capStyle") && attributes.value(u"capStyle") != u"round") {
+    if (attributes.hasAttribute(QLatin1String("capStyle")) && attributes.value(QLatin1String("capStyle")) != u"round") {
         losses.insert(XoppLoss::LineEnds);
     }
-    if (!attributes.value(u"fn").isEmpty()) {
+    if (!attributes.value(QLatin1String("fn")).isEmpty()) {
         losses.insert(XoppLoss::Audio);
     }
 
-    const QList<qreal> widths = numbers(attributes.value(u"width"));
+    const QList<qreal> widths = numbers(attributes.value(QLatin1String("width")));
     const QList<qreal> coordinates = numbers(reader.readElementText());
     // Xournal++ refuses strokes of fewer than two points.
     if (widths.isEmpty() || coordinates.size() < 4 || coordinates.size() % 2 != 0) {
@@ -166,11 +166,11 @@ void readStroke(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
         stroke.points.append(QPointF(coordinates.at(i), coordinates.at(i + 1)));
     }
     stroke.penWidth = widths.first();
-    stroke.color = color(attributes.value(u"color"));
+    stroke.color = color(attributes.value(QLatin1String("color")));
     if (highlighter) {
         stroke.color.setAlpha(highlighterAlpha);
     }
-    stroke.pattern = linePattern(attributes.value(u"style"), stroke.penWidth);
+    stroke.pattern = linePattern(attributes.value(QLatin1String("style")), stroke.penWidth);
 
     // With pressure, the pen width is followed by the width at every point but the last. QInk
     // keeps pressures relative to the pen width; the last point keeps the one before it. Xournal++
@@ -190,13 +190,13 @@ void readStroke(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
 void readText(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
 {
     const QXmlStreamAttributes attributes = reader.attributes();
-    if (!attributes.value(u"fn").isEmpty()) {
+    if (!attributes.value(QLatin1String("fn")).isEmpty()) {
         losses.insert(XoppLoss::Audio);
     }
     Text text;
-    text.m_font = font(attributes.value(u"font"), number(attributes.value(u"size")));
-    text.m_color = color(attributes.value(u"color"));
-    text.m_transform = QTransform::fromTranslate(number(attributes.value(u"x")), number(attributes.value(u"y")));
+    text.m_font = font(attributes.value(QLatin1String("font")), number(attributes.value(QLatin1String("size"))));
+    text.m_color = color(attributes.value(QLatin1String("color")));
+    text.m_transform = QTransform::fromTranslate(number(attributes.value(QLatin1String("x"))), number(attributes.value(QLatin1String("y"))));
     text.m_text = reader.readElementText();
     // Xournal++ does not keep empty text either.
     if (!text.m_text.isEmpty()) {
@@ -208,8 +208,8 @@ void readText(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
 void readImage(QXmlStreamReader &reader, Page &page, XoppLosses &losses, bool latex)
 {
     const QXmlStreamAttributes attributes = reader.attributes();
-    const QRectF box(QPointF(number(attributes.value(u"left")), number(attributes.value(u"top"))),
-                     QPointF(number(attributes.value(u"right")), number(attributes.value(u"bottom"))));
+    const QRectF box(QPointF(number(attributes.value(QLatin1String("left"))), number(attributes.value(QLatin1String("top")))),
+                     QPointF(number(attributes.value(QLatin1String("right"))), number(attributes.value(QLatin1String("bottom")))));
     QImage picture;
     if (!picture.loadFromData(QByteArray::fromBase64(reader.readElementText().toLatin1())) || picture.isNull()) {
         losses.insert(latex ? XoppLoss::LatexLeftOut : XoppLoss::ImageLeftOut);
@@ -227,14 +227,14 @@ void readImage(QXmlStreamReader &reader, Page &page, XoppLosses &losses, bool la
 void readBackground(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
 {
     const QXmlStreamAttributes attributes = reader.attributes();
-    const QStringView type = attributes.value(u"type");
+    const QStringView type = attributes.value(QLatin1String("type"));
     if (type == u"pdf") {
         losses.insert(XoppLoss::PdfBackground);
     } else if (type == u"pixmap") {
         losses.insert(XoppLoss::ImageBackground);
     } else {
-        page.setBackgroundColor(backgroundColor(attributes.value(u"color")));
-        const QStringView style = attributes.value(u"style");
+        page.setBackgroundColor(backgroundColor(attributes.value(QLatin1String("color"))));
+        const QStringView style = attributes.value(QLatin1String("style"));
         if (!style.isEmpty() && style != u"plain") {
             losses.insert(XoppLoss::PaperStyle);
         }
@@ -246,8 +246,8 @@ void readBackground(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
 bool readPage(QXmlStreamReader &reader, Document &document, XoppLosses &losses)
 {
     Page page;
-    page.setWidth(number(reader.attributes().value(u"width")));
-    page.setHeight(number(reader.attributes().value(u"height")));
+    page.setWidth(number(reader.attributes().value(QLatin1String("width"))));
+    page.setHeight(number(reader.attributes().value(QLatin1String("height"))));
     if (!(page.width() > 0 && page.height() > 0)) {
         return false;
     }
