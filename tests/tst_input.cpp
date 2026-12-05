@@ -1,0 +1,359 @@
+// SPDX-FileCopyrightText: 2026 Majd Abu Diab
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Tests for input on the canvas: pen, eraser end and pen buttons (tablet events), mouse, and
+// touch, sent to a real main window so that its tools, quick menu and touch handling are wired as
+// in the application.
+
+#include "mainwindow.h"
+#include "quickmenu.h"
+#include "stroke.h"
+#include "text.h"
+#include "widget.h"
+#include <QApplication>
+#include <QPlainTextEdit>
+#include <QPointingDevice>
+#include <QScopeGuard>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTabletEvent>
+#include <QTest>
+
+#include <memory>
+
+using QInkDoc::Stroke;
+using Tool = Widget::Tool;
+
+namespace
+{
+
+// A stylus of the given end: the pen tip or the eraser end.
+const QPointingDevice *stylus(QPointingDevice::PointerType end)
+{
+    static const QPointingDevice pen(QStringLiteral("test stylus"),
+                                     1001,
+                                     QInputDevice::DeviceType::Stylus,
+                                     QPointingDevice::PointerType::Pen,
+                                     QInputDevice::Capability::Position | QInputDevice::Capability::Pressure,
+                                     1,
+                                     3);
+    static const QPointingDevice eraser(QStringLiteral("test stylus eraser"),
+                                        1002,
+                                        QInputDevice::DeviceType::Stylus,
+                                        QPointingDevice::PointerType::Eraser,
+                                        QInputDevice::Capability::Position | QInputDevice::Capability::Pressure,
+                                        1,
+                                        3);
+    return end == QPointingDevice::PointerType::Eraser ? &eraser : &pen;
+}
+
+struct Window {
+    MainWindow window;
+    Widget *canvas;
+
+    Window()
+        : canvas(window.findChild<Widget *>())
+    {
+        window.resize(1000, 800);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        canvas->zoomTo(1.0); // canvas positions are page 0's positions
+        canvas->setCurrentTool(Tool::PEN);
+    }
+
+    const auto &elements(size_t pageNum = 0)
+    {
+        return canvas->m_editor.document().pages.at(pageNum).elements();
+    }
+
+    const Stroke *stroke(size_t index)
+    {
+        return dynamic_cast<const Stroke *>(elements().at(index).get());
+    }
+
+    // Sends a tablet event of the given end at a canvas position.
+    void tablet(QEvent::Type type,
+                QPointF pos,
+                qreal pressure = 1.0,
+                QPointingDevice::PointerType end = QPointingDevice::PointerType::Pen,
+                Qt::MouseButton button = Qt::LeftButton)
+    {
+        const Qt::MouseButtons buttons = type == QEvent::TabletRelease ? Qt::NoButton : Qt::MouseButtons(button);
+        const Qt::MouseButton changed = type == QEvent::TabletMove ? Qt::NoButton : button;
+        QTabletEvent event(type, stylus(end), pos, canvas->mapToGlobal(pos), pressure, 0, 0, 0, 0, 0, Qt::NoModifier, changed, buttons);
+        QApplication::sendEvent(canvas, &event);
+    }
+
+    // A pen (or eraser) stroke through canvas positions, each with its pressure.
+    void tabletStroke(const QList<QPointF> &path, const QList<qreal> &pressures, QPointingDevice::PointerType end = QPointingDevice::PointerType::Pen)
+    {
+        tablet(QEvent::TabletPress, path.first(), pressures.first(), end);
+        for (qsizetype i = 1; i < path.size(); ++i) {
+            tablet(QEvent::TabletMove, path.at(i), pressures.at(i), end);
+        }
+        tablet(QEvent::TabletRelease, path.last(), 0.0, end);
+    }
+
+    void mouse(QEvent::Type type, QPointF pos, Qt::MouseButton button = Qt::LeftButton)
+    {
+        const Qt::MouseButton changed = type == QEvent::MouseMove ? Qt::NoButton : button;
+        const Qt::MouseButtons buttons = type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::MouseButtons(button);
+        QMouseEvent event(type, pos, canvas->mapToGlobal(pos), changed, buttons, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &event);
+    }
+
+    void mouseStroke(const QList<QPointF> &path)
+    {
+        mouse(QEvent::MouseButtonPress, path.first());
+        for (qsizetype i = 1; i < path.size(); ++i) {
+            mouse(QEvent::MouseMove, path.at(i));
+        }
+        mouse(QEvent::MouseButtonRelease, path.last());
+    }
+
+    // The pen comes near the screen or leaves it, as the system tells the application.
+    static void proximity(bool near)
+    {
+        QTabletEvent event(near ? QEvent::TabletEnterProximity : QEvent::TabletLeaveProximity,
+                           stylus(QPointingDevice::PointerType::Pen),
+                           QPointF(),
+                           QPointF(),
+                           0,
+                           0,
+                           0,
+                           0,
+                           0,
+                           0,
+                           Qt::NoModifier,
+                           Qt::NoButton,
+                           Qt::NoButton);
+        QApplication::sendEvent(qApp, &event);
+    }
+
+    QScrollBar *verticalScrollBar()
+    {
+        return canvas->m_scrollArea->verticalScrollBar();
+    }
+};
+
+}
+
+class TestInput : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void penDrawsWithPressure();
+    void mouseDrawsAtFullPressure();
+    void eraserEndErasesAndGivesThePenBack();
+    void sideButtonOpensQuickMenu();
+    void middleButtonScrolls();
+    void mouseIsIgnoredWhileThePenIsNear();
+    void mouseIsIgnoredWhileThePenIsDown();
+    void oneFingerScrolls();
+    void twoFingersScroll();
+    void textToolEditsTextItTouches();
+};
+
+void TestInput::initTestCase()
+{
+    // Keeps settings away from the user's real configuration.
+    QStandardPaths::setTestModeEnabled(true);
+}
+
+void TestInput::penDrawsWithPressure()
+{
+    // The pen draws one stroke through the points it touches. Its pressure (0 to 1) makes the line
+    // up to 1.25 times the pen width.
+    Window w;
+    w.tabletStroke({{100, 100}, {150, 120}, {200, 140}}, {0.2, 0.6, 1.0});
+
+    QCOMPARE(w.elements().size(), size_t(1));
+    const Stroke *stroke = w.stroke(0);
+    QVERIFY(stroke);
+    QCOMPARE(stroke->points.first(), QPointF(100, 100));
+    QCOMPARE(stroke->points.last(), QPointF(200, 140));
+    QCOMPARE(stroke->pressures.size(), stroke->points.size());
+    QCOMPARE(stroke->pressures.first(), 0.2 * 1.25);
+    QCOMPARE(stroke->pressures.at(1), 0.6 * 1.25);
+    QCOMPARE(w.canvas->m_editor.undoStack().count(), 1);
+}
+
+void TestInput::mouseDrawsAtFullPressure()
+{
+    Window w;
+    w.mouseStroke({{100, 100}, {150, 120}, {200, 140}});
+
+    QCOMPARE(w.elements().size(), size_t(1));
+    const Stroke *stroke = w.stroke(0);
+    QVERIFY(stroke);
+    QCOMPARE(stroke->points.first(), QPointF(100, 100));
+    for (const qreal pressure : stroke->pressures) {
+        QCOMPARE(pressure, 1.0);
+    }
+}
+
+void TestInput::eraserEndErasesAndGivesThePenBack()
+{
+    // Turning the stylus around erases with the eraser tool, as one undo step; putting the eraser
+    // end down switches to the eraser tool, and lifting it switches back to the pen.
+    Window w;
+    w.tabletStroke({{100, 200}, {300, 200}}, {1.0, 1.0});
+    QCOMPARE(w.elements().size(), size_t(1));
+    const int depth = w.canvas->m_editor.undoStack().count();
+
+    // Down across the line, in steps a pen reports (the eraser takes a 10-point square off each
+    // position it reports).
+    const auto eraser = QPointingDevice::PointerType::Eraser;
+    w.tablet(QEvent::TabletPress, {200, 180}, 1.0, eraser);
+    QCOMPARE(w.canvas->currentTool(), Tool::ERASER);
+    for (qreal y = 190; y <= 220; y += 10) {
+        w.tablet(QEvent::TabletMove, {200, y}, 1.0, eraser);
+    }
+    w.tablet(QEvent::TabletRelease, {200, 220}, 0.0, eraser);
+
+    QCOMPARE(w.canvas->currentTool(), Tool::PEN);
+    // Cut in two where the eraser crossed it.
+    QCOMPARE(w.elements().size(), size_t(2));
+    for (size_t i = 0; i < 2; ++i) {
+        const QRectF piece = w.stroke(i)->points.boundingRect();
+        QVERIFY2(piece.right() <= 195 || piece.left() >= 205, qPrintable(QStringLiteral("a piece spans %1 to %2").arg(piece.left()).arg(piece.right())));
+    }
+    QCOMPARE(w.canvas->m_editor.undoStack().count(), depth + 1);
+    w.canvas->m_editor.undoStack().undo();
+    QCOMPARE(w.elements().size(), size_t(1));
+}
+
+void TestInput::sideButtonOpensQuickMenu()
+{
+    // The pen's side button (a right click) opens the quick menu where the pen is, and draws nothing.
+    Window w;
+    QSignalSpy quickMenu(w.canvas, &Widget::quickmenu);
+    w.tablet(QEvent::TabletPress, {300, 300}, 0.5, QPointingDevice::PointerType::Pen, Qt::RightButton);
+    w.tablet(QEvent::TabletRelease, {300, 300}, 0.0, QPointingDevice::PointerType::Pen, Qt::RightButton);
+
+    QCOMPARE(quickMenu.size(), 1);
+    QCOMPARE(quickMenu.at(0).at(0).toPointF(), QPointF(300, 300));
+    QVERIFY(w.elements().empty());
+    auto menu = w.window.findChild<QuickMenu *>();
+    QVERIFY(menu);
+    menu->close();
+}
+
+void TestInput::middleButtonScrolls()
+{
+    // The pen's other button (a middle click) drags the view like the hand tool, and lifting it
+    // gives the pen back.
+    Window w;
+    w.canvas->pageAddEnd();
+    w.canvas->pageAddEnd();
+    w.verticalScrollBar()->setValue(500);
+
+    w.tablet(QEvent::TabletPress, {300, 700}, 0.5, QPointingDevice::PointerType::Pen, Qt::MiddleButton);
+    QCOMPARE(w.canvas->currentTool(), Tool::HAND);
+    w.tablet(QEvent::TabletMove, {300, 600}, 0.5, QPointingDevice::PointerType::Pen, Qt::MiddleButton);
+    QCOMPARE(w.verticalScrollBar()->value(), 600);
+    w.tablet(QEvent::TabletRelease, {300, 600}, 0.0, QPointingDevice::PointerType::Pen, Qt::MiddleButton);
+
+    QCOMPARE(w.canvas->currentTool(), Tool::PEN);
+    QVERIFY(w.elements().empty());
+}
+
+void TestInput::mouseIsIgnoredWhileThePenIsNear()
+{
+    // While the pen hovers near the screen, mouse events (which a hand on a touch screen can
+    // cause) draw nothing. Once it leaves, the mouse draws again.
+    Window w;
+    Window::proximity(true);
+    const auto penAway = qScopeGuard([] {
+        Window::proximity(false); // also if the test fails while the pen is near
+    });
+    w.mouseStroke({{100, 100}, {200, 100}});
+    QVERIFY(w.elements().empty());
+
+    Window::proximity(false);
+    w.mouseStroke({{100, 100}, {200, 100}});
+    QCOMPARE(w.elements().size(), size_t(1));
+}
+
+void TestInput::mouseIsIgnoredWhileThePenIsDown()
+{
+    // Mouse events that arrive while the pen is down add nothing to its stroke.
+    Window w;
+    w.tablet(QEvent::TabletPress, {100, 100}, 1.0);
+    w.tablet(QEvent::TabletMove, {150, 100}, 1.0);
+    w.mouse(QEvent::MouseMove, {400, 400});
+    w.tablet(QEvent::TabletMove, {200, 100}, 1.0);
+    w.tablet(QEvent::TabletRelease, {200, 100}, 0.0);
+    w.mouse(QEvent::MouseButtonRelease, {400, 400}); // ends the pen's mouse events
+
+    QCOMPARE(w.elements().size(), size_t(1));
+    const Stroke *stroke = w.stroke(0);
+    QVERIFY(stroke);
+    for (const QPointF &point : stroke->points) {
+        QCOMPARE(point.y(), 100.0);
+    }
+}
+
+void TestInput::oneFingerScrolls()
+{
+    // A finger drags the view and never draws.
+    Window w;
+    w.canvas->pageAddEnd();
+    w.canvas->pageAddEnd();
+    w.verticalScrollBar()->setValue(500);
+    // Touches at the left of the canvas, which is on the test screen (400 pixels wide at 200%).
+    QPointingDevice *screen = QTest::createTouchDevice();
+
+    QTest::touchEvent(w.canvas, screen).press(0, QPoint(100, 700), w.canvas);
+    QTest::touchEvent(w.canvas, screen).move(0, QPoint(100, 650), w.canvas);
+    QTest::touchEvent(w.canvas, screen).move(0, QPoint(100, 600), w.canvas);
+    QTest::touchEvent(w.canvas, screen).release(0, QPoint(100, 600), w.canvas);
+
+    QVERIFY(w.verticalScrollBar()->value() > 500);
+    QVERIFY(w.elements().empty());
+}
+
+void TestInput::twoFingersScroll()
+{
+    // Two fingers drag the view too (Qt's pan gesture on the scroll area), and never draw.
+    Window w;
+    w.canvas->pageAddEnd();
+    w.verticalScrollBar()->setValue(500);
+    // Touches at the left of the canvas, which is on the test screen (400 pixels wide at 200%).
+    QPointingDevice *screen = QTest::createTouchDevice();
+
+    QTest::touchEvent(w.canvas, screen).press(0, QPoint(100, 700), w.canvas).press(1, QPoint(150, 700), w.canvas);
+    QTest::touchEvent(w.canvas, screen).move(0, QPoint(100, 600), w.canvas).move(1, QPoint(150, 600), w.canvas);
+    QTest::touchEvent(w.canvas, screen).release(0, QPoint(100, 600), w.canvas).release(1, QPoint(150, 600), w.canvas);
+
+    QVERIFY(w.verticalScrollBar()->value() > 500);
+    QVERIFY(w.elements().empty());
+}
+
+void TestInput::textToolEditsTextItTouches()
+{
+    // With the text tool, touching existing text opens it for editing (taking it off the page until
+    // editing ends); touching anywhere else starts new text.
+    Window w;
+    QInkDoc::Text text;
+    text.m_text = QStringLiteral("Hello");
+    text.m_font.setPointSizeF(20);
+    text.m_transform = QTransform::fromTranslate(100, 100);
+    w.canvas->m_editor.document().pages.at(0).appendElement(text.clone());
+    w.canvas->setCurrentTool(Tool::TEXT);
+
+    w.tablet(QEvent::TabletPress, {110, 110}, 1.0);
+    w.tablet(QEvent::TabletRelease, {110, 110}, 0.0);
+    auto edit = w.canvas->findChild<QPlainTextEdit *>();
+    QVERIFY(edit);
+    QVERIFY(edit->isVisible());
+    QCOMPARE(edit->toPlainText(), QStringLiteral("Hello"));
+    QVERIFY(w.elements().empty());
+}
+
+QTEST_MAIN(TestInput)
+#include "tst_input.moc"
