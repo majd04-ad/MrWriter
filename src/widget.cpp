@@ -4,7 +4,6 @@
 #include "widget.h"
 #include "commands.h"
 #include "image.h"
-#include "keypresseater.h"
 #include "logging.h"
 #include "penproximity.h"
 #include "text.h"

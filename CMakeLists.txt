@@ -130,8 +130,6 @@ add_library(QInkApp STATIC
     src/appsettings.h
     src/colorbutton.cpp
     src/colorbutton.h
-    src/keypresseater.cpp
-    src/keypresseater.h
     src/mainwindow.cpp
     src/mainwindow.h
     src/pagesettingsdialog.cpp
