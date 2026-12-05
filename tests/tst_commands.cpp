@@ -703,6 +703,10 @@ void TestCommands::penDownOffPage()
 
     Canvas canvas{QString()};
     canvas.twoPages();
+    // Show the bottom of page 0 and the top of page 1, where the pen is (only pages in view have
+    // their buffers drawn).
+    canvas.area.verticalScrollBar()->setValue(500);
+    canvas.widget->updateAllPageBuffers(true);
     const int depth = canvas.stack().count();
 
     canvas.draw(path);
