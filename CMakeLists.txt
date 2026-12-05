@@ -118,6 +118,8 @@ mrwriter_target_defaults(MrWriterCore)
 # Application: widgets, input handling, undo commands and dialogs. Everything but
 # main() and the resources is a static library, so that tests can use the widgets.
 add_library(MrWriterApp STATIC
+    src/appsettings.cpp
+    src/appsettings.h
     src/colorbutton.cpp
     src/colorbutton.h
     src/commands.cpp

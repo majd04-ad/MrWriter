@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "appsettings.h"
 #include "commands.h"
 #include "image.h"
 #include "keypresseater.h"
@@ -23,7 +24,6 @@
 #include <QPixmap>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QSettings>
 #include <QTimer>
 #include <QUndoCommand>
 #include <qmath.h>
@@ -78,7 +78,7 @@ std::optional<std::pair<qreal, qreal>> clipLine(QPointF from, QPointF to, const 
 Widget::Widget(QWidget *parent)
     : QWidget(parent)
 {
-    QSettings settings;
+    AppSettings settings;
 
     m_currentState = State::IDLE;
 

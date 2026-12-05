@@ -13,7 +13,6 @@
 #include <QPageSize>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QSettings>
 #include <QStatusBar>
 #include <QSysInfo>
 #include <QTextBrowser>
@@ -25,6 +24,7 @@
 #include <iostream>
 #include <memory>
 
+#include "appsettings.h"
 #include "commands.h"
 #include "logging.h"
 #include "mainwindow.h"
@@ -1370,14 +1370,14 @@ void MainWindow::showEvent(QShowEvent *event)
     QMainWindow::showEvent(event);
     mainWidget->zoomFitWidth();
 
-    QSettings settings;
+    AppSettings settings;
     Widget::Cursor storedValue = static_cast<Widget::Cursor>(settings.value("cursorIcon").toInt());
     mainWidget->setCurrentPenCursor(storedValue);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    QSettings settings;
+    AppSettings settings;
     settings.setValue("cursorIcon", static_cast<int>(mainWidget->currentPenCursor()));
     if (maybeSave()) {
         event->accept();
@@ -1617,7 +1617,7 @@ void MainWindow::settings()
 
 void MainWindow::saveMyState()
 {
-    QSettings settings;
+    AppSettings settings;
     settings.beginGroup("MainWindow");
     settings.setValue("windowState", saveState());
     settings.endGroup();
@@ -1625,13 +1625,13 @@ void MainWindow::saveMyState()
 
 void MainWindow::loadMyState()
 {
-    QSettings settings;
+    AppSettings settings;
     restoreState(settings.value("MainWindow/windowState").toByteArray());
 }
 
 void MainWindow::saveMyGeometry()
 {
-    QSettings settings;
+    AppSettings settings;
     settings.beginGroup("MainWindow");
     settings.setValue("geometry", saveGeometry());
     settings.endGroup();
@@ -1639,7 +1639,7 @@ void MainWindow::saveMyGeometry()
 
 void MainWindow::loadMyGeometry()
 {
-    QSettings settings;
+    AppSettings settings;
     restoreGeometry(settings.value("MainWindow/geometry").toByteArray());
 }
 
