@@ -200,6 +200,7 @@ private Q_SLOTS:
     void widgetLivesInItsScrollArea();
     void clipboardIsSharedBetweenWindows();
     void windowCloses();
+    void windowClosesWithUndoHistory();
     void windowOpensFilesByExtension_data();
     void windowOpensFilesByExtension();
     void savingAMojFileWritesQInk();
@@ -993,6 +994,16 @@ void TestCommands::windowCloses()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(window.close());
     QVERIFY(!window.isVisible());
+}
+
+// A window with steps to undo goes away cleanly: its undo stack, cleared as it is destroyed, does
+// not tell the half-destroyed window that its index changed.
+void TestCommands::windowClosesWithUndoHistory()
+{
+    auto window = new MainWindow;
+    window->findChild<Widget *>()->pageAddEnd();
+    QCOMPARE(window->findChild<Widget *>()->m_editor.undoStack().count(), 1);
+    delete window;
 }
 
 // Toolbars moved by the user are where they were left when the next window opens.

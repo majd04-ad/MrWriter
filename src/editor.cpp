@@ -11,6 +11,11 @@ Editor::Editor(QObject *parent)
 {
 }
 
+Editor::~Editor()
+{
+    m_undoStack.blockSignals(true);
+}
+
 Document &Editor::document()
 {
     return m_document;

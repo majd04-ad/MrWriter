@@ -24,6 +24,9 @@ class Editor : public QObject
 
 public:
     explicit Editor(QObject *parent = nullptr);
+    // Destroys the undo stack without its signals: clearing it as it goes would tell listeners,
+    // such as a window being destroyed around the editor, that its index changed.
+    ~Editor() override;
 
     Document &document();
     const Document &document() const;
