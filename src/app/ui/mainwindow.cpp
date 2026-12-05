@@ -28,7 +28,6 @@
 #include "app/ui/mainwindow.h"
 #include "app/ui/pagesettingsdialog.h"
 #include "app/ui/quickmenu.h"
-#include "app/ui/settingsdialog.h"
 #include "core/editing/commands.h"
 #include "core/formats/qinkdoc.h"
 #include "core/logging.h"
@@ -323,10 +322,6 @@ void MainWindow::createActions()
     m_pageSettingsAct = new QAction(tr("Page Settings"), this);
     m_pageSettingsAct->setStatusTip(tr("Page Settings"));
     connect(m_pageSettingsAct, &QAction::triggered, this, &MainWindow::pageSettings);
-
-    m_settingsAct = new QAction(tr("Settings"), this);
-    m_settingsAct->setStatusTip(tr("Settings"));
-    connect(m_settingsAct, &QAction::triggered, this, &MainWindow::settings);
 
     // In the order of the Tools menu.
     const struct {
@@ -1409,12 +1404,6 @@ void MainWindow::pageSettings()
             editor.undoStack().endMacro();
         }
     }
-}
-
-void MainWindow::settings()
-{
-    SettingsDialog settingsDialog(this);
-    settingsDialog.exec();
 }
 
 void MainWindow::saveMyState()

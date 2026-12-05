@@ -114,7 +114,6 @@ private slots:
     void maximize();
 
     void pageSettings();
-    void settings();
 
     void rotate();
 
@@ -204,7 +203,6 @@ private:
     QAction *m_pageRemoveAct;
 
     QAction *m_pageSettingsAct;
-    QAction *m_settingsAct;
 
     QAction *m_fontAct;
 

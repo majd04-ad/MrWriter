@@ -166,9 +166,6 @@ add_library(QInkApp STATIC
     src/app/ui/quickmenu.cpp
     src/app/ui/quickmenu.h
     src/app/ui/quickmenu.ui
-    src/app/ui/settingsdialog.cpp
-    src/app/ui/settingsdialog.h
-    src/app/ui/settingsdialog.ui
     )
 target_link_libraries(QInkApp PUBLIC QInkCore Qt6::Widgets Qt6::Core Qt6::Gui)
 # Draws the bundled toolbar icons (src/app/ui/icons.cpp).
