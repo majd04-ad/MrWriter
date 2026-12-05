@@ -20,8 +20,9 @@ public:
 
     void exportPDF(QString fileName);
 
+    // Imports a Xournal document (.xoj): its pages and pen strokes. QInk exports Xournal++
+    // documents instead (xopp.h).
     bool loadXOJ(QString fileName);
-    bool saveXOJ(QString fileName);
 
     bool loadQInk(QString fileName);
     // True after loadQInk read a file whose docversion is higher than DOC_VERSION: it may hold

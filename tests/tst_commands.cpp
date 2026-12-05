@@ -14,6 +14,7 @@
 #include "stroke.h"
 #include "text.h"
 #include "widget.h"
+#include "xopp.h"
 
 #include <QApplication>
 #include <QFile>
@@ -195,6 +196,7 @@ private Q_SLOTS:
     void windowOpensFilesByExtension_data();
     void windowOpensFilesByExtension();
     void savingAMojFileWritesQInk();
+    void xoppLossMessageListsEveryLoss();
     void toolbarsKeepTheirPlace();
     void pagePositionsWithMixedPageSizes();
 };
@@ -903,7 +905,7 @@ void TestCommands::initTestCase()
 
 // Not undo commands: opening a file (from the command line, or the system's file-open request)
 // picks the reader by the file's extension: QInk's for .qink and for .moj, which QInk files were
-// called while QInk was MrWriter, and the Xournal reader for .xoj.
+// called while QInk was MrWriter, and the Xournal and Xournal++ readers for .xoj and .xopp.
 void TestCommands::windowOpensFilesByExtension_data()
 {
     QTest::addColumn<QString>("extension");
@@ -912,6 +914,8 @@ void TestCommands::windowOpensFilesByExtension_data()
     QTest::newRow("QINK") << QStringLiteral("QINK") << true;
     QTest::newRow("moj") << QStringLiteral("moj") << true;
     QTest::newRow("xoj") << QStringLiteral("xoj") << true;
+    QTest::newRow("xopp") << QStringLiteral("xopp") << true;
+    QTest::newRow("XOPP") << QStringLiteral("XOPP") << true;
     QTest::newRow("unknown") << QStringLiteral("txt") << false;
 }
 
@@ -923,8 +927,15 @@ void TestCommands::windowOpensFilesByExtension()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString fileName = dir.filePath(QStringLiteral("note.") + extension);
-    const bool xournal = extension.compare(QStringLiteral("xoj"), Qt::CaseInsensitive) == 0;
-    QVERIFY(QFile::copy(dataFile(xournal ? QStringLiteral("strokes.xoj") : QStringLiteral("MrWriter.moj")), fileName));
+    if (extension.compare(QStringLiteral("xopp"), Qt::CaseInsensitive) == 0) {
+        QInkDoc::Document document;
+        QVERIFY(document.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
+        QInkDoc::XoppLosses losses;
+        QVERIFY(QInkDoc::saveXopp(document, fileName, losses));
+    } else {
+        const bool xournal = extension.compare(QStringLiteral("xoj"), Qt::CaseInsensitive) == 0;
+        QVERIFY(QFile::copy(dataFile(xournal ? QStringLiteral("strokes.xoj") : QStringLiteral("MrWriter.moj")), fileName));
+    }
 
     MainWindow window;
     QCOMPARE(window.loadFile(fileName), opens);
@@ -953,6 +964,35 @@ void TestCommands::savingAMojFileWritesQInk()
     QFile file(moj);
     QVERIFY(file.open(QIODevice::ReadOnly));
     QCOMPARE(file.readAll(), original);
+}
+
+// What a Xournal++ import or export could not keep is told in one message, a line for each kind.
+void TestCommands::xoppLossMessageListsEveryLoss()
+{
+    using QInkDoc::XoppLoss;
+    QVERIFY(MainWindow::xoppLossMessage({}).isEmpty());
+
+    const QList<XoppLoss> all = {XoppLoss::PdfBackground,
+                                 XoppLoss::ImageBackground,
+                                 XoppLoss::PaperStyle,
+                                 XoppLoss::MergedLayers,
+                                 XoppLoss::Fill,
+                                 XoppLoss::LineEnds,
+                                 XoppLoss::Audio,
+                                 XoppLoss::LatexPicture,
+                                 XoppLoss::LatexLeftOut,
+                                 XoppLoss::ImageLeftOut,
+                                 XoppLoss::UprightText};
+    QSet<QString> lines;
+    for (XoppLoss loss : all) {
+        const QString message = MainWindow::xoppLossMessage({loss});
+        QVERIFY(!message.isEmpty());
+        lines.insert(message);
+    }
+    QCOMPARE(lines.size(), all.size()); // each kind is told apart
+    const QString both = MainWindow::xoppLossMessage({XoppLoss::Fill, XoppLoss::Audio});
+    QVERIFY(both.contains(MainWindow::xoppLossMessage({XoppLoss::Fill})));
+    QVERIFY(both.contains(MainWindow::xoppLossMessage({XoppLoss::Audio})));
 }
 
 QTEST_MAIN(TestCommands)

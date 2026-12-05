@@ -12,6 +12,7 @@
 #include <QToolButton>
 
 #include "widget.h"
+#include "xopp.h"
 
 class MainWindow : public QMainWindow
 {
@@ -22,9 +23,14 @@ public:
     ~MainWindow() override;
 
     void setTitle();
-    // Opens a QInk document (.qink, or .moj from before the rename) or a Xournal document (.xoj),
-    // chosen by the file's extension. False if the file could not be read or has another extension.
+    // Opens a QInk document (.qink, or .moj from before the rename), or imports a Xournal (.xoj) or
+    // Xournal++ (.xopp) document, chosen by the file's extension. False if the file could not be
+    // read or has another extension.
     bool loadFile(const QString &fileName);
+
+    // Tells what a Xournal++ import or export changed or left out, a line for each kind; empty if
+    // nothing.
+    static QString xoppLossMessage(const QInkDoc::XoppLosses &losses);
 
     Widget::Tool currentTool();
     QColor currentColor();
@@ -82,8 +88,8 @@ private slots:
 
     void exportPDF();
 
-    void importXOJ();
-    bool exportXOJ();
+    void importXournal();
+    bool exportXournalpp();
 
     void exit();
 
@@ -135,7 +141,9 @@ private:
     QScrollArea *scrollArea;
 
     bool loadXOJ(const QString &fileName);
+    bool loadXopp(const QString &fileName);
     bool loadQInk(const QString &fileName);
+    void tellXoppLosses(const QString &title, const QString &intro, const QInkDoc::XoppLosses &losses);
 
     void createActions();
     void createToolBars();
@@ -160,8 +168,8 @@ private:
     QAction *exportPDFAct;
     QAction *exitAct;
 
-    QAction *importXOJAct;
-    QAction *exportXOJAct;
+    QAction *importXournalAct;
+    QAction *exportXournalppAct;
 
     QAction *undoAct;
     QAction *redoAct;

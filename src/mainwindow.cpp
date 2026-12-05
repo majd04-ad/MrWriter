@@ -161,13 +161,13 @@ void MainWindow::createActions()
     exportPDFAct->setStatusTip(tr("Export PDF"));
     connect(exportPDFAct, &QAction::triggered, this, &MainWindow::exportPDF);
 
-    importXOJAct = new QAction(tr("Import Xournal File"), this);
-    importXOJAct->setStatusTip(tr("Import Xournal File"));
-    connect(importXOJAct, &QAction::triggered, this, &MainWindow::importXOJ);
+    importXournalAct = new QAction(tr("Import Xournal++ or Xournal File"), this);
+    importXournalAct->setStatusTip(tr("Import a Xournal++ (.xopp) or Xournal (.xoj) file"));
+    connect(importXournalAct, &QAction::triggered, this, &MainWindow::importXournal);
 
-    exportXOJAct = new QAction(tr("Export Xournal File"), this);
-    exportXOJAct->setStatusTip(tr("Export Xournal File"));
-    connect(exportXOJAct, &QAction::triggered, this, &MainWindow::exportXOJ);
+    exportXournalppAct = new QAction(tr("Export Xournal++ File"), this);
+    exportXournalppAct->setStatusTip(tr("Export a Xournal++ (.xopp) file"));
+    connect(exportXournalppAct, &QAction::triggered, this, &MainWindow::exportXournalpp);
 
     exitAct = new QAction(tr("E&xit"), this);
     exitAct->setShortcuts(QKeySequence::Quit);
@@ -590,8 +590,8 @@ void MainWindow::createMenus()
     fileMenu->addAction(saveFileAct);
     fileMenu->addAction(saveFileAsAct);
     fileMenu->addAction(exportPDFAct);
-    fileMenu->addAction(importXOJAct);
-    fileMenu->addAction(exportXOJAct);
+    fileMenu->addAction(importXournalAct);
+    fileMenu->addAction(exportXournalppAct);
     fileMenu->addSeparator();
     fileMenu->addAction(exitAct);
 
@@ -936,33 +936,27 @@ void MainWindow::exportPDF()
     mainWidget->m_currentDocument.exportPDF(fileName);
 }
 
-void MainWindow::importXOJ()
+void MainWindow::importXournal()
 {
     if (!maybeSave()) {
         return;
     }
 
-    QString dir;
-
-    if (mainWidget->m_currentDocument.path().isEmpty()) {
-        dir = QDir::homePath();
-    } else {
-        dir = mainWidget->m_currentDocument.path();
-    }
-
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Import XOJ"), dir, tr("Xournal Files (*.xoj)"));
-
+    const QString dir = mainWidget->m_currentDocument.path().isEmpty() ? QDir::homePath() : mainWidget->m_currentDocument.path();
+    const QString fileName = QFileDialog::getOpenFileName(this, tr("Import Xournal++ or Xournal File"), dir, tr("Xournal++ and Xournal Files (*.xopp *.xoj)"));
     if (fileName.isNull()) {
         return;
     }
 
     QInkDoc::Document openDocument;
-
-    if (openDocument.loadXOJ(fileName)) {
+    QInkDoc::XoppLosses losses;
+    const bool xopp = QFileInfo(fileName).suffix().compare(u"xopp", Qt::CaseInsensitive) == 0;
+    if (xopp ? QInkDoc::loadXopp(openDocument, fileName, losses) : openDocument.loadXOJ(fileName)) {
         mainWidget->letGoSelection();
         mainWidget->setDocument(openDocument);
         setTitle();
         modified();
+        tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
     } else {
         QMessageBox errMsgBox;
         errMsgBox.setText("Couldn't open file");
@@ -970,23 +964,79 @@ void MainWindow::importXOJ()
     }
 }
 
-bool MainWindow::exportXOJ()
+bool MainWindow::exportXournalpp()
 {
-    QString dir;
-    QString fileName;
-    dir = QDir::homePath();
-    fileName = QFileDialog::getSaveFileName(this, tr("Export XOJ"), dir, tr("Xournal Files (*.xoj)"));
-
+    QString fileName = QDir::homePath();
+    if (!mainWidget->m_currentDocument.docName().isEmpty()) {
+        fileName = mainWidget->m_currentDocument.path() + QLatin1Char('/') + mainWidget->m_currentDocument.docName() + QStringLiteral(".xopp");
+    }
+    fileName = QFileDialog::getSaveFileName(this, tr("Export Xournal++ File"), fileName, tr("Xournal++ Files (*.xopp)"));
     if (fileName.isNull()) {
         return false;
     }
+    if (QFileInfo(fileName).suffix().isEmpty()) {
+        fileName.append(QStringLiteral(".xopp"));
+    }
 
-    if (mainWidget->m_currentDocument.saveXOJ(fileName)) {
-        modified();
-        setTitle();
-        return true;
-    } else {
+    mainWidget->letGoSelection();
+    QInkDoc::XoppLosses losses;
+    if (!QInkDoc::saveXopp(mainWidget->m_currentDocument, fileName, losses)) {
+        QMessageBox::warning(this, tr("Export Xournal++ File"), tr("Couldn't write %1.").arg(QDir::toNativeSeparators(fileName)));
         return false;
+    }
+    tellXoppLosses(tr("Exported with changes"), tr("Xournal++ cannot show some of this document as it is:"), losses);
+    return true;
+}
+
+QString MainWindow::xoppLossMessage(const QInkDoc::XoppLosses &losses)
+{
+    using QInkDoc::XoppLoss;
+    QStringList lines;
+    for (XoppLoss loss : losses) {
+        switch (loss) {
+        case XoppLoss::PdfBackground:
+            lines.append(tr("PDF backgrounds: those pages are blank."));
+            break;
+        case XoppLoss::ImageBackground:
+            lines.append(tr("Picture backgrounds: those pages are blank."));
+            break;
+        case XoppLoss::PaperStyle:
+            lines.append(tr("Ruled, lined, graph or dotted paper: shown as plain paper."));
+            break;
+        case XoppLoss::MergedLayers:
+            lines.append(tr("Layers: merged into one on each page."));
+            break;
+        case XoppLoss::Fill:
+            lines.append(tr("Filled shapes: shown as outlines."));
+            break;
+        case XoppLoss::LineEnds:
+            lines.append(tr("Flat or square line ends: drawn round."));
+            break;
+        case XoppLoss::Audio:
+            lines.append(tr("Audio recordings: left out."));
+            break;
+        case XoppLoss::LatexPicture:
+            lines.append(tr("LaTeX formulas: imported as pictures, without their LaTeX."));
+            break;
+        case XoppLoss::LatexLeftOut:
+            lines.append(tr("LaTeX formulas stored as PDF: left out."));
+            break;
+        case XoppLoss::ImageLeftOut:
+            lines.append(tr("Images QInk cannot read: left out."));
+            break;
+        case XoppLoss::UprightText:
+            lines.append(tr("Rotated or stretched text: saved upright."));
+            break;
+        }
+    }
+    return lines.join(QLatin1Char('\n'));
+}
+
+void MainWindow::tellXoppLosses(const QString &title, const QString &intro, const QInkDoc::XoppLosses &losses)
+{
+    const QString message = xoppLossMessage(losses);
+    if (!message.isEmpty()) {
+        QMessageBox::information(this, title, intro + QStringLiteral("\n\n") + message);
     }
 }
 
@@ -1551,12 +1601,25 @@ bool MainWindow::loadFile(const QString &fileName)
     if (suffix.compare(u"xoj", Qt::CaseInsensitive) == 0) {
         return loadXOJ(fileName);
     }
+    if (suffix.compare(u"xopp", Qt::CaseInsensitive) == 0) {
+        return loadXopp(fileName);
+    }
     return false;
 }
 
 bool MainWindow::loadXOJ(const QString &fileName)
 {
     return mainWidget->m_currentDocument.loadXOJ(fileName);
+}
+
+bool MainWindow::loadXopp(const QString &fileName)
+{
+    QInkDoc::XoppLosses losses;
+    if (!QInkDoc::loadXopp(mainWidget->m_currentDocument, fileName, losses)) {
+        return false;
+    }
+    tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
+    return true;
 }
 
 bool MainWindow::loadQInk(const QString &fileName)
