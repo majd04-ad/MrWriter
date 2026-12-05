@@ -32,9 +32,12 @@ protected:
     virtual void enterEvent(QEnterEvent *event) override;
     virtual void leaveEvent(QEvent *event) override;
     virtual void changeEvent(QEvent *event) override;
+    virtual void closeEvent(QCloseEvent *event) override;
 
 signals:
     void pen();
+    // The menu was closed (not merely deleted along with its window).
+    void closed();
 };
 
 #endif // QUICKMENU_H

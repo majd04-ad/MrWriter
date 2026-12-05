@@ -178,6 +178,7 @@ private Q_SLOTS:
     void penResumesOnReturnToPage();
     void otherPagesStayVisibleWhileDrawing();
     void quickMenuIsPopupAtPen();
+    void windowClosesWithQuickMenuOpen();
 };
 
 void TestCommands::addElement()
@@ -638,6 +639,17 @@ void TestCommands::quickMenuIsPopupAtPen()
     QTest::keyClick(menu, Qt::Key_Escape);
     QTRY_VERIFY(!window.findChild<QuickMenu *>());
     QVERIFY(canvas->inputEnabled());
+}
+
+// A window can go away while its quick menu is open.
+void TestCommands::windowClosesWithQuickMenuOpen()
+{
+    auto window = new MainWindow;
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QTest::mousePress(window->findChild<Widget *>(), Qt::RightButton, {}, QPoint(200, 150));
+    QVERIFY(window->findChild<QuickMenu *>());
+    delete window;
 }
 
 int main(int argc, char **argv)

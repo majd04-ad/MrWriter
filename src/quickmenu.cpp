@@ -111,7 +111,7 @@ void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
         connect(ui->fullscreenButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
         // close event
-        connect(this, &QObject::destroyed, mainWindow, &MainWindow::quickmenuClose);
+        connect(this, &QuickMenu::closed, mainWindow, &MainWindow::quickmenuClose);
 
         QColor currentColor = mainWindow->currentColor();
 
@@ -155,6 +155,12 @@ void QuickMenu::leaveEvent(QEvent *event)
     if (elapsedTimer.elapsed() > 300) {
         close();
     }
+}
+
+void QuickMenu::closeEvent(QCloseEvent *event)
+{
+    QWidget::closeEvent(event);
+    emit closed();
 }
 
 void QuickMenu::changeEvent(QEvent *event)
