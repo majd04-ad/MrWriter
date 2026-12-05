@@ -592,13 +592,16 @@ void TestModel::newSelectionBoxTakesTheElementsAngle()
     QCOMPARE(boxAngle(list(turnedText(30), strokeAt(10, 10))), 0.0);
     QCOMPARE(boxAngle(list(strokeAt(10, 10))), 0.0);
 
-    // The turned box fits the text as tightly as an upright box fits upright text.
-    QInkDoc::Selection selection;
-    selection.appendElement(turnedText(30));
-    selection.turnBoxToElements();
-    selection.finalize();
-    const QInkDoc::Text &text = dynamic_cast<const QInkDoc::Text &>(*selection.elements().at(0));
-    QCOMPARE(selection.boxRect().size(), text.textRect().size());
+    // The turned box fits the text as tightly as an upright box fits upright text (whatever the
+    // fonts make its size: without fonts, as on CI's Windows, it is small enough to be padded).
+    const auto boxSize = [&](qreal angle) {
+        QInkDoc::Selection selection;
+        selection.appendElement(turnedText(angle));
+        selection.turnBoxToElements();
+        selection.finalize();
+        return selection.boxRect().size();
+    };
+    QCOMPARE(boxSize(30), boxSize(0));
 }
 
 void TestModel::polygonHelpers()
