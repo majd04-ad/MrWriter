@@ -72,7 +72,8 @@ void TextTool::startNew(QPointF mousePos)
 
     const PenStyle style = m_host.penStyle();
     const qreal zoom = m_host.zoom();
-    size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
+    const size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
+    m_pageNum = pageNum;
     // The text's top is half its size above the pen; its point size is in page units.
     QPointF pagePos = m_host.pageLayout().toPage(mousePos, pageNum) - QPointF(0.0, style.font.pointSizeF() / 2.0);
 
@@ -119,12 +120,11 @@ void TextTool::styleEditor(size_t pageNum)
 void TextTool::finish(QPointF mousePos)
 {
     qCDebug(lcUi) << "Text editing stopped at" << mousePos;
-    size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
 
     m_text.m_text = m_edit->toPlainText();
 
     if (m_text.m_text.size() != 0) {
-        auto addElem = new AddElementCommand(&m_host.editor(), pageNum, m_text.clone());
+        auto addElem = new AddElementCommand(&m_host.editor(), m_pageNum, m_text.clone());
         m_host.editor().undoStack().push(addElem);
         m_host.updateCanvas();
         m_host.updateControls();
@@ -145,7 +145,8 @@ void TextTool::startEditing(QPointF mousePos, size_t index)
 
     m_host.setCurrentState(CanvasState::TEXTING);
 
-    size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
+    const size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
+    m_pageNum = pageNum;
     auto text = dynamic_cast<QInkDoc::Text *>(m_host.editor().document().pages.at(pageNum).elements().at(index).get());
     if (!text) {
         qCDebug(lcUi) << "Element" << index << "on page" << pageNum << "is not text: not editing it";

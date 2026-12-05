@@ -194,6 +194,7 @@ private Q_SLOTS:
     void pagesFillTheirPlace();
     void shapePreviewFollowsThePen();
     void dragTheSelection();
+    void textGoesOnThePageItWasStartedOn();
     void eraserGrowsWithZoom_data();
     void eraserGrowsWithZoom();
     void quickMenuIsPopupAtPen_data();
@@ -892,6 +893,25 @@ void TestCommands::dragTheSelection()
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
     QVERIFY(canvas.widget->statusText().isEmpty());
     QVERIFY2(line().width() < 1 && qAbs(line().height() - 100 * stretch) < 1, qPrintable(QStringLiteral("%1 x %2").arg(line().width()).arg(line().height())));
+}
+
+void TestCommands::textGoesOnThePageItWasStartedOn()
+{
+    // Text stays on the page it was started on when the tap that ends editing is on another page.
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.widget->setCurrentTool(Widget::Tool::TEXT);
+    canvas.pen(QEvent::MouseButtonPress, {100, 700});
+    canvas.pen(QEvent::MouseButtonRelease, {100, 700});
+    auto edit = canvas.widget->findChild<QPlainTextEdit *>();
+    QVERIFY(edit && edit->isVisible());
+    edit->setPlainText(QStringLiteral("Hello"));
+
+    canvas.pen(QEvent::MouseButtonPress, {100, 900}); // on page 1
+    canvas.pen(QEvent::MouseButtonRelease, {100, 900});
+    QVERIFY(!edit->isVisible());
+    QCOMPARE(canvas.page(0).elements().size(), size_t(1));
+    QVERIFY(canvas.page(1).elements().empty());
 }
 
 void TestCommands::shapePreviewFollowsThePen()

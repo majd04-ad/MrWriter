@@ -41,6 +41,7 @@ private:
     QPlainTextEdit *m_edit; // owned by the canvas, which deletes it after this tool
     QMetaObject::Connection m_editChanged;
     QInkDoc::Text m_text;
+    size_t m_pageNum = 0; // the page the text is on
 };
 
 #endif // TEXTTOOL_H
