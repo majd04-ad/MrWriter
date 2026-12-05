@@ -10,7 +10,7 @@
 
 #include <zlib.h>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 namespace

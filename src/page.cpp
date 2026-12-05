@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "page.h"
-#include "mrdoc.h"
+#include "qinkdoc.h"
 #include "stroke.h"
 #include "text.h"
 #include "tools.h"
@@ -10,7 +10,7 @@
 
 #include <memory>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 Page::Page()

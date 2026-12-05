@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "mrdoc.h"
+#include "qinkdoc.h"
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 QString toARGB(QString rgba)
@@ -42,7 +42,7 @@ QColor stringToColor(QString colorString)
 {
     QColor color;
     if (colorString.left(1).compare("#") == 0) {
-        color = QColor(MrDoc::toARGB(colorString));
+        color = QColor(QInkDoc::toARGB(colorString));
     } else {
         for (int i = 0; i < standardColors.size(); ++i) {
             if (standardColorNames[i].compare(colorString) == 0) {

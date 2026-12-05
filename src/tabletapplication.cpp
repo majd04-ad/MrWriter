@@ -42,7 +42,7 @@ bool TabletApplication::event(QEvent *event)
         if (fileNameSplitted.last().compare(QString("xoj"), Qt::CaseInsensitive) == 0) {
             success = newWindow->loadXOJ(fileName);
         } else if (fileNameSplitted.last().compare(QString("moj"), Qt::CaseInsensitive) == 0) {
-            success = newWindow->loadMOJ(fileName);
+            success = newWindow->loadQInk(fileName);
         }
 
         if (success) {

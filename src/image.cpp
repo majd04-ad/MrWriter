@@ -6,7 +6,7 @@
 #include <QBuffer>
 #include <QDebug>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 Image::Image(QPointF position)
@@ -21,7 +21,7 @@ void Image::paint(QPainter &painter, qreal zoom, bool last)
     (void)last;
 
     QTransform oldTransform = painter.transform();
-    QTransform newTransform = MrWriter::reallyScaleTransform(m_transform, zoom);
+    QTransform newTransform = QInk::reallyScaleTransform(m_transform, zoom);
     painter.setTransform(newTransform, true);
 
     painter.drawImage(m_image.rect(), m_image, m_image.rect());
@@ -33,14 +33,14 @@ void Image::toXml(QXmlStreamWriter &writer)
     QByteArray ba;
     QBuffer buffer(&ba);
     buffer.open(QIODevice::WriteOnly);
-    if (MrWriter::hasTransparancy(m_image)) {
+    if (QInk::hasTransparancy(m_image)) {
         m_image.save(&buffer, "PNG");
     } else {
         m_image.save(&buffer, "JPG");
     }
 
     writer.writeStartElement("image");
-    writer.writeAttribute(QXmlStreamAttribute("matrix", MrWriter::transformToString(m_transform)));
+    writer.writeAttribute(QXmlStreamAttribute("matrix", QInk::transformToString(m_transform)));
     writer.writeCDATA(ba.toBase64());
     writer.writeEndElement();
 }
@@ -53,7 +53,7 @@ void Image::fromXml(QXmlStreamReader &reader)
     m_image.loadFromData(ba);
 
     QString matrixString = attributes.value("", "matrix").toString();
-    m_transform = MrWriter::stringToTransform(matrixString);
+    m_transform = QInk::stringToTransform(matrixString);
 }
 
 std::unique_ptr<Element> Image::clone() const
@@ -66,7 +66,7 @@ bool Image::containedInPolygon(QPolygonF selectionPolygon)
     QPolygonF poly = boundingPolygon();
 
     bool containsImage;
-    if (MrWriter::polygonIsClockwise(selectionPolygon)) {
+    if (QInk::polygonIsClockwise(selectionPolygon)) {
         containsImage = selectionPolygon.intersects(poly);
     } else {
         containsImage = true;
@@ -75,7 +75,7 @@ bool Image::containedInPolygon(QPolygonF selectionPolygon)
                 containsImage = false;
             }
         }
-        if (MrWriter::polygonLinesIntersect(poly, selectionPolygon)) {
+        if (QInk::polygonLinesIntersect(poly, selectionPolygon)) {
             containsImage = false;
         }
     }

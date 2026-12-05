@@ -3,11 +3,11 @@
 
 #include "text.h"
 #include "logging.h"
-#include "mrdoc.h"
+#include "qinkdoc.h"
 #include "tools.h"
 #include <QtDebug>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 Text::Text()
@@ -21,7 +21,7 @@ void Text::paint(QPainter &painter, qreal zoom, bool last)
     painter.setPen(m_color);
 
     QTransform oldTransform = painter.transform();
-    QTransform newTransform = MrWriter::reallyScaleTransform(m_transform, zoom);
+    QTransform newTransform = QInk::reallyScaleTransform(m_transform, zoom);
     painter.setTransform(newTransform, true);
 
     painter.setFont(m_font);
@@ -33,8 +33,8 @@ void Text::paint(QPainter &painter, qreal zoom, bool last)
 void Text::toXml(QXmlStreamWriter &writer)
 {
     writer.writeStartElement("text");
-    writer.writeAttribute(QXmlStreamAttribute("matrix", MrWriter::transformToString(m_transform)));
-    writer.writeAttribute(QXmlStreamAttribute("color", MrDoc::toRGBA(m_color.name(QColor::HexArgb))));
+    writer.writeAttribute(QXmlStreamAttribute("matrix", QInk::transformToString(m_transform)));
+    writer.writeAttribute(QXmlStreamAttribute("color", QInkDoc::toRGBA(m_color.name(QColor::HexArgb))));
     writer.writeAttribute(QXmlStreamAttribute("font", m_font.toString()));
     writer.writeCharacters(m_text);
     writer.writeEndElement();
@@ -46,7 +46,7 @@ void Text::fromXml(QXmlStreamReader &reader)
     m_text = reader.readElementText();
 
     QString matrixString = attributes.value("", "matrix").toString();
-    m_transform = MrWriter::stringToTransform(matrixString);
+    m_transform = QInk::stringToTransform(matrixString);
 
     QStringView color = attributes.value("", "color");
     m_color = stringToColor(color.toString());
@@ -65,7 +65,7 @@ bool Text::containedInPolygon(QPolygonF selectionPolygon)
     QPolygonF poly = boundingPolygon();
 
     bool containsText;
-    if (MrWriter::polygonIsClockwise(selectionPolygon)) {
+    if (QInk::polygonIsClockwise(selectionPolygon)) {
         containsText = selectionPolygon.intersects(poly);
     } else {
         containsText = true;
@@ -74,7 +74,7 @@ bool Text::containedInPolygon(QPolygonF selectionPolygon)
                 containsText = false;
             }
         }
-        if (MrWriter::polygonLinesIntersect(poly, selectionPolygon)) {
+        if (QInk::polygonLinesIntersect(poly, selectionPolygon)) {
             containsText = false;
         }
     }

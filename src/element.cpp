@@ -3,7 +3,7 @@
 
 #include "element.h"
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 Element::Element()

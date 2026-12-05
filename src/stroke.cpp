@@ -7,7 +7,7 @@
 #include <cmath>
 #include <memory>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 Stroke::Stroke()
@@ -54,15 +54,15 @@ void Stroke::toXml(QXmlStreamWriter &writer)
 {
     writer.writeStartElement("stroke");
     writer.writeAttribute(QXmlStreamAttribute("tool", "pen"));
-    writer.writeAttribute(QXmlStreamAttribute("color", MrDoc::toRGBA(this->color.name(QColor::HexArgb))));
+    writer.writeAttribute(QXmlStreamAttribute("color", QInkDoc::toRGBA(this->color.name(QColor::HexArgb))));
     QString patternString;
-    if (this->pattern == MrDoc::solidLinePattern) {
+    if (this->pattern == QInkDoc::solidLinePattern) {
         patternString = "solid";
-    } else if (this->pattern == MrDoc::dashLinePattern) {
+    } else if (this->pattern == QInkDoc::dashLinePattern) {
         patternString = "dash";
-    } else if (this->pattern == MrDoc::dashDotLinePattern) {
+    } else if (this->pattern == QInkDoc::dashDotLinePattern) {
         patternString = "dashdot";
-    } else if (this->pattern == MrDoc::dotLinePattern) {
+    } else if (this->pattern == QInkDoc::dotLinePattern) {
         patternString = "dot";
     } else {
         patternString = "solid";
@@ -97,15 +97,15 @@ void Stroke::fromXml(QXmlStreamReader &reader)
     this->color = stringToColor(color.toString());
     QStringView style = attributes.value("", "style");
     if (style.toString().compare("solid") == 0) {
-        this->pattern = MrDoc::solidLinePattern;
+        this->pattern = QInkDoc::solidLinePattern;
     } else if (style.toString().compare("dash") == 0) {
-        this->pattern = MrDoc::dashLinePattern;
+        this->pattern = QInkDoc::dashLinePattern;
     } else if (style.toString().compare("dashdot") == 0) {
-        this->pattern = MrDoc::dashDotLinePattern;
+        this->pattern = QInkDoc::dashDotLinePattern;
     } else if (style.toString().compare("dot") == 0) {
-        this->pattern = MrDoc::dotLinePattern;
+        this->pattern = QInkDoc::dotLinePattern;
     } else {
-        this->pattern = MrDoc::solidLinePattern;
+        this->pattern = QInkDoc::solidLinePattern;
     }
     QStringView strokeWidth = attributes.value("", "width");
     this->penWidth = strokeWidth.toDouble();
@@ -133,7 +133,7 @@ std::unique_ptr<Element> Stroke::clone() const
 bool Stroke::containedInPolygon(QPolygonF selectionPolygon)
 {
     bool containsStroke;
-    if (MrWriter::polygonIsClockwise(selectionPolygon)) {
+    if (QInk::polygonIsClockwise(selectionPolygon)) {
         containsStroke = false;
         for (int j = 0; j < points.size(); ++j) {
             if (selectionPolygon.containsPoint(points.at(j), Qt::OddEvenFill)) {
@@ -141,7 +141,7 @@ bool Stroke::containedInPolygon(QPolygonF selectionPolygon)
                 break;
             }
         }
-        if (MrWriter::polygonLinesIntersect(points, selectionPolygon)) {
+        if (QInk::polygonLinesIntersect(points, selectionPolygon)) {
             containsStroke = true;
         }
     } else {
@@ -152,7 +152,7 @@ bool Stroke::containedInPolygon(QPolygonF selectionPolygon)
                 break;
             }
         }
-        if (MrWriter::polygonLinesIntersect(points, selectionPolygon)) {
+        if (QInk::polygonLinesIntersect(points, selectionPolygon)) {
             containsStroke = false;
         }
     }

@@ -28,8 +28,8 @@
 #include "commands.h"
 #include "logging.h"
 #include "mainwindow.h"
-#include "mrdoc.h"
 #include "pagesettingsdialog.h"
+#include "qinkdoc.h"
 #include "quickmenu.h"
 #include "settingsdialog.h"
 #include "tabletapplication.h"
@@ -836,9 +836,9 @@ void MainWindow::openFile()
         return;
     }
 
-    MrDoc::Document openDocument;
+    QInkDoc::Document openDocument;
 
-    if (openDocument.loadMOJ(fileName)) {
+    if (openDocument.loadQInk(fileName)) {
         mainWidget->letGoSelection();
         mainWidget->setDocument(openDocument);
         setTitle();
@@ -877,7 +877,7 @@ bool MainWindow::saveFileAs()
 
     mainWidget->letGoSelection();
 
-    if (mainWidget->m_currentDocument.saveMOJ(fileName)) {
+    if (mainWidget->m_currentDocument.saveQInk(fileName)) {
         modified();
         setTitle();
         return true;
@@ -906,7 +906,7 @@ bool MainWindow::saveFile()
 
     mainWidget->letGoSelection();
 
-    if (mainWidget->m_currentDocument.saveMOJ(fileName)) {
+    if (mainWidget->m_currentDocument.saveQInk(fileName)) {
         modified();
         setTitle();
         return true;
@@ -955,7 +955,7 @@ void MainWindow::importXOJ()
         return;
     }
 
-    MrDoc::Document openDocument;
+    QInkDoc::Document openDocument;
 
     if (openDocument.loadXOJ(fileName)) {
         mainWidget->letGoSelection();
@@ -1163,67 +1163,67 @@ void MainWindow::quickmenuClose()
 
 void MainWindow::black()
 {
-    mainWidget->setCurrentColor(MrDoc::black);
+    mainWidget->setCurrentColor(QInkDoc::black);
     updateGUI();
 }
 
 void MainWindow::blue()
 {
-    mainWidget->setCurrentColor(MrDoc::blue);
+    mainWidget->setCurrentColor(QInkDoc::blue);
     updateGUI();
 }
 
 void MainWindow::red()
 {
-    mainWidget->setCurrentColor(MrDoc::red);
+    mainWidget->setCurrentColor(QInkDoc::red);
     updateGUI();
 }
 
 void MainWindow::green()
 {
-    mainWidget->setCurrentColor(MrDoc::green);
+    mainWidget->setCurrentColor(QInkDoc::green);
     updateGUI();
 }
 
 void MainWindow::gray()
 {
-    mainWidget->setCurrentColor(MrDoc::gray);
+    mainWidget->setCurrentColor(QInkDoc::gray);
     updateGUI();
 }
 
 void MainWindow::lightblue()
 {
-    mainWidget->setCurrentColor(MrDoc::lightblue);
+    mainWidget->setCurrentColor(QInkDoc::lightblue);
     updateGUI();
 }
 
 void MainWindow::lightgreen()
 {
-    mainWidget->setCurrentColor(MrDoc::lightgreen);
+    mainWidget->setCurrentColor(QInkDoc::lightgreen);
     updateGUI();
 }
 
 void MainWindow::magenta()
 {
-    mainWidget->setCurrentColor(MrDoc::magenta);
+    mainWidget->setCurrentColor(QInkDoc::magenta);
     updateGUI();
 }
 
 void MainWindow::orange()
 {
-    mainWidget->setCurrentColor(MrDoc::orange);
+    mainWidget->setCurrentColor(QInkDoc::orange);
     updateGUI();
 }
 
 void MainWindow::yellow()
 {
-    mainWidget->setCurrentColor(MrDoc::yellow);
+    mainWidget->setCurrentColor(QInkDoc::yellow);
     updateGUI();
 }
 
 void MainWindow::white()
 {
-    mainWidget->setCurrentColor(MrDoc::white);
+    mainWidget->setCurrentColor(QInkDoc::white);
     updateGUI();
 }
 
@@ -1412,17 +1412,17 @@ void MainWindow::updateGUI()
 
     QColor currentColor = mainWidget->currentColor();
 
-    blackAct->setChecked(currentColor == MrDoc::black);
-    blueAct->setChecked(currentColor == MrDoc::blue);
-    redAct->setChecked(currentColor == MrDoc::red);
-    greenAct->setChecked(currentColor == MrDoc::green);
-    grayAct->setChecked(currentColor == MrDoc::gray);
-    lightblueAct->setChecked(currentColor == MrDoc::lightblue);
-    lightgreenAct->setChecked(currentColor == MrDoc::lightgreen);
-    magentaAct->setChecked(currentColor == MrDoc::magenta);
-    orangeAct->setChecked(currentColor == MrDoc::orange);
-    yellowAct->setChecked(currentColor == MrDoc::yellow);
-    whiteAct->setChecked(currentColor == MrDoc::white);
+    blackAct->setChecked(currentColor == QInkDoc::black);
+    blueAct->setChecked(currentColor == QInkDoc::blue);
+    redAct->setChecked(currentColor == QInkDoc::red);
+    greenAct->setChecked(currentColor == QInkDoc::green);
+    grayAct->setChecked(currentColor == QInkDoc::gray);
+    lightblueAct->setChecked(currentColor == QInkDoc::lightblue);
+    lightgreenAct->setChecked(currentColor == QInkDoc::lightgreen);
+    magentaAct->setChecked(currentColor == QInkDoc::magenta);
+    orangeAct->setChecked(currentColor == QInkDoc::orange);
+    yellowAct->setChecked(currentColor == QInkDoc::yellow);
+    whiteAct->setChecked(currentColor == QInkDoc::white);
 
     Widget::Tool currentTool = mainWidget->currentTool();
 
@@ -1451,18 +1451,18 @@ void MainWindow::updateGUI()
 
     QVector<qreal> currentPattern = mainWidget->currentPattern();
 
-    solidPatternAct->setChecked(currentPattern == MrDoc::solidLinePattern);
-    dashPatternAct->setChecked(currentPattern == MrDoc::dashLinePattern);
-    dashDotPatternAct->setChecked(currentPattern == MrDoc::dashDotLinePattern);
-    dotPatternAct->setChecked(currentPattern == MrDoc::dotLinePattern);
+    solidPatternAct->setChecked(currentPattern == QInkDoc::solidLinePattern);
+    dashPatternAct->setChecked(currentPattern == QInkDoc::dashLinePattern);
+    dashDotPatternAct->setChecked(currentPattern == QInkDoc::dashDotLinePattern);
+    dotPatternAct->setChecked(currentPattern == QInkDoc::dotLinePattern);
 
-    if (currentPattern == MrDoc::solidLinePattern)
+    if (currentPattern == QInkDoc::solidLinePattern)
         patternToolButton->setIcon(QIcon(":/images/solidPatternIcon.png"));
-    if (currentPattern == MrDoc::dashLinePattern)
+    if (currentPattern == QInkDoc::dashLinePattern)
         patternToolButton->setIcon(QIcon(":/images/dashPatternIcon.png"));
-    if (currentPattern == MrDoc::dashDotLinePattern)
+    if (currentPattern == QInkDoc::dashDotLinePattern)
         patternToolButton->setIcon(QIcon(":/images/dashDotPatternIcon.png"));
-    if (currentPattern == MrDoc::dotLinePattern)
+    if (currentPattern == QInkDoc::dotLinePattern)
         patternToolButton->setIcon(QIcon(":/images/dotPatternIcon.png"));
 
     fullscreenAct->setChecked(isFullScreen());
@@ -1546,9 +1546,9 @@ bool MainWindow::loadXOJ(QString fileName)
     return mainWidget->m_currentDocument.loadXOJ(fileName);
 }
 
-bool MainWindow::loadMOJ(QString fileName)
+bool MainWindow::loadQInk(QString fileName)
 {
-    const bool loaded = mainWidget->m_currentDocument.loadMOJ(fileName);
+    const bool loaded = mainWidget->m_currentDocument.loadQInk(fileName);
     if (loaded && mainWidget->m_currentDocument.isFromNewerVersion()) {
         warnAboutNewerVersion();
     }

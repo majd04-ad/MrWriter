@@ -8,7 +8,7 @@
 
 #include "commands.h"
 #include "mainwindow.h"
-#include "mrdoc.h"
+#include "qinkdoc.h"
 #include "quickmenu.h"
 #include "selection.h"
 #include "stroke.h"
@@ -27,7 +27,7 @@
 
 #include <memory>
 
-using MrDoc::Stroke;
+using QInkDoc::Stroke;
 using State = Widget::State;
 
 namespace
@@ -35,23 +35,23 @@ namespace
 
 QString dataFile(const QString &name)
 {
-    return QStringLiteral(MRWRITER_TEST_DATA_DIR "/") + name;
+    return QStringLiteral(QINK_TEST_DATA_DIR "/") + name;
 }
 
-std::unique_ptr<MrDoc::Element> strokeAt(qreal x, qreal y)
+std::unique_ptr<QInkDoc::Element> strokeAt(qreal x, qreal y)
 {
     Stroke stroke;
     stroke.points = QPolygonF({QPointF(x, y), QPointF(x + 10, y + 5)});
     stroke.pressures = {1.0, 1.0};
-    stroke.color = MrDoc::blue;
+    stroke.color = QInkDoc::blue;
     stroke.penWidth = 1.41;
-    stroke.pattern = MrDoc::solidLinePattern;
+    stroke.pattern = QInkDoc::solidLinePattern;
     return stroke.clone();
 }
 
 // The full contents of a page (size, background and every element as .moj XML),
 // so that two states can be compared exactly.
-QByteArray snapshot(MrDoc::Page &page)
+QByteArray snapshot(QInkDoc::Page &page)
 {
     QByteArray xml;
     QXmlStreamWriter writer(&xml);
@@ -65,7 +65,7 @@ QByteArray snapshot(MrDoc::Page &page)
     return xml;
 }
 
-QByteArray snapshot(MrDoc::Document &document)
+QByteArray snapshot(QInkDoc::Document &document)
 {
     QByteArray all;
     for (auto &page : document.pages) {
@@ -86,19 +86,19 @@ struct Canvas {
         widget = new Widget(&area);
         area.show();
 
-        MrDoc::Document document;
-        if (!file.isEmpty() && !document.loadMOJ(dataFile(file))) {
+        QInkDoc::Document document;
+        if (!file.isEmpty() && !document.loadQInk(dataFile(file))) {
             qFatal("cannot load %s", qPrintable(file));
         }
         widget->setDocument(document);
     }
 
-    MrDoc::Document &document()
+    QInkDoc::Document &document()
     {
         return widget->m_currentDocument;
     }
 
-    MrDoc::Page &page(size_t pageNum = 0)
+    QInkDoc::Page &page(size_t pageNum = 0)
     {
         return widget->m_currentDocument.pages.at(pageNum);
     }
@@ -111,7 +111,7 @@ struct Canvas {
     // Lassoes the given rectangle of page 0 (clockwise, so touched elements are selected).
     void select(QRectF rect)
     {
-        MrDoc::Selection selection;
+        QInkDoc::Selection selection;
         selection.setSelectionPolygon(QPolygonF({rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft()}));
         stack().push(new CreateSelectionCommand(widget, 0, selection));
     }
@@ -330,9 +330,9 @@ void TestCommands::changeSelectionProperties()
 {
     Canvas canvas{QString()};
     canvas.page().appendElement(strokeAt(10, 10));
-    MrDoc::Text text;
+    QInkDoc::Text text;
     text.m_text = QStringLiteral("Hi");
-    text.m_color = MrDoc::black;
+    text.m_color = QInkDoc::black;
     text.m_font = QFont(QStringLiteral("Sans Serif"), 12);
     text.m_transform = QTransform::fromTranslate(30, 30);
     canvas.page().appendElement(text.clone());
@@ -341,17 +341,17 @@ void TestCommands::changeSelectionProperties()
     const QByteArray original = snapshot(canvas.widget->m_currentSelection);
 
     const QFont font(QStringLiteral("Serif"), 20);
-    canvas.stack().push(new ChangeColorOfSelectionCommand(canvas.widget, MrDoc::red));
-    canvas.stack().push(new ChangePatternOfSelectionCommand(canvas.widget, MrDoc::dashLinePattern));
+    canvas.stack().push(new ChangeColorOfSelectionCommand(canvas.widget, QInkDoc::red));
+    canvas.stack().push(new ChangePatternOfSelectionCommand(canvas.widget, QInkDoc::dashLinePattern));
     canvas.stack().push(new ChangePenWidthOfSelectionCommand(canvas.widget, 4.0));
     canvas.stack().push(new ChangeFontOfSelectionCommand(canvas.widget, font));
 
     auto stroke = dynamic_cast<const Stroke *>(canvas.widget->m_currentSelection.elements().at(0).get());
-    QCOMPARE(stroke->color, MrDoc::red);
-    QCOMPARE(stroke->pattern, MrDoc::dashLinePattern);
+    QCOMPARE(stroke->color, QInkDoc::red);
+    QCOMPARE(stroke->pattern, QInkDoc::dashLinePattern);
     QCOMPARE(stroke->penWidth, 4.0);
-    auto changedText = dynamic_cast<const MrDoc::Text *>(canvas.widget->m_currentSelection.elements().at(1).get());
-    QCOMPARE(changedText->m_color, MrDoc::red);
+    auto changedText = dynamic_cast<const QInkDoc::Text *>(canvas.widget->m_currentSelection.elements().at(1).get());
+    QCOMPARE(changedText->m_color, QInkDoc::red);
     QCOMPARE(changedText->m_font, font);
     const QByteArray changed = snapshot(canvas.widget->m_currentSelection);
 
@@ -371,7 +371,7 @@ void TestCommands::addPage()
     // first page when added at the front), and gets a page buffer of its own.
     Canvas canvas;
     canvas.page().setWidth(400);
-    canvas.page().setBackgroundColor(MrDoc::yellow);
+    canvas.page().setBackgroundColor(QInkDoc::yellow);
     canvas.widget->updateAllPageBuffers(true);
     QCOMPARE(canvas.widget->m_pageBuffer.size(), size_t(1));
     const QByteArray before = snapshot(canvas.document());
@@ -383,7 +383,7 @@ void TestCommands::addPage()
     for (size_t pageNum : {size_t(0), size_t(2)}) {
         QCOMPARE(canvas.page(pageNum).width(), 400.0);
         QCOMPARE(canvas.page(pageNum).height(), 842.0);
-        QCOMPARE(canvas.page(pageNum).backgroundColor(), MrDoc::yellow);
+        QCOMPARE(canvas.page(pageNum).backgroundColor(), QInkDoc::yellow);
         QVERIFY(canvas.page(pageNum).elements().empty());
     }
     QVERIFY(!canvas.page(1).elements().empty());
@@ -420,22 +420,22 @@ void TestCommands::removedPageIsReplacedInView()
     Canvas canvas{QString()};
     canvas.stack().push(new AddPageCommand(canvas.widget, 1));
     canvas.widget->zoomTo(1.0); // page 0 is 842 high, so the 600 high view shows only page 0
-    canvas.page(1).setBackgroundColor(MrDoc::yellow);
+    canvas.page(1).setBackgroundColor(QInkDoc::yellow);
     canvas.widget->updateAllPageBuffers(true);
 
     canvas.widget->pageRemove();
     QCOMPARE(canvas.document().pages.size(), size_t(1));
-    QCOMPARE(canvas.page(0).backgroundColor(), MrDoc::yellow);
+    QCOMPARE(canvas.page(0).backgroundColor(), QInkDoc::yellow);
     const QImage image = canvas.widget->grab().toImage();
-    QCOMPARE(image.pixelColor(300, 300), MrDoc::yellow);
+    QCOMPARE(image.pixelColor(300, 300), QInkDoc::yellow);
 
     // The same when undoing an added page brings the next page into view.
     canvas.stack().push(new AddPageCommand(canvas.widget, 0));
-    canvas.page(0).setBackgroundColor(MrDoc::white);
+    canvas.page(0).setBackgroundColor(QInkDoc::white);
     canvas.widget->updateAllPageBuffers(true); // as after scrolling: the hidden yellow page loses its buffer
-    QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), MrDoc::white);
+    QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), QInkDoc::white);
     canvas.stack().undo();
-    QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), MrDoc::yellow);
+    QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), QInkDoc::yellow);
 }
 
 void TestCommands::undoingPageChangesResizesCanvas()
@@ -502,10 +502,10 @@ void TestCommands::changePageSettings()
     const QByteArray before = snapshot(canvas.document());
     const QRect geometry = canvas.widget->geometry();
 
-    canvas.stack().push(new ChangePageSettingsCommand(canvas.widget, 0, QSizeF(842, 595), MrDoc::lightblue));
+    canvas.stack().push(new ChangePageSettingsCommand(canvas.widget, 0, QSizeF(842, 595), QInkDoc::lightblue));
     QCOMPARE(canvas.page().width(), 842.0);
     QCOMPARE(canvas.page().height(), 595.0);
-    QCOMPARE(canvas.page().backgroundColor(), MrDoc::lightblue);
+    QCOMPARE(canvas.page().backgroundColor(), QInkDoc::lightblue);
     QCOMPARE(canvas.widget->geometry().size(), canvas.widget->getWidgetGeometry().size());
     QVERIFY(canvas.widget->geometry() != geometry);
 
@@ -539,7 +539,7 @@ void TestCommands::pasteCutDelete()
     QCOMPARE(snapshot(canvas.widget->m_currentSelection), selected);
 
     // Paste replaces the current selection and selects the pasted elements.
-    MrDoc::Selection pasted;
+    QInkDoc::Selection pasted;
     pasted.appendElement(strokeAt(200, 200));
     pasted.finalize();
     canvas.stack().push(new PasteCommand(canvas.widget, pasted));
@@ -559,11 +559,11 @@ void TestCommands::undoAllRestoresDocument()
     canvas.stack().push(new AddElementCommand(canvas.widget, 0, strokeAt(50, 700)));
     canvas.select(QRectF(0, 0, 300, 300));
     canvas.stack().push(new TransformSelectionCommand(canvas.widget, 0, QTransform::fromTranslate(100, 50)));
-    canvas.stack().push(new ChangeColorOfSelectionCommand(canvas.widget, MrDoc::green));
+    canvas.stack().push(new ChangeColorOfSelectionCommand(canvas.widget, QInkDoc::green));
     canvas.stack().push(new ReleaseSelectionCommand(canvas.widget, 0));
     canvas.stack().push(new AddPageCommand(canvas.widget, 1));
     canvas.stack().push(new RemoveElementCommand(canvas.widget, 0, 0));
-    canvas.stack().push(new ChangePageSettingsCommand(canvas.widget, 1, QSizeF(300, 200), MrDoc::gray));
+    canvas.stack().push(new ChangePageSettingsCommand(canvas.widget, 1, QSizeF(300, 200), QInkDoc::gray));
     const QByteArray edited = snapshot(canvas.document());
     QVERIFY(edited != original);
 
@@ -592,7 +592,7 @@ void TestCommands::textEditorShowsTextColors()
 
     Canvas canvas;
     canvas.page().setBackgroundColor(QColor(255, 250, 220));
-    canvas.widget->setCurrentColor(MrDoc::red);
+    canvas.widget->setCurrentColor(QInkDoc::red);
     canvas.widget->setCurrentTool(Widget::Tool::TEXT);
     QTest::mouseClick(canvas.widget, Qt::LeftButton, {}, QPoint(120, 120));
 
@@ -603,7 +603,7 @@ void TestCommands::textEditorShowsTextColors()
     const QColor text = edit->palette().color(QPalette::Text);
     const QColor base = edit->palette().color(QPalette::Base);
     QApplication::setPalette(original);
-    QCOMPARE(text, MrDoc::red);
+    QCOMPARE(text, QInkDoc::red);
     QCOMPARE(base, QColor(255, 250, 220));
 }
 
@@ -613,11 +613,11 @@ void TestCommands::pagePositionsWithMixedPageSizes()
 {
     Canvas canvas{QString()};
     canvas.page(0).setHeight(400);
-    MrDoc::Page tall;
+    QInkDoc::Page tall;
     tall.setHeight(1000);
-    MrDoc::Page shortPage;
+    QInkDoc::Page shortPage;
     shortPage.setHeight(300);
-    MrDoc::Document document = canvas.document();
+    QInkDoc::Document document = canvas.document();
     document.pages.push_back(tall);
     document.pages.push_back(shortPage);
     canvas.widget->setDocument(document);
@@ -765,7 +765,7 @@ void TestCommands::otherPagesStayVisibleWhileDrawing()
     // of page 1 (only visible pages have their buffers drawn).
     Canvas canvas{QString()};
     canvas.twoPages();
-    canvas.page(1).setBackgroundColor(MrDoc::yellow);
+    canvas.page(1).setBackgroundColor(QInkDoc::yellow);
     canvas.area.verticalScrollBar()->setValue(500);
     canvas.widget->updateAllPageBuffers(true);
 
@@ -776,8 +776,8 @@ void TestCommands::otherPagesStayVisibleWhileDrawing()
     const QImage image = canvas.widget->grab().toImage();
     canvas.pen(QEvent::MouseButtonRelease, {100, 900});
 
-    QCOMPARE(image.pixelColor(100, 900), MrDoc::yellow); // under the pen
-    QCOMPARE(image.pixelColor(300, 1050), MrDoc::yellow); // away from the pen
+    QCOMPARE(image.pixelColor(100, 900), QInkDoc::yellow); // under the pen
+    QCOMPARE(image.pixelColor(300, 1050), QInkDoc::yellow); // away from the pen
 }
 
 // Not an undo command either: the quick menu (right click, or the pen's side button) is a popup of

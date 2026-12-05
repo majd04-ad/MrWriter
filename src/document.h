@@ -8,7 +8,7 @@
 
 #include <QVector>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 class Document
@@ -23,11 +23,11 @@ public:
     bool loadXOJ(QString fileName);
     bool saveXOJ(QString fileName);
 
-    bool loadMOJ(QString fileName);
-    // True after loadMOJ read a file whose docversion is higher than DOC_VERSION: it may hold
+    bool loadQInk(QString fileName);
+    // True after loadQInk read a file whose docversion is higher than DOC_VERSION: it may hold
     // content that this version does not show and would drop when saving.
     bool isFromNewerVersion() const;
-    bool saveMOJ(QString fileName);
+    bool saveQInk(QString fileName);
 
     void paintPage(size_t pageNum, QPainter &painter, qreal zoom);
 
@@ -40,7 +40,7 @@ public:
     bool documentChanged();
     void setDocumentChanged(bool changed);
 
-    std::vector<MrDoc::Page> pages;
+    std::vector<QInkDoc::Page> pages;
 
 private:
     bool m_documentChanged = false;

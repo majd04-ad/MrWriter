@@ -4,8 +4,8 @@
 #ifndef COMMANDS_H
 #define COMMANDS_H
 
-#include "mrdoc.h"
 #include "page.h"
+#include "qinkdoc.h"
 #include "widget.h"
 #include <QUndoCommand>
 #include <memory>
@@ -15,7 +15,7 @@ class AddElementCommand : public QUndoCommand
 public:
     AddElementCommand(Widget *newWidget,
                       size_t newPageNum,
-                      std::unique_ptr<MrDoc::Element> newElement,
+                      std::unique_ptr<QInkDoc::Element> newElement,
                       bool newAtEnd = true,
                       size_t newElementNum = 0,
                       bool newUpdate = true,
@@ -26,7 +26,7 @@ public:
 
 private:
     Widget *widget;
-    std::unique_ptr<MrDoc::Element> element;
+    std::unique_ptr<QInkDoc::Element> element;
     size_t elementNum;
     size_t pageNum;
     bool update;
@@ -43,7 +43,7 @@ public:
 
 private:
     Widget *widget;
-    std::unique_ptr<MrDoc::Element> element;
+    std::unique_ptr<QInkDoc::Element> element;
     size_t elementNum;
     size_t pageNum;
     bool update;
@@ -52,15 +52,15 @@ private:
 class CreateSelectionCommand : public QUndoCommand
 {
 public:
-    CreateSelectionCommand(Widget *widget, size_t pageNum, const MrDoc::Selection &selection, QUndoCommand *parent = nullptr);
+    CreateSelectionCommand(Widget *widget, size_t pageNum, const QInkDoc::Selection &selection, QUndoCommand *parent = nullptr);
     void undo() Q_DECL_OVERRIDE;
     void redo() Q_DECL_OVERRIDE;
 
 private:
     Widget *m_widget;
     QPolygonF m_selectionPolygon;
-    std::vector<QPair<std::unique_ptr<MrDoc::Element>, size_t>> m_elementsAndPositions;
-    MrDoc::Selection m_selection;
+    std::vector<QPair<std::unique_ptr<QInkDoc::Element>, size_t>> m_elementsAndPositions;
+    QInkDoc::Selection m_selection;
     size_t m_pageNum;
 };
 
@@ -73,7 +73,7 @@ public:
 
 private:
     Widget *widget;
-    MrDoc::Selection selection;
+    QInkDoc::Selection selection;
     size_t pageNum;
     bool m_toTheBack;
 };
@@ -92,7 +92,7 @@ public:
 
 private:
     Widget *widget;
-    MrDoc::Selection selection;
+    QInkDoc::Selection selection;
     QTransform transform;
     size_t pageNum;
 };
@@ -106,7 +106,7 @@ public:
 
 private:
     Widget *m_widget;
-    MrDoc::Selection m_selection;
+    QInkDoc::Selection m_selection;
     QFont m_font;
 };
 
@@ -119,7 +119,7 @@ public:
 
 private:
     Widget *m_widget;
-    MrDoc::Selection m_selection;
+    QInkDoc::Selection m_selection;
     QColor m_color;
 };
 
@@ -132,7 +132,7 @@ public:
 
 private:
     Widget *m_widget;
-    MrDoc::Selection m_selection;
+    QInkDoc::Selection m_selection;
     QVector<qreal> m_pattern;
 };
 
@@ -145,7 +145,7 @@ public:
 
 private:
     Widget *widget;
-    MrDoc::Selection selection;
+    QInkDoc::Selection selection;
     qreal m_penWidth;
 };
 
@@ -158,7 +158,7 @@ public:
 
 private:
     Widget *widget;
-    MrDoc::Page page;
+    QInkDoc::Page page;
     size_t pageNum;
 };
 
@@ -171,21 +171,21 @@ public:
 
 private:
     Widget *widget;
-    MrDoc::Page page;
+    QInkDoc::Page page;
     size_t pageNum;
 };
 
 class PasteCommand : public QUndoCommand
 {
 public:
-    PasteCommand(Widget *newWidget, const MrDoc::Selection &newSelection, QUndoCommand *parent = nullptr);
+    PasteCommand(Widget *newWidget, const QInkDoc::Selection &newSelection, QUndoCommand *parent = nullptr);
     void undo() Q_DECL_OVERRIDE;
     void redo() Q_DECL_OVERRIDE;
 
 private:
     Widget *widget;
-    MrDoc::Selection pasteSelection;
-    MrDoc::Selection previousSelection;
+    QInkDoc::Selection pasteSelection;
+    QInkDoc::Selection previousSelection;
     Widget::State previousState;
 };
 
@@ -198,7 +198,7 @@ public:
 
 private:
     Widget *widget;
-    MrDoc::Selection previousSelection;
+    QInkDoc::Selection previousSelection;
     Widget::State previousState;
 };
 
@@ -211,7 +211,7 @@ public:
 
 private:
     Widget *widget;
-    MrDoc::Selection previousSelection;
+    QInkDoc::Selection previousSelection;
     Widget::State previousState;
 };
 

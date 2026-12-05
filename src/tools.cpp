@@ -16,7 +16,7 @@
  * V  y
  *
  */
-double MrWriter::polygonSignedArea(const QPolygonF &polygon)
+double QInk::polygonSignedArea(const QPolygonF &polygon)
 {
     if (polygon.length() < 2) {
         return 0.0;
@@ -47,7 +47,7 @@ double MrWriter::polygonSignedArea(const QPolygonF &polygon)
     return area;
 }
 
-bool MrWriter::polygonIsClockwise(const QPolygonF &polygon)
+bool QInk::polygonIsClockwise(const QPolygonF &polygon)
 {
     double area = polygonSignedArea(polygon);
 
@@ -58,7 +58,7 @@ bool MrWriter::polygonIsClockwise(const QPolygonF &polygon)
     }
 }
 
-bool MrWriter::polygonLinesIntersect(const QPolygonF &line, const QPolygonF &polygon)
+bool QInk::polygonLinesIntersect(const QPolygonF &line, const QPolygonF &polygon)
 {
     QPolygonF closedPolygon = polygon;
     if (!closedPolygon.isEmpty() && !closedPolygon.isClosed()) {
@@ -80,7 +80,7 @@ bool MrWriter::polygonLinesIntersect(const QPolygonF &line, const QPolygonF &pol
     return false;
 }
 
-QTransform MrWriter::reallyScaleTransform(QTransform transform, qreal factor)
+QTransform QInk::reallyScaleTransform(QTransform transform, qreal factor)
 {
     qreal m11 = transform.m11() * factor;
     qreal m12 = transform.m12() * factor;
@@ -99,7 +99,7 @@ QTransform MrWriter::reallyScaleTransform(QTransform transform, qreal factor)
     return scaledTransform;
 }
 
-QString MrWriter::transformToString(const QTransform &transform)
+QString QInk::transformToString(const QTransform &transform)
 {
     QString string;
     string.append(QString::number(transform.m11()))
@@ -122,7 +122,7 @@ QString MrWriter::transformToString(const QTransform &transform)
     return string;
 }
 
-QTransform MrWriter::stringToTransform(const QString &string)
+QTransform QInk::stringToTransform(const QString &string)
 {
     QTransform transform;
     QStringList list = string.split(" ", Qt::SkipEmptyParts);
@@ -143,7 +143,7 @@ QTransform MrWriter::stringToTransform(const QString &string)
     return transform;
 }
 
-bool MrWriter::hasTransparancy(const QImage &image)
+bool QInk::hasTransparancy(const QImage &image)
 {
     bool useAlpha = false;
     const uchar *pixelData = image.bits();

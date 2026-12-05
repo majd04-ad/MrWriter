@@ -9,7 +9,7 @@
 #include <QXmlStreamWriter>
 #include <memory>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 class Element

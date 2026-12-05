@@ -8,7 +8,7 @@
 
 #include "element.h"
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 class Page

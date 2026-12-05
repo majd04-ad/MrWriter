@@ -6,7 +6,7 @@
 
 #include "element.h"
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 class Text : public Element

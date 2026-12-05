@@ -18,15 +18,15 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-using MrDoc::Document;
-using MrDoc::Stroke;
+using QInkDoc::Document;
+using QInkDoc::Stroke;
 
 namespace
 {
 
 QString dataFile(const QString &name)
 {
-    return QStringLiteral(MRWRITER_TEST_DATA_DIR "/") + name;
+    return QStringLiteral(QINK_TEST_DATA_DIR "/") + name;
 }
 
 const Stroke *strokeAt(Document &doc, size_t page, size_t element)
@@ -40,7 +40,7 @@ QByteArray decompressedFile(const QString &fileName)
     if (!file.open(QIODevice::ReadOnly)) {
         return {};
     }
-    return MrDoc::gzipDecompress(file.readAll()).value_or(QByteArray());
+    return QInkDoc::gzipDecompress(file.readAll()).value_or(QByteArray());
 }
 
 Stroke makeStroke(QPolygonF points, QVector<qreal> pressures, QColor color, qreal penWidth, QVector<qreal> pattern)
@@ -156,7 +156,7 @@ void TestFileFormat::loadSampleDocuments()
     QFETCH(int, strokeCount);
 
     Document doc;
-    QVERIFY(doc.loadMOJ(dataFile(file)));
+    QVERIFY(doc.loadQInk(dataFile(file)));
     QVERIFY(!doc.isFromNewerVersion());
 
     QCOMPARE(doc.pages.size(), size_t(pageCount));
@@ -184,15 +184,15 @@ void TestFileFormat::mojRoundTripPreservesSampleDocuments()
     QFETCH(QString, file);
 
     Document original;
-    QVERIFY(original.loadMOJ(dataFile(file)));
+    QVERIFY(original.loadQInk(dataFile(file)));
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString saved = dir.filePath(QStringLiteral("saved.moj"));
-    QVERIFY(original.saveMOJ(saved));
+    QVERIFY(original.saveQInk(saved));
 
     Document reloaded;
-    QVERIFY(reloaded.loadMOJ(saved));
+    QVERIFY(reloaded.loadQInk(saved));
 
     QCOMPARE(reloaded.pages.size(), original.pages.size());
     for (size_t p = 0; p < original.pages.size(); ++p) {
@@ -220,17 +220,17 @@ void TestFileFormat::mojSaveIsStable()
 {
     // Saving a reloaded document must produce byte-identical XML.
     Document doc;
-    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString first = dir.filePath(QStringLiteral("first.moj"));
     const QString second = dir.filePath(QStringLiteral("second.moj"));
-    QVERIFY(doc.saveMOJ(first));
+    QVERIFY(doc.saveQInk(first));
 
     Document reloaded;
-    QVERIFY(reloaded.loadMOJ(first));
-    QVERIFY(reloaded.saveMOJ(second));
+    QVERIFY(reloaded.loadQInk(first));
+    QVERIFY(reloaded.saveQInk(second));
 
     const QByteArray firstXml = decompressedFile(first);
     QVERIFY(!firstXml.isEmpty());
@@ -270,39 +270,39 @@ void TestFileFormat::mojDocumentVersion()
 
     // A document that loaded a newer file before must not keep the flag.
     Document doc;
-    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
-    QVERIFY(doc.loadMOJ(fileName));
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(doc.loadQInk(fileName));
     QCOMPARE(doc.isFromNewerVersion(), newer);
     QCOMPARE(doc.pages.size(), size_t(1)); // a newer file still loads what this version knows
-    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
     QVERIFY(!doc.isFromNewerVersion());
 }
 
 void TestFileFormat::mojSaveWritesDocumentVersion()
 {
     Document doc;
-    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("pen_button_menu.moj"))));
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("pen_button_menu.moj"))));
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString saved = dir.filePath(QStringLiteral("saved.moj"));
-    QVERIFY(doc.saveMOJ(saved));
+    QVERIFY(doc.saveQInk(saved));
 
     QVERIFY(decompressedFile(saved).contains("docversion=\"1\""));
     Document reloaded;
-    QVERIFY(reloaded.loadMOJ(saved));
+    QVERIFY(reloaded.loadQInk(saved));
     QVERIFY(!reloaded.isFromNewerVersion());
 }
 
 void TestFileFormat::mojSaveWritesAppVersion()
 {
     Document doc;
-    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString saved = dir.filePath(QStringLiteral("saved.moj"));
-    QVERIFY(doc.saveMOJ(saved));
+    QVERIFY(doc.saveQInk(saved));
 
     // The MrWriter version that saved the file, as major.minor.patch.
     const QString expected = QStringLiteral("version=\"%1.%2.%3\"").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION);
@@ -312,16 +312,19 @@ void TestFileFormat::mojSaveWritesAppVersion()
 void TestFileFormat::mojRoundTripPreservesAllElementTypes()
 {
     Document doc;
-    MrDoc::Page &page = doc.pages.at(0);
+    QInkDoc::Page &page = doc.pages.at(0);
     page.setWidth(600.0);
     page.setHeight(400.0);
     page.setBackgroundColor(QColor(255, 255, 0));
 
-    Stroke dashed =
-        makeStroke(QPolygonF({QPointF(10.5, 20.25), QPointF(30, 40), QPointF(50.125, 45)}), {0.5, 0.75, 1.0}, QColor(255, 0, 0), 1.41, MrDoc::dashLinePattern);
+    Stroke dashed = makeStroke(QPolygonF({QPointF(10.5, 20.25), QPointF(30, 40), QPointF(50.125, 45)}),
+                               {0.5, 0.75, 1.0},
+                               QColor(255, 0, 0),
+                               1.41,
+                               QInkDoc::dashLinePattern);
     page.appendElement(dashed.clone());
 
-    MrDoc::Text text;
+    QInkDoc::Text text;
     text.m_text = QStringLiteral("Hello <MrWriter> & \"friends\"");
     text.m_color = QColor(0, 0, 255);
     text.m_font = QFont(QStringLiteral("Sans Serif"), 14);
@@ -329,7 +332,7 @@ void TestFileFormat::mojRoundTripPreservesAllElementTypes()
     page.appendElement(text.clone());
 
     // An image with transparency is stored as PNG, which is lossless.
-    MrDoc::Image image(QPointF(5, 6));
+    QInkDoc::Image image(QPointF(5, 6));
     image.m_image = QImage(4, 3, QImage::Format_ARGB32);
     image.m_image.fill(QColor(10, 20, 30, 128));
     image.m_image.setPixelColor(1, 2, QColor(200, 100, 50, 255));
@@ -338,12 +341,12 @@ void TestFileFormat::mojRoundTripPreservesAllElementTypes()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString saved = dir.filePath(QStringLiteral("elements.moj"));
-    QVERIFY(doc.saveMOJ(saved));
+    QVERIFY(doc.saveQInk(saved));
 
     Document reloaded;
-    QVERIFY(reloaded.loadMOJ(saved));
+    QVERIFY(reloaded.loadQInk(saved));
     QCOMPARE(reloaded.pages.size(), size_t(1));
-    const MrDoc::Page &reloadedPage = reloaded.pages.at(0);
+    const QInkDoc::Page &reloadedPage = reloaded.pages.at(0);
     QCOMPARE(reloadedPage.width(), 600.0);
     QCOMPARE(reloadedPage.height(), 400.0);
     QCOMPARE(reloadedPage.backgroundColor(), QColor(255, 255, 0));
@@ -353,14 +356,14 @@ void TestFileFormat::mojRoundTripPreservesAllElementTypes()
     QVERIFY(stroke);
     compareStrokes(*stroke, dashed);
 
-    auto reloadedText = dynamic_cast<const MrDoc::Text *>(reloaded.pages.at(0).elements().at(1).get());
+    auto reloadedText = dynamic_cast<const QInkDoc::Text *>(reloaded.pages.at(0).elements().at(1).get());
     QVERIFY(reloadedText);
     QCOMPARE(reloadedText->m_text, text.m_text);
     QCOMPARE(reloadedText->m_color, text.m_color);
     QCOMPARE(reloadedText->m_font, text.m_font);
     QCOMPARE(reloadedText->m_transform, text.m_transform);
 
-    auto reloadedImage = dynamic_cast<const MrDoc::Image *>(reloaded.pages.at(0).elements().at(2).get());
+    auto reloadedImage = dynamic_cast<const QInkDoc::Image *>(reloaded.pages.at(0).elements().at(2).get());
     QVERIFY(reloadedImage);
     QCOMPARE(reloadedImage->m_transform, image.m_transform);
     QCOMPARE(reloadedImage->m_image.convertToFormat(QImage::Format_ARGB32), image.m_image);
@@ -372,14 +375,14 @@ void TestFileFormat::xojRoundTripPreservesStrokes()
     // the first pressure is 1.0, so a round trip is exact only for strokes that start at 1.0.
     // Xournal has no line patterns: every stroke comes back solid.
     Document doc;
-    MrDoc::Page &page = doc.pages.at(0);
+    QInkDoc::Page &page = doc.pages.at(0);
     page.setBackgroundColor(QColor(200, 220, 255));
 
     const Stroke stroke = makeStroke(QPolygonF({QPointF(1, 2), QPointF(3.5, 4.25), QPointF(10, 12), QPointF(20, 5)}),
                                      {1.0, 0.8, 0.6, 0.9},
                                      QColor(0, 128, 0),
                                      2.26,
-                                     MrDoc::solidLinePattern);
+                                     QInkDoc::solidLinePattern);
     page.appendElement(stroke.clone());
 
     QTemporaryDir dir;
@@ -400,7 +403,7 @@ void TestFileFormat::xojRoundTripPreservesStrokes()
     QCOMPARE(actual->points, stroke.points);
     QCOMPARE(actual->color, stroke.color);
     QCOMPARE(actual->penWidth, stroke.penWidth);
-    QCOMPARE(actual->pattern, MrDoc::solidLinePattern);
+    QCOMPARE(actual->pattern, QInkDoc::solidLinePattern);
     QCOMPARE(actual->pressures.size(), stroke.pressures.size());
     for (qsizetype i = 0; i < stroke.pressures.size(); ++i) {
         QVERIFY2(qAbs(actual->pressures.at(i) - stroke.pressures.at(i)) < 1e-5,
@@ -411,7 +414,7 @@ void TestFileFormat::xojRoundTripPreservesStrokes()
 void TestFileFormat::loadFailsForMissingFile()
 {
     Document doc;
-    QVERIFY(!doc.loadMOJ(dataFile(QStringLiteral("does-not-exist.moj"))));
+    QVERIFY(!doc.loadQInk(dataFile(QStringLiteral("does-not-exist.moj"))));
     QVERIFY(!doc.loadXOJ(dataFile(QStringLiteral("does-not-exist.xoj"))));
 }
 
@@ -419,7 +422,7 @@ void TestFileFormat::copyKeepsDocumentState()
 {
     // Copying and assigning a document keep its pages, name, path and changed flag.
     Document doc;
-    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
     doc.setDocumentChanged(true);
 
     Document copy(doc);
@@ -430,7 +433,7 @@ void TestFileFormat::copyKeepsDocumentState()
         QCOMPARE(other->pages.size(), doc.pages.size());
         QCOMPARE(other->pages.at(0).elements().size(), doc.pages.at(0).elements().size());
         QCOMPARE(other->docName(), QStringLiteral("MrWriter"));
-        QCOMPARE(other->path(), QStringLiteral(MRWRITER_TEST_DATA_DIR));
+        QCOMPARE(other->path(), QStringLiteral(QINK_TEST_DATA_DIR));
         QVERIFY(other->documentChanged());
     }
 
@@ -442,28 +445,28 @@ void TestFileFormat::exportPdfWritesEveryPage()
     // One PDF page per document page, each with the document page's size in points,
     // painted at zoom 1. White pages get no background fill; other colors fill the page.
     Document doc;
-    QVERIFY(doc.loadMOJ(dataFile(QStringLiteral("MrWriter.moj"))));
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
 
-    MrDoc::Page yellow;
+    QInkDoc::Page yellow;
     yellow.setWidth(400.0);
     yellow.setHeight(300.0);
     yellow.setBackgroundColor(QColor(255, 255, 0));
-    yellow.appendElement(makeStroke(QPolygonF({QPointF(10, 10), QPointF(390, 290)}), {1.0, 1.0}, QColor(255, 0, 0), 2.0, MrDoc::solidLinePattern).clone());
+    yellow.appendElement(makeStroke(QPolygonF({QPointF(10, 10), QPointF(390, 290)}), {1.0, 1.0}, QColor(255, 0, 0), 2.0, QInkDoc::solidLinePattern).clone());
     doc.pages.push_back(yellow);
 
-    MrDoc::Page landscape;
+    QInkDoc::Page landscape;
     landscape.setWidth(842.0);
     landscape.setHeight(595.0);
     doc.pages.push_back(landscape);
 
     // Qt writes PDF page sizes in whole points, so fractions round to the nearest point.
     // Sizes close to a standard size are kept: 594 x 841 does not snap to A4 (595 x 842).
-    MrDoc::Page fractional;
+    QInkDoc::Page fractional;
     fractional.setWidth(420.5);
     fractional.setHeight(297.25);
     doc.pages.push_back(fractional);
 
-    MrDoc::Page almostA4;
+    QInkDoc::Page almostA4;
     almostA4.setWidth(594.0);
     almostA4.setHeight(841.0);
     doc.pages.push_back(almostA4);
@@ -497,29 +500,29 @@ void TestFileFormat::gzipRoundTrip()
         input.append(char(i * 7 % 251));
     }
 
-    const QByteArray compressed = MrDoc::gzipCompress(input);
+    const QByteArray compressed = QInkDoc::gzipCompress(input);
     QCOMPARE(compressed.left(2), QByteArray("\x1f\x8b"));
 
-    const std::optional<QByteArray> output = MrDoc::gzipDecompress(compressed);
+    const std::optional<QByteArray> output = QInkDoc::gzipDecompress(compressed);
     QVERIFY(output);
     QCOMPARE(*output, input);
 
     // Anything after the end of the stream is ignored.
-    QCOMPARE(MrDoc::gzipDecompress(compressed + "trailing data").value_or(QByteArray()), input);
+    QCOMPARE(QInkDoc::gzipDecompress(compressed + "trailing data").value_or(QByteArray()), input);
 }
 
 void TestFileFormat::gzipKeepsEmptyDataEmpty()
 {
-    QVERIFY(MrDoc::gzipCompress(QByteArray()).isEmpty());
-    QCOMPARE(MrDoc::gzipDecompress(QByteArray()), std::optional<QByteArray>(QByteArray()));
+    QVERIFY(QInkDoc::gzipCompress(QByteArray()).isEmpty());
+    QCOMPARE(QInkDoc::gzipDecompress(QByteArray()), std::optional<QByteArray>(QByteArray()));
 }
 
 void TestFileFormat::gzipRejectsInvalidData()
 {
-    QVERIFY(!MrDoc::gzipDecompress(QByteArray("\x1f\x8b this is not deflate data")));
+    QVERIFY(!QInkDoc::gzipDecompress(QByteArray("\x1f\x8b this is not deflate data")));
 
-    const QByteArray compressed = MrDoc::gzipCompress(QByteArray("some text to compress"));
-    QVERIFY(!MrDoc::gzipDecompress(compressed.chopped(1)));
+    const QByteArray compressed = QInkDoc::gzipCompress(QByteArray("some text to compress"));
+    QVERIFY(!QInkDoc::gzipDecompress(compressed.chopped(1)));
 }
 
 QTEST_MAIN(TestFileFormat)

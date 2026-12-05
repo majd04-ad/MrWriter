@@ -81,7 +81,7 @@ bool tabletInUse()
 }
 
 // The clipboard of all windows, deleted along with the application object.
-std::unique_ptr<MrDoc::Selection> sharedClipboard;
+std::unique_ptr<QInkDoc::Selection> sharedClipboard;
 
 void deleteSharedClipboard()
 {
@@ -141,7 +141,7 @@ Widget::Widget(QScrollArea *scrollArea)
     m_previousTool = Tool::NONE;
     setCursor(QCursor(penCursorBitmap));
 
-    m_currentDocument = MrDoc::Document();
+    m_currentDocument = QInkDoc::Document();
 
     m_currentPenWidth = 1.41;
     m_currentColor = QColor(0, 0, 0);
@@ -165,10 +165,10 @@ Widget::Widget(QScrollArea *scrollArea)
     m_scrollArea->setWidget(this);
 }
 
-MrDoc::Selection &Widget::clipboard()
+QInkDoc::Selection &Widget::clipboard()
 {
     if (!sharedClipboard) {
-        sharedClipboard = std::make_unique<MrDoc::Selection>();
+        sharedClipboard = std::make_unique<QInkDoc::Selection>();
         // Copied text holds fonts, which must not outlive the application.
         qAddPostRoutine(deleteSharedClipboard);
     }
@@ -342,7 +342,7 @@ void Widget::drawGrid(QPainter &painter, size_t buffNum)
     int numGridLinesY = static_cast<int>(pixelHeight / gridPixelWidth);
 
     QPen pen;
-    pen.setColor(MrDoc::gridColor);
+    pen.setColor(QInkDoc::gridColor);
     pen.setCapStyle(Qt::FlatCap);
     pen.setWidthF(0.5 * devicePixelRatioF());
     painter.setPen(pen);
@@ -474,7 +474,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
         && pointerType == QPointingDevice::PointerType::Pen && m_currentTool == Tool::TEXT) {
         size_t index = 0;
         for (auto &element : m_currentDocument.pages.at(pageNum).elements()) {
-            if (dynamic_cast<MrDoc::Text *>(element.get()) && element->boundingRect().contains(pagePos)) {
+            if (dynamic_cast<QInkDoc::Text *>(element.get()) && element->boundingRect().contains(pagePos)) {
                 startEditingText(mousePos, index);
                 return;
             }
@@ -534,7 +534,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
 
     if (m_currentState == State::SELECTED) {
         if (eventType == QEvent::MouseButtonPress) {
-            using GrabZone = MrDoc::Selection::GrabZone;
+            using GrabZone = QInkDoc::Selection::GrabZone;
             GrabZone grabZone = m_currentSelection.grabZone(pagePos, m_zoom);
             if (grabZone == GrabZone::None) {
                 letGoSelection();
@@ -887,7 +887,7 @@ void Widget::startSelecting(QPointF mousePos)
     size_t pageNum = getPageFromMousePos(mousePos);
     QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
 
-    MrDoc::Selection newSelection;
+    QInkDoc::Selection newSelection;
 
     newSelection.setPageNum(pageNum);
     newSelection.setWidth(m_currentDocument.pages[pageNum].width());
@@ -928,7 +928,7 @@ void Widget::continueSelecting(QPointF mousePos)
 
     update();
 
-    if (MrWriter::polygonIsClockwise(m_currentSelection.selectionPolygon())) {
+    if (QInk::polygonIsClockwise(m_currentSelection.selectionPolygon())) {
         m_statusText = "selecting all intersecting strokes";
     } else {
         m_statusText = "selecting all contained strokes";
@@ -997,7 +997,7 @@ void Widget::startRuling(QPointF mousePos)
     m_drawingOnPage = pageNum;
     pagePos = limitToDrawingPage(pagePos); // shapes stay whole on their page
 
-    MrDoc::Stroke newStroke;
+    QInkDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
     newStroke.points.append(pagePos);
     newStroke.pressures.append(1);
@@ -1090,7 +1090,7 @@ void Widget::startCircling(QPointF mousePos)
 
     size_t pageNum = getPageFromMousePos(mousePos);
 
-    MrDoc::Stroke newStroke;
+    QInkDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
     newStroke.penWidth = m_currentPenWidth;
     newStroke.color = m_currentColor;
@@ -1117,7 +1117,7 @@ void Widget::continueCircling(QPointF mousePos)
 
     m_currentDashOffset = 0.0;
 
-    MrDoc::Stroke oldStroke = m_currentStroke;
+    QInkDoc::Stroke oldStroke = m_currentStroke;
 
     m_currentStroke.points.clear();
     m_currentStroke.pressures.clear();
@@ -1175,7 +1175,7 @@ void Widget::startRecting(QPointF mousePos)
 
     size_t pageNum = getPageFromMousePos(mousePos);
 
-    MrDoc::Stroke newStroke;
+    QInkDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
     newStroke.penWidth = m_currentPenWidth;
     newStroke.color = m_currentColor;
@@ -1202,7 +1202,7 @@ void Widget::continueRecting(QPointF mousePos)
 
     m_currentDashOffset = 0.0;
 
-    MrDoc::Stroke oldStroke = m_currentStroke;
+    QInkDoc::Stroke oldStroke = m_currentStroke;
 
     m_currentStroke.points.clear();
     m_currentStroke.pressures.clear();
@@ -1322,7 +1322,7 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     setCurrentState(State::TEXTING);
 
     size_t pageNum = getPageFromMousePos(mousePos);
-    auto text = dynamic_cast<MrDoc::Text *>(m_currentDocument.pages.at(pageNum).elements().at(index).get());
+    auto text = dynamic_cast<QInkDoc::Text *>(m_currentDocument.pages.at(pageNum).elements().at(index).get());
     if (!text) {
         qCDebug(lcUi) << "Element" << index << "on page" << pageNum << "is not text: not editing it";
         return;
@@ -1428,7 +1428,7 @@ bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)
 
 void Widget::startStrokePart(QPointF pagePos, qreal pressure)
 {
-    MrDoc::Stroke newStroke;
+    QInkDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
     newStroke.points.append(pagePos);
     newStroke.pressures.append(pressure);
@@ -1528,7 +1528,7 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
     size_t pageNum = getPageFromMousePos(mousePos);
     QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
 
-    const std::vector<std::unique_ptr<MrDoc::Element>> &elements = m_currentDocument.pages[pageNum].elements();
+    const std::vector<std::unique_ptr<QInkDoc::Element>> &elements = m_currentDocument.pages[pageNum].elements();
 
     qreal eraserWidth = 10 * devicePixelRatio();
 
@@ -1551,7 +1551,7 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
         bool intersected;
         for (size_t i = elements.size(); i-- > 0;) // reverse loop for size_t
         {
-            auto stroke = dynamic_cast<MrDoc::Stroke *>(elements.at(i).get());
+            auto stroke = dynamic_cast<QInkDoc::Stroke *>(elements.at(i).get());
             if (nullptr != stroke) {
                 if (rectE.intersects(stroke->points.boundingRect()) || !stroke->points.boundingRect().isValid()) // this is done for speed
                 {
@@ -1579,14 +1579,14 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
 
                         if (intersected) {
                             {
-                                MrDoc::Stroke splitStrokeA = *stroke;
+                                QInkDoc::Stroke splitStrokeA = *stroke;
                                 splitStrokeA.points = splitStrokeA.points.mid(0, j + 1);
                                 splitStrokeA.points.append(iPoint);
                                 splitStrokeA.pressures = splitStrokeA.pressures.mid(0, j + 1);
                                 qreal lastPressure = splitStrokeA.pressures.last();
                                 splitStrokeA.pressures.append(lastPressure);
 
-                                MrDoc::Stroke splitStrokeB = *stroke;
+                                QInkDoc::Stroke splitStrokeB = *stroke;
                                 splitStrokeB.points = splitStrokeB.points.mid(j + 1);
                                 splitStrokeB.points.prepend(iPoint);
                                 splitStrokeB.pressures = splitStrokeB.pressures.mid(j + 1);
@@ -1619,7 +1619,7 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
     rectE = QRectF(pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, -eraserWidth) / 2.0);
 
     for (size_t i = 0; i < elements.size(); ++i) {
-        auto stroke = dynamic_cast<MrDoc::Stroke *>(elements.at(i).get());
+        auto stroke = dynamic_cast<QInkDoc::Stroke *>(elements.at(i).get());
         if (nullptr != stroke) {
             if (rectE.intersects(stroke->points.boundingRect()) || !stroke->points.boundingRect().isValid()) // this is done for speed
             {
@@ -1741,7 +1741,7 @@ void Widget::stopRotatingSelection(QPointF mousePos)
     updateGUI();
 }
 
-void Widget::startResizingSelection(QPointF mousePos, MrDoc::Selection::GrabZone grabZone)
+void Widget::startResizingSelection(QPointF mousePos, QInkDoc::Selection::GrabZone grabZone)
 {
     m_currentDocument.setDocumentChanged(true);
     emit modified();
@@ -1770,7 +1770,7 @@ void Widget::continueResizingSelection(QPointF mousePos)
     qreal moveBackX = 0.0;
     qreal moveBackY = 0.0;
 
-    using GrabZone = MrDoc::Selection::GrabZone;
+    using GrabZone = QInkDoc::Selection::GrabZone;
     if (m_grabZone == GrabZone::Top) {
         sx = 1.0;
         sy = (m_currentSelection.boundingRect().height() - delta.y()) / m_currentSelection.boundingRect().height();
@@ -1896,7 +1896,7 @@ void Widget::newFile()
 {
     letGoSelection();
 
-    m_currentDocument = MrDoc::Document();
+    m_currentDocument = QInkDoc::Document();
     m_pageBuffer.clear();
     m_undoStack.clear();
     updateAllPageBuffers();
@@ -2152,7 +2152,7 @@ void Widget::setPenCursor(const QString &p_resourceName)
     }
 }
 
-void Widget::setDocument(const MrDoc::Document &newDocument)
+void Widget::setDocument(const QInkDoc::Document &newDocument)
 {
     m_currentDocument = newDocument;
     m_undoStack.clear();
@@ -2179,7 +2179,7 @@ void Widget::selectAll()
     }
     QPolygonF selectionPolygon = QPolygonF(selectRect);
 
-    MrDoc::Selection selection;
+    QInkDoc::Selection selection;
     selection.setPageNum(pageNum);
     selection.setSelectionPolygon(selectionPolygon);
 
@@ -2216,7 +2216,7 @@ void Widget::copy()
 void Widget::paste()
 {
     if (!m_clipboard.empty() && m_currentState != State::TEXTING) {
-        MrDoc::Selection tmpSelection = m_clipboard;
+        QInkDoc::Selection tmpSelection = m_clipboard;
         tmpSelection.setPageNum(currentPage());
 
         QPoint globalMousePos = parentWidget()->mapToGlobal(QPoint(0, 0)) + QPoint(parentWidget()->size().width() / 2, parentWidget()->size().height() / 2);
@@ -2255,7 +2255,7 @@ void Widget::pasteImage()
     const QMimeData *mimeData = clipboard->mimeData();
 
     if (mimeData->hasImage()) {
-        MrDoc::Image image(QPointF(0, 0));
+        QInkDoc::Image image(QPointF(0, 0));
 
         image.m_image = qvariant_cast<QImage>(mimeData->imageData());
 
@@ -2263,10 +2263,10 @@ void Widget::pasteImage()
         transform.scale(0.5, 0.5);
         image.transform(transform);
 
-        MrDoc::Selection selection;
+        QInkDoc::Selection selection;
         selection.appendElement(image.clone());
         selection.finalize();
-        MrDoc::Selection prevClipboard = this->m_clipboard;
+        QInkDoc::Selection prevClipboard = this->m_clipboard;
         this->m_clipboard = selection;
         paste();
         this->m_clipboard = prevClipboard;
@@ -2279,14 +2279,14 @@ void Widget::pasteText()
     const QMimeData *mimeData = clipboard->mimeData();
 
     if (mimeData->hasText()) {
-        MrDoc::Text text;
+        QInkDoc::Text text;
 
         text.m_text = mimeData->text();
 
-        MrDoc::Selection selection;
+        QInkDoc::Selection selection;
         selection.appendElement(text.clone());
         selection.finalize();
-        MrDoc::Selection prevClipboard = this->m_clipboard;
+        QInkDoc::Selection prevClipboard = this->m_clipboard;
         this->m_clipboard = selection;
         paste();
         this->m_clipboard = prevClipboard;
@@ -2457,22 +2457,22 @@ QVector<qreal> Widget::currentPattern()
 
 void Widget::solidPattern()
 {
-    setCurrentPattern(MrDoc::solidLinePattern);
+    setCurrentPattern(QInkDoc::solidLinePattern);
 }
 
 void Widget::dashPattern()
 {
-    setCurrentPattern(MrDoc::dashLinePattern);
+    setCurrentPattern(QInkDoc::dashLinePattern);
 }
 
 void Widget::dashDotPattern()
 {
-    setCurrentPattern(MrDoc::dashDotLinePattern);
+    setCurrentPattern(QInkDoc::dashDotLinePattern);
 }
 
 void Widget::dotPattern()
 {
-    setCurrentPattern(MrDoc::dotLinePattern);
+    setCurrentPattern(QInkDoc::dotLinePattern);
 }
 
 void Widget::setCurrentPenWidth(qreal p_penWidth)
@@ -2542,7 +2542,7 @@ void Widget::dropEvent(QDropEvent *event)
         auto pageNum = getPageFromMousePos(mousePos);
         auto pagePos = getPagePosFromMousePos(mousePos, pageNum);
 
-        MrDoc::Image image(pagePos);
+        QInkDoc::Image image(pagePos);
 
         if (event->mimeData()->hasImage()) {
             image.m_image = qvariant_cast<QImage>(event->mimeData()->imageData());
@@ -2554,7 +2554,7 @@ void Widget::dropEvent(QDropEvent *event)
         }
 
         // add image as selection
-        MrDoc::Selection tmpSelection;
+        QInkDoc::Selection tmpSelection;
         tmpSelection.appendElement(image.clone());
         tmpSelection.setPageNum(pageNum);
 

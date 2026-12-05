@@ -14,16 +14,16 @@ set(ver_minor ${CMAKE_MATCH_1})
 string(REGEX MATCH "PATCH_VERSION ([0-9]*)" _ ${ver})
 set(ver_patch ${CMAKE_MATCH_1})
 
-set(MR_WRITER_VERSION "${ver_major}.${ver_minor}.${ver_patch}")
+set(QINK_VERSION "${ver_major}.${ver_minor}.${ver_patch}")
 
-project(MrWriter VERSION ${MR_WRITER_VERSION})
+project(MrWriter VERSION ${QINK_VERSION})
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-message("                     -= MrWriter ${MR_WRITER_VERSION} =-")
+message("                     -= MrWriter ${QINK_VERSION} =-")
 message("0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0")
 message(",                       ....';;;,'..                       ,")
 message(",                 .:dOXWXOk0NMMMMMMWx..;'.                 ,")
@@ -75,7 +75,7 @@ if (CMAKE_BUILD_TYPE MATCHES Release)
 endif()
 
 # Compiler settings shared by every MrWriter target.
-function(mrwriter_target_defaults target)
+function(qink_target_defaults target)
   if (NOT MSVC)
     target_compile_options(${target} PRIVATE -fPIC -Wall -Wextra -Wpedantic)
   endif()
@@ -86,7 +86,7 @@ endfunction()
 
 # Document model: pages, strokes, text, images, selection and the .moj/.xoj/PDF file formats.
 # A static library so that the application and the unit tests share the same code.
-add_library(MrWriterCore STATIC
+add_library(QInkCore STATIC
     src/document.cpp
     src/document.h
     src/element.cpp
@@ -97,8 +97,8 @@ add_library(MrWriterCore STATIC
     src/image.h
     src/logging.cpp
     src/logging.h
-    src/mrdoc.cpp
-    src/mrdoc.h
+    src/qinkdoc.cpp
+    src/qinkdoc.h
     src/page.cpp
     src/page.h
     src/selection.cpp
@@ -111,13 +111,13 @@ add_library(MrWriterCore STATIC
     src/tools.h
     src/version.h
     )
-target_include_directories(MrWriterCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(MrWriterCore PUBLIC Qt6::Core Qt6::Gui PRIVATE ZLIB::ZLIB)
-mrwriter_target_defaults(MrWriterCore)
+target_include_directories(QInkCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(QInkCore PUBLIC Qt6::Core Qt6::Gui PRIVATE ZLIB::ZLIB)
+qink_target_defaults(QInkCore)
 
 # Application: widgets, input handling, undo commands and dialogs. Everything but
 # main() and the resources is a static library, so that tests can use the widgets.
-add_library(MrWriterApp STATIC
+add_library(QInkApp STATIC
     src/appsettings.cpp
     src/appsettings.h
     src/colorbutton.cpp
@@ -141,8 +141,8 @@ add_library(MrWriterApp STATIC
     src/widget.cpp
     src/widget.h
     )
-target_link_libraries(MrWriterApp PUBLIC MrWriterCore Qt6::Widgets Qt6::Core Qt6::Gui)
-mrwriter_target_defaults(MrWriterApp)
+target_link_libraries(QInkApp PUBLIC QInkCore Qt6::Widgets Qt6::Core Qt6::Gui)
+qink_target_defaults(QInkApp)
 
 set(SOURCES
     artwork/myresource.qrc
@@ -165,8 +165,8 @@ if (WIN32)
   set_target_properties(MrWriter PROPERTIES WIN32_EXECUTABLE true)
 endif()
 
-target_link_libraries(MrWriter PRIVATE MrWriterApp)
-mrwriter_target_defaults(MrWriter)
+target_link_libraries(MrWriter PRIVATE QInkApp)
+qink_target_defaults(MrWriter)
 
 # Installation: the application, and on Linux its desktop entry and icon.
 include(GNUInstallDirs)

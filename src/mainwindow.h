@@ -23,7 +23,7 @@ public:
 
     void setTitle();
     bool loadXOJ(QString fileName);
-    bool loadMOJ(QString fileName);
+    bool loadQInk(QString fileName);
 
     Widget::Tool currentTool();
     QColor currentColor();

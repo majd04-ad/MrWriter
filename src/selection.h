@@ -6,7 +6,7 @@
 
 #include "page.h"
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 class Selection : public Page

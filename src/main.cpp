@@ -33,7 +33,7 @@ int main(int argc, char *argv[])
         if (fileNameSplitted.last().compare(QString("xoj"), Qt::CaseInsensitive) == 0) {
             success = w->loadXOJ(fileName);
         } else if (fileNameSplitted.last().compare(QString("moj"), Qt::CaseInsensitive) == 0) {
-            success = w->loadMOJ(fileName);
+            success = w->loadQInk(fileName);
         }
         if (!success) {
             QMessageBox errMsgBox;

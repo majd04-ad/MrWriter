@@ -12,9 +12,9 @@
 
 #include "element.h"
 
-#include "mrdoc.h"
+#include "qinkdoc.h"
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 /**

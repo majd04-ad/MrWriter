@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef MRDOC_H
-#define MRDOC_H
+#ifndef QINKDOC_H
+#define QINKDOC_H
 
 #include <QColor>
 #include <QVector>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 const QColor black = QColor(0, 0, 0);
@@ -36,8 +36,9 @@ const QVector<QString> standardColorNames = QVector<QString>() << "black"
                                                                << "yellow"
                                                                << "white";
 
-const QVector<QColor> standardColors = QVector<QColor>() << MrDoc::black << MrDoc::blue << MrDoc::red << MrDoc::green << MrDoc::gray << MrDoc::lightblue
-                                                         << MrDoc::lightgreen << MrDoc::magenta << MrDoc::orange << MrDoc::yellow << MrDoc::white;
+const QVector<QColor> standardColors = QVector<QColor>()
+    << QInkDoc::black << QInkDoc::blue << QInkDoc::red << QInkDoc::green << QInkDoc::gray << QInkDoc::lightblue << QInkDoc::lightgreen << QInkDoc::magenta
+    << QInkDoc::orange << QInkDoc::yellow << QInkDoc::white;
 
 const QVector<qreal> solidLinePattern = {1, 0};
 const QVector<qreal> dashLinePattern = {6, 3};
@@ -50,4 +51,4 @@ QColor stringToColor(QString colorString);
 
 }
 
-#endif // MRDOC_H
+#endif // QINKDOC_H

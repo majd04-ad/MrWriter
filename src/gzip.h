@@ -9,7 +9,7 @@
 
 #include <optional>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 // Compresses data into a gzip stream. Empty data stays empty; an empty result

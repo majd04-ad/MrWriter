@@ -21,7 +21,7 @@
 
 // static members
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 Document::Document()
@@ -120,7 +120,7 @@ bool Document::loadXOJ(QString fileName)
         if (reader.name() == u"background" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView color = attributes.value("", "color");
-            QColor newColor = MrDoc::stringToColor(color.toString());
+            QColor newColor = QInkDoc::stringToColor(color.toString());
             pages.back().setBackgroundColor(newColor);
         }
         if (reader.name() == u"stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
@@ -128,9 +128,9 @@ bool Document::loadXOJ(QString fileName)
             QStringView tool = attributes.value("", "tool");
             if (tool == u"pen") {
                 Stroke newStroke;
-                newStroke.pattern = MrDoc::solidLinePattern;
+                newStroke.pattern = QInkDoc::solidLinePattern;
                 QStringView color = attributes.value("", "color");
-                newStroke.color = MrDoc::stringToColor(color.toString());
+                newStroke.color = QInkDoc::stringToColor(color.toString());
                 QStringView strokeWidth = attributes.value("", "width");
                 QStringList strokeWidthList = strokeWidth.toString().split(" ");
                 newStroke.penWidth = strokeWidthList.at(0).toDouble();
@@ -194,7 +194,7 @@ bool Document::saveXOJ(QString fileName)
         writer.writeAttribute(QXmlStreamAttribute("height", QString::number(pages[i].height())));
         writer.writeEmptyElement("background");
         writer.writeAttribute(QXmlStreamAttribute("type", "solid"));
-        writer.writeAttribute(QXmlStreamAttribute("color", MrDoc::toRGBA(pages[i].backgroundColor().name(QColor::HexArgb))));
+        writer.writeAttribute(QXmlStreamAttribute("color", QInkDoc::toRGBA(pages[i].backgroundColor().name(QColor::HexArgb))));
         writer.writeAttribute(QXmlStreamAttribute("style", "plain"));
         writer.writeStartElement("layer");
 
@@ -203,7 +203,7 @@ bool Document::saveXOJ(QString fileName)
             if (nullptr != stroke) {
                 writer.writeStartElement("stroke");
                 writer.writeAttribute(QXmlStreamAttribute("tool", "pen"));
-                writer.writeAttribute(QXmlStreamAttribute("color", MrDoc::toRGBA(stroke->color.name(QColor::HexArgb))));
+                writer.writeAttribute(QXmlStreamAttribute("color", QInkDoc::toRGBA(stroke->color.name(QColor::HexArgb))));
                 qreal width = stroke->penWidth;
                 QString widthString;
                 widthString.append(QString::number(width));
@@ -241,7 +241,7 @@ bool Document::saveXOJ(QString fileName)
     }
 }
 
-bool Document::loadMOJ(QString fileName)
+bool Document::loadQInk(QString fileName)
 {
     m_fromNewerVersion = false;
 
@@ -298,7 +298,7 @@ bool Document::loadMOJ(QString fileName)
         if (reader.name() == u"background" && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView color = attributes.value("", "color");
-            QColor newColor = MrDoc::stringToColor(color.toString());
+            QColor newColor = QInkDoc::stringToColor(color.toString());
             pages.back().setBackgroundColor(newColor);
         }
         if (reader.name() == u"stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
@@ -343,7 +343,7 @@ bool Document::loadMOJ(QString fileName)
     }
 }
 
-bool Document::saveMOJ(QString fileName)
+bool Document::saveQInk(QString fileName)
 {
     QFile file(fileName);
     if (!file.open(QIODevice::WriteOnly)) {
@@ -373,7 +373,7 @@ bool Document::saveMOJ(QString fileName)
         writer.writeAttribute(QXmlStreamAttribute("height", QString::number(pages[i].height())));
         writer.writeEmptyElement("background");
         writer.writeAttribute(QXmlStreamAttribute("type", "solid"));
-        writer.writeAttribute(QXmlStreamAttribute("color", MrDoc::toRGBA(pages[i].backgroundColor().name(QColor::HexArgb))));
+        writer.writeAttribute(QXmlStreamAttribute("color", QInkDoc::toRGBA(pages[i].backgroundColor().name(QColor::HexArgb))));
         writer.writeAttribute(QXmlStreamAttribute("style", "plain"));
         writer.writeStartElement("layer");
 

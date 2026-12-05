@@ -115,12 +115,12 @@ void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
 
         QColor currentColor = mainWindow->currentColor();
 
-        ui->blackButton->setChecked(currentColor == MrDoc::black);
-        ui->blueButton->setChecked(currentColor == MrDoc::blue);
-        ui->redButton->setChecked(currentColor == MrDoc::red);
-        ui->greenButton->setChecked(currentColor == MrDoc::green);
-        ui->grayButton->setChecked(currentColor == MrDoc::gray);
-        ui->lightblueButton->setChecked(currentColor == MrDoc::lightblue);
+        ui->blackButton->setChecked(currentColor == QInkDoc::black);
+        ui->blueButton->setChecked(currentColor == QInkDoc::blue);
+        ui->redButton->setChecked(currentColor == QInkDoc::red);
+        ui->greenButton->setChecked(currentColor == QInkDoc::green);
+        ui->grayButton->setChecked(currentColor == QInkDoc::gray);
+        ui->lightblueButton->setChecked(currentColor == QInkDoc::lightblue);
 
         Widget::Tool currentTool = mainWindow->currentTool();
 

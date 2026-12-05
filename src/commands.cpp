@@ -25,7 +25,7 @@
  */
 AddElementCommand::AddElementCommand(Widget *newWidget,
                                      size_t newPageNum,
-                                     std::unique_ptr<MrDoc::Element> newElement,
+                                     std::unique_ptr<QInkDoc::Element> newElement,
                                      bool newAtEnd,
                                      size_t newElementNum,
                                      bool newUpdate,
@@ -111,7 +111,7 @@ void RemoveElementCommand::redo()
 ** CreateSelectionCommand
 */
 
-CreateSelectionCommand::CreateSelectionCommand(Widget *widget, size_t pageNum, const MrDoc::Selection &selection, QUndoCommand *parent)
+CreateSelectionCommand::CreateSelectionCommand(Widget *widget, size_t pageNum, const QInkDoc::Selection &selection, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
     setText(MainWindow::tr("Create Selection"));
@@ -346,7 +346,7 @@ void AddPageCommand::undo()
 
 void AddPageCommand::redo()
 {
-    page = MrDoc::Page();
+    page = QInkDoc::Page();
     size_t pageNumForSettings;
 
     if (pageNum == 0)
@@ -400,7 +400,7 @@ void RemovePageCommand::redo()
 ** RemovePageCommand
 */
 
-PasteCommand::PasteCommand(Widget *newWidget, const MrDoc::Selection &newSelection, QUndoCommand *parent)
+PasteCommand::PasteCommand(Widget *newWidget, const QInkDoc::Selection &newSelection, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
     setText(MainWindow::tr("Paste"));
@@ -446,7 +446,7 @@ void CutCommand::undo()
 void CutCommand::redo()
 {
     widget->m_clipboard = previousSelection;
-    widget->m_currentSelection = MrDoc::Selection();
+    widget->m_currentSelection = QInkDoc::Selection();
     widget->setCurrentState(Widget::State::IDLE);
 }
 
@@ -471,7 +471,7 @@ void DeleteCommand::undo()
 
 void DeleteCommand::redo()
 {
-    widget->m_currentSelection = MrDoc::Selection();
+    widget->m_currentSelection = QInkDoc::Selection();
     widget->setCurrentState(Widget::State::IDLE);
 }
 

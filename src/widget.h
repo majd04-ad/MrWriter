@@ -19,7 +19,7 @@
 #include <QWidget>
 
 #include "document.h"
-#include "mrdoc.h"
+#include "qinkdoc.h"
 #include "selection.h"
 #include "stroke.h"
 #include "text.h"
@@ -126,7 +126,7 @@ public:
     void setCurrentColor(QColor newColor);
     QColor currentColor();
 
-    void setDocument(const MrDoc::Document &newDocument);
+    void setDocument(const QInkDoc::Document &newDocument);
 
     void newFile();
 
@@ -221,7 +221,7 @@ public:
     static constexpr qreal m_thickPenWidth = 2.26;
     static constexpr qreal m_veryThickPenWidth = 5.67;
 
-    MrDoc::Document m_currentDocument;
+    QInkDoc::Document m_currentDocument;
     std::vector<QPixmap> m_pageBuffer;
     QPixmap m_currentPageOverlay;
     std::vector<QImage> m_pageImageBuffer;
@@ -236,10 +236,10 @@ public:
 
     QFont m_currentFont;
 
-    MrDoc::Selection m_currentSelection;
+    QInkDoc::Selection m_currentSelection;
     // The elements copied or cut, shared by all windows so that they can be pasted in any.
-    static MrDoc::Selection &clipboard();
-    MrDoc::Selection &m_clipboard = clipboard();
+    static QInkDoc::Selection &clipboard();
+    QInkDoc::Selection &m_clipboard = clipboard();
 
     size_t m_selectingOnPage;
 
@@ -321,7 +321,7 @@ private:
     void continueRotatingSelection(QPointF mousePos);
     void stopRotatingSelection(QPointF mousePos);
 
-    void startResizingSelection(QPointF mousePos, MrDoc::Selection::GrabZone grabZone);
+    void startResizingSelection(QPointF mousePos, QInkDoc::Selection::GrabZone grabZone);
     void continueResizingSelection(QPointF mousePos);
     void stopResizingSelection(QPointF mousePos);
 
@@ -348,7 +348,7 @@ private:
 
     bool m_inputEnabled = true;
 
-    QVector<qreal> m_currentPattern = MrDoc::solidLinePattern;
+    QVector<qreal> m_currentPattern = QInkDoc::solidLinePattern;
 
     QCursor m_penCursor;
     QCursor m_circleCursor;
@@ -356,10 +356,10 @@ private:
     QCursor m_eraserCursor;
     QCursor m_strokeEraserCursor;
 
-    MrDoc::Stroke m_currentStroke;
+    QInkDoc::Stroke m_currentStroke;
     QRect m_currentUpdateRect;
 
-    MrDoc::Text m_currentText;
+    QInkDoc::Text m_currentText;
 
     State m_currentState;
 
@@ -372,7 +372,7 @@ private:
     // onto one.
     bool m_drawingPageChosen = false;
     qreal m_previousPressure = 0.0;
-    std::vector<MrDoc::Stroke> m_finishedStrokes;
+    std::vector<QInkDoc::Stroke> m_finishedStrokes;
 
     Tool m_currentTool;
     Tool m_previousTool;
@@ -390,7 +390,7 @@ private:
     QPointF m_firstMousePos;
     QPointF m_previousMousePos;
     QPointF m_previousPagePos;
-    MrDoc::Selection::GrabZone m_grabZone = MrDoc::Selection::GrabZone::None;
+    QInkDoc::Selection::GrabZone m_grabZone = QInkDoc::Selection::GrabZone::None;
 
     QPlainTextEdit *m_textEdit;
 };

@@ -10,7 +10,7 @@
 #include <QtMath>
 #include <iostream>
 
-namespace MrDoc
+namespace QInkDoc
 {
 
 Selection::Selection()
@@ -189,7 +189,7 @@ void Selection::paint(QPainter &painter, qreal zoom, QRectF region)
     pen.setStyle(Qt::DashLine);
     pen.setWidth(2);
     pen.setCapStyle(Qt::RoundCap);
-    if (MrWriter::polygonIsClockwise(selectionPolygon()) && !m_finalized) {
+    if (QInk::polygonIsClockwise(selectionPolygon()) && !m_finalized) {
         painter.setBrush(QBrush(QColor(255, 127, 127, 50), Qt::SolidPattern));
     } else if (!m_finalized) {
         painter.setBrush(QBrush(QColor(127, 255, 127, 50), Qt::SolidPattern));

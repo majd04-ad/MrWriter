@@ -6,8 +6,8 @@
 // helpers in tools.h. Like the file format tests, they pin current behavior.
 
 #include "image.h"
-#include "mrdoc.h"
 #include "page.h"
+#include "qinkdoc.h"
 #include "selection.h"
 #include "stroke.h"
 #include "text.h"
@@ -19,25 +19,25 @@
 
 #include <algorithm>
 
-using MrDoc::Page;
-using MrDoc::Stroke;
+using QInkDoc::Page;
+using QInkDoc::Stroke;
 
 namespace
 {
 
-Stroke makeStroke(QPolygonF points, qreal penWidth = 1.0, QColor color = MrDoc::black)
+Stroke makeStroke(QPolygonF points, qreal penWidth = 1.0, QColor color = QInkDoc::black)
 {
     Stroke stroke;
     stroke.points = points;
     stroke.pressures = QVector<qreal>(points.size(), 1.0);
     stroke.color = color;
     stroke.penWidth = penWidth;
-    stroke.pattern = MrDoc::solidLinePattern;
+    stroke.pattern = QInkDoc::solidLinePattern;
     return stroke;
 }
 
 // A horizontal stroke from (x, y) to (x + 10, y), used to tell elements apart by position.
-std::unique_ptr<MrDoc::Element> strokeAt(qreal x, qreal y)
+std::unique_ptr<QInkDoc::Element> strokeAt(qreal x, qreal y)
 {
     return makeStroke(QPolygonF({QPointF(x, y), QPointF(x + 10, y)})).clone();
 }
@@ -132,7 +132,7 @@ void TestModel::pageElementOrder()
     page.removeLastElement();
     QCOMPARE(firstXs(page), QList<qreal>({20}));
 
-    std::vector<std::unique_ptr<MrDoc::Element>> more;
+    std::vector<std::unique_ptr<QInkDoc::Element>> more;
     more.push_back(strokeAt(1, 0));
     more.push_back(strokeAt(2, 0));
     page.appendElements(more);
@@ -165,7 +165,7 @@ void TestModel::pageCopyIsDeep()
 {
     Page page;
     page.setWidth(300);
-    page.setBackgroundColor(MrDoc::yellow);
+    page.setBackgroundColor(QInkDoc::yellow);
     page.appendElement(strokeAt(10, 10));
 
     Page copy(page);
@@ -178,7 +178,7 @@ void TestModel::pageCopyIsDeep()
 
     for (Page *other : {&copy, &assigned}) {
         QCOMPARE(other->width(), 300.0);
-        QCOMPARE(other->backgroundColor(), MrDoc::yellow);
+        QCOMPARE(other->backgroundColor(), QInkDoc::yellow);
         QCOMPARE(other->elements().size(), size_t(1));
         QCOMPARE(firstX(*other, 0), 10.0);
         QCOMPARE(dynamic_cast<const Stroke *>(other->elements().at(0).get())->penWidth, 1.0);
@@ -206,8 +206,8 @@ void TestModel::lassoSelection()
     page.appendElement(strokeAt(200, 200)); // outside
     page.appendElement(strokeAt(45, 20)); // crosses the right edge at x = 50
 
-    QVERIFY(MrWriter::polygonIsClockwise(lasso(QRectF(0, 0, 50, 50), true)));
-    QVERIFY(!MrWriter::polygonIsClockwise(lasso(QRectF(0, 0, 50, 50), false)));
+    QVERIFY(QInk::polygonIsClockwise(lasso(QRectF(0, 0, 50, 50), true)));
+    QVERIFY(!QInk::polygonIsClockwise(lasso(QRectF(0, 0, 50, 50), false)));
 
     const auto found = page.getElements(lasso(QRectF(0, 0, 50, 50), clockwise));
     QList<qreal> xs;
@@ -242,33 +242,33 @@ void TestModel::changeElementProperties()
 {
     Page page;
     page.appendElement(strokeAt(10, 10));
-    MrDoc::Text text;
+    QInkDoc::Text text;
     text.m_text = QStringLiteral("text");
-    text.m_color = MrDoc::black;
+    text.m_color = QInkDoc::black;
     page.appendElement(text.clone());
 
     QVERIFY(page.changePenWidth(0, 3.0));
-    QVERIFY(page.changeStrokeColor(0, MrDoc::red));
-    QVERIFY(page.changeStrokePattern(0, MrDoc::dotLinePattern));
+    QVERIFY(page.changeStrokeColor(0, QInkDoc::red));
+    QVERIFY(page.changeStrokePattern(0, QInkDoc::dotLinePattern));
     auto stroke = dynamic_cast<const Stroke *>(page.elements().at(0).get());
     QCOMPARE(stroke->penWidth, 3.0);
-    QCOMPARE(stroke->color, MrDoc::red);
-    QCOMPARE(stroke->pattern, MrDoc::dotLinePattern);
+    QCOMPARE(stroke->color, QInkDoc::red);
+    QCOMPARE(stroke->pattern, QInkDoc::dotLinePattern);
 
     const QFont font(QStringLiteral("Sans Serif"), 20);
     QVERIFY(page.changeFont(1, font));
     QVERIFY(!page.changeFont(0, font));
     QVERIFY(!page.changePenWidth(1, 3.0));
-    QVERIFY(!page.changeStrokePattern(1, MrDoc::dotLinePattern));
+    QVERIFY(!page.changeStrokePattern(1, QInkDoc::dotLinePattern));
 
-    QVERIFY(page.changeStrokeColor(1, MrDoc::blue));
-    auto changedText = dynamic_cast<const MrDoc::Text *>(page.elements().at(1).get());
-    QCOMPARE(changedText->m_color, MrDoc::blue);
+    QVERIFY(page.changeStrokeColor(1, QInkDoc::blue));
+    auto changedText = dynamic_cast<const QInkDoc::Text *>(page.elements().at(1).get());
+    QCOMPARE(changedText->m_color, QInkDoc::blue);
     QCOMPARE(changedText->m_font, font);
 
     QVERIFY(!page.changePenWidth(2, 3.0));
-    QVERIFY(!page.changeStrokeColor(2, MrDoc::red));
-    QVERIFY(!page.changeStrokePattern(2, MrDoc::dotLinePattern));
+    QVERIFY(!page.changeStrokeColor(2, QInkDoc::red));
+    QVERIFY(!page.changeStrokePattern(2, QInkDoc::dotLinePattern));
     QVERIFY(!page.changeFont(2, font));
 }
 
@@ -313,7 +313,7 @@ void TestModel::strokeFinalizeCollapsesTinyStrokes()
 
 void TestModel::imageGeometryFollowsTransform()
 {
-    MrDoc::Image image(QPointF(5, 6));
+    QInkDoc::Image image(QPointF(5, 6));
     image.m_image = QImage(4, 3, QImage::Format_ARGB32);
     QCOMPARE(image.boundingRect(), QRectF(5, 6, 4, 3));
 
@@ -330,7 +330,7 @@ void TestModel::imageGeometryFollowsTransform()
 
 void TestModel::textGeometryFollowsTransform()
 {
-    MrDoc::Text text;
+    QInkDoc::Text text;
     text.m_text = QStringLiteral("Hello");
     text.m_font = QFont(QStringLiteral("Sans Serif"), 12);
     const QRectF untransformed = text.boundingRect();
@@ -343,7 +343,7 @@ void TestModel::textGeometryFollowsTransform()
 
 void TestModel::selectionTransformMovesElements()
 {
-    MrDoc::Selection selection;
+    QInkDoc::Selection selection;
     selection.appendElement(strokeAt(10, 10));
     selection.setSelectionPolygon(QPolygonF(QRectF(0, 0, 30, 30)));
     QVERIFY(!selection.empty());
@@ -356,20 +356,20 @@ void TestModel::selectionTransformMovesElements()
     QCOMPARE(firstX(selection, 0), 110.0);
     QCOMPARE(dynamic_cast<const Stroke *>(selection.elements().at(0).get())->points.first().y(), 210.0);
 
-    QVERIFY(MrDoc::Selection().empty());
+    QVERIFY(QInkDoc::Selection().empty());
 }
 
 void TestModel::selectionFinalizeWrapsElements()
 {
     // Finalizing replaces the lasso by the elements' bounding box, padded when it is
     // narrower or lower than 10 points.
-    MrDoc::Selection wide;
+    QInkDoc::Selection wide;
     wide.appendElement(makeStroke(QPolygonF({QPointF(10, 10), QPointF(60, 60)}), 1.0).clone());
     wide.setSelectionPolygon(lasso(QRectF(0, 0, 100, 100), true));
     wide.finalize();
     QCOMPARE(wide.boundingRect(), QRectF(9, 9, 52, 52));
 
-    MrDoc::Selection flat;
+    QInkDoc::Selection flat;
     flat.appendElement(strokeAt(10, 10));
     flat.finalize();
     QCOMPARE(flat.boundingRect(), QRectF(9, 9, 12, 2).adjusted(-10, -10, 10, 10));
@@ -377,8 +377,8 @@ void TestModel::selectionFinalizeWrapsElements()
 
 void TestModel::selectionGrabZones()
 {
-    using Zone = MrDoc::Selection::GrabZone;
-    MrDoc::Selection selection;
+    using Zone = QInkDoc::Selection::GrabZone;
+    QInkDoc::Selection selection;
     selection.setSelectionPolygon(QPolygonF(QRectF(100, 100, 50, 40)));
 
     // Handles are 10 pixels wide, so 10 points at zoom 1 and 5 points at zoom 2.
@@ -399,43 +399,43 @@ void TestModel::selectionGrabZones()
 void TestModel::polygonHelpers()
 {
     const QPolygonF square = lasso(QRectF(0, 0, 10, 10), true);
-    QCOMPARE(MrWriter::polygonSignedArea(square), 200.0);
-    QCOMPARE(MrWriter::polygonSignedArea(lasso(QRectF(0, 0, 10, 10), false)), -200.0);
-    QCOMPARE(MrWriter::polygonSignedArea(QPolygonF({QPointF(1, 1)})), 0.0);
+    QCOMPARE(QInk::polygonSignedArea(square), 200.0);
+    QCOMPARE(QInk::polygonSignedArea(lasso(QRectF(0, 0, 10, 10), false)), -200.0);
+    QCOMPARE(QInk::polygonSignedArea(QPolygonF({QPointF(1, 1)})), 0.0);
 
-    QVERIFY(MrWriter::polygonLinesIntersect(QPolygonF({QPointF(5, -5), QPointF(5, 5)}), square));
-    QVERIFY(MrWriter::polygonLinesIntersect(QPolygonF({QPointF(15, 5), QPointF(5, 5)}), square));
+    QVERIFY(QInk::polygonLinesIntersect(QPolygonF({QPointF(5, -5), QPointF(5, 5)}), square));
+    QVERIFY(QInk::polygonLinesIntersect(QPolygonF({QPointF(15, 5), QPointF(5, 5)}), square));
     // The polygon is closed: its edge from the last point back to the first (here the
     // left side of the square) counts, whether or not the polygon repeats its first point.
-    QVERIFY(MrWriter::polygonLinesIntersect(QPolygonF({QPointF(-5, 5), QPointF(5, 5)}), square));
+    QVERIFY(QInk::polygonLinesIntersect(QPolygonF({QPointF(-5, 5), QPointF(5, 5)}), square));
     QVERIFY(!square.isClosed());
     // The line is open: a line that only crosses where its ends would join does not count.
-    QVERIFY(!MrWriter::polygonLinesIntersect(QPolygonF({QPointF(-5, 2), QPointF(5, 2), QPointF(5, 8), QPointF(-5, 8)}), lasso(QRectF(-6, 4, 2, 2), true)));
-    QVERIFY(!MrWriter::polygonLinesIntersect(QPolygonF({QPointF(2, 5), QPointF(8, 5)}), square));
-    QVERIFY(!MrWriter::polygonLinesIntersect(QPolygonF({QPointF(20, 5), QPointF(30, 5)}), square));
+    QVERIFY(!QInk::polygonLinesIntersect(QPolygonF({QPointF(-5, 2), QPointF(5, 2), QPointF(5, 8), QPointF(-5, 8)}), lasso(QRectF(-6, 4, 2, 2), true)));
+    QVERIFY(!QInk::polygonLinesIntersect(QPolygonF({QPointF(2, 5), QPointF(8, 5)}), square));
+    QVERIFY(!QInk::polygonLinesIntersect(QPolygonF({QPointF(20, 5), QPointF(30, 5)}), square));
 }
 
 void TestModel::transformStringRoundTrip()
 {
     QTransform transform(1.5, 0.25, 0, -0.5, 2, 0, 10.125, -20, 1);
-    const QString string = MrWriter::transformToString(transform);
+    const QString string = QInk::transformToString(transform);
     QCOMPARE(string, QStringLiteral("1.5 0.25 0 -0.5 2 0 10.125 -20 1"));
-    QCOMPARE(MrWriter::stringToTransform(string), transform);
+    QCOMPARE(QInk::stringToTransform(string), transform);
 
     // Too few numbers give the identity.
-    QCOMPARE(MrWriter::stringToTransform(QStringLiteral("1 2 3")), QTransform());
+    QCOMPARE(QInk::stringToTransform(QStringLiteral("1 2 3")), QTransform());
 
     // reallyScaleTransform scales the linear part and the translation, not the projective column.
-    QCOMPARE(MrWriter::reallyScaleTransform(transform, 2.0), QTransform(3, 0.5, 0, -1, 4, 0, 20.25, -40, 1));
+    QCOMPARE(QInk::reallyScaleTransform(transform, 2.0), QTransform(3, 0.5, 0, -1, 4, 0, 20.25, -40, 1));
 }
 
 void TestModel::imageTransparency()
 {
     QImage image(3, 2, QImage::Format_ARGB32);
     image.fill(QColor(10, 20, 30));
-    QVERIFY(!MrWriter::hasTransparancy(image));
+    QVERIFY(!QInk::hasTransparancy(image));
     image.setPixelColor(2, 1, QColor(10, 20, 30, 254));
-    QVERIFY(MrWriter::hasTransparancy(image));
+    QVERIFY(QInk::hasTransparancy(image));
 }
 
 void TestModel::pagePaintsOnlyElementsInRegion()
@@ -443,8 +443,8 @@ void TestModel::pagePaintsOnlyElementsInRegion()
     Page page;
     page.setWidth(100);
     page.setHeight(100);
-    page.appendElement(makeStroke(QPolygonF({QPointF(10, 10), QPointF(40, 10)}), 4.0, MrDoc::red).clone());
-    page.appendElement(makeStroke(QPolygonF({QPointF(60, 80), QPointF(90, 80)}), 4.0, MrDoc::blue).clone());
+    page.appendElement(makeStroke(QPolygonF({QPointF(10, 10), QPointF(40, 10)}), 4.0, QInkDoc::red).clone());
+    page.appendElement(makeStroke(QPolygonF({QPointF(60, 80), QPointF(90, 80)}), 4.0, QInkDoc::blue).clone());
 
     const auto render = [&page](qreal zoom, QRectF region) {
         QImage image(int(100 * zoom), int(100 * zoom), QImage::Format_ARGB32);
@@ -455,17 +455,17 @@ void TestModel::pagePaintsOnlyElementsInRegion()
     };
 
     QImage all = render(1.0, QRectF());
-    QCOMPARE(all.pixelColor(25, 10), MrDoc::red);
-    QCOMPARE(all.pixelColor(75, 80), MrDoc::blue);
+    QCOMPARE(all.pixelColor(25, 10), QInkDoc::red);
+    QCOMPARE(all.pixelColor(75, 80), QInkDoc::blue);
     QCOMPARE(all.pixelColor(50, 50), QColor(Qt::white));
 
     QImage zoomed = render(2.0, QRectF());
-    QCOMPARE(zoomed.pixelColor(50, 20), MrDoc::red);
-    QCOMPARE(zoomed.pixelColor(150, 160), MrDoc::blue);
+    QCOMPARE(zoomed.pixelColor(50, 20), QInkDoc::red);
+    QCOMPARE(zoomed.pixelColor(150, 160), QInkDoc::blue);
 
     // Only elements whose bounding box meets the region are painted.
     QImage clipped = render(1.0, QRectF(0, 0, 50, 50));
-    QCOMPARE(clipped.pixelColor(25, 10), MrDoc::red);
+    QCOMPARE(clipped.pixelColor(25, 10), QInkDoc::red);
     QCOMPARE(clipped.pixelColor(75, 80), QColor(Qt::white));
 }
 
