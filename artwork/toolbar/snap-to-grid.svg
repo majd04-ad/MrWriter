@@ -1,0 +1,19 @@
+<!--
+SPDX-FileCopyrightText: 2026 Majd Abu Diab
+SPDX-License-Identifier: LGPL-3.0-or-later
+Snap to grid, drawn for QInk in the style of the Breeze icons: show-grid's dots, with a ring
+around the middle one that a point snaps to.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <defs id="defs3051">
+    <style type="text/css" id="current-color-scheme">
+      .ColorScheme-Text {
+        color:#232629;
+      }
+      </style>
+  </defs>
+  <g transform="translate(1,1)">
+    <path style="fill:currentColor;fill-opacity:1;stroke:none" d="M2 2h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm-16 8h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2zm-16 8h2v2h-2zm8 0h2v2h-2zm8 0h2v2h-2z" class="ColorScheme-Text"/>
+    <path style="fill:currentColor;fill-opacity:1;stroke:none;fill-rule:evenodd" d="M11 6.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zm0 1a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7z" class="ColorScheme-Text"/>
+  </g>
+</svg>

@@ -65,7 +65,7 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Svg)
 find_package(ZLIB REQUIRED)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -167,6 +167,12 @@ add_library(QInkApp STATIC
     src/app/ui/settingsdialog.ui
     )
 target_link_libraries(QInkApp PUBLIC QInkCore Qt6::Widgets Qt6::Core Qt6::Gui)
+# Draws the bundled toolbar icons (src/app/ui/icons.cpp).
+target_link_libraries(QInkApp PRIVATE Qt6::Svg)
+# The toolbar icons QInk shows where the desktop theme has none (artwork/toolbar/README.md),
+# in the library so that the tests have them too.
+file(GLOB toolbar_icons CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/artwork/toolbar/*.svg)
+qt_add_resources(QInkApp toolbar_icons PREFIX /toolbar BASE ${CMAKE_SOURCE_DIR}/artwork/toolbar FILES ${toolbar_icons})
 qink_target_defaults(QInkApp)
 
 set(SOURCES
