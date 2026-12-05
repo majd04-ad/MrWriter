@@ -12,6 +12,14 @@
 #define MAJOR_VERSION 0
 #define MINOR_VERSION 0
 #define PATCH_VERSION 9
+// A pre-release's label, such as "-beta.1", or "" for a release. Shown after the version;
+// documents record the version without it.
+#define VERSION_SUFFIX ""
+
+#define QINK_STRINGIFY_(x) #x
+#define QINK_STRINGIFY(x) QINK_STRINGIFY_(x)
+// The version as shown to users, such as "0.1.0-beta.1".
+#define DISPLAY_VERSION QINK_STRINGIFY(MAJOR_VERSION) "." QINK_STRINGIFY(MINOR_VERSION) "." QINK_STRINGIFY(PATCH_VERSION) VERSION_SUFFIX
 
 // The version of QInk's format (.qink, called .moj while this project was MrWriter), saved as the
 // docversion attribute. Raise it when the format changes, so that this and later builds warn when

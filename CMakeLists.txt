@@ -14,6 +14,8 @@ set(ver_minor ${CMAKE_MATCH_1})
 string(REGEX MATCH "PATCH_VERSION ([0-9]*)" _ ${ver})
 set(ver_patch ${CMAKE_MATCH_1})
 
+string(REGEX MATCH "VERSION_SUFFIX \"([^\"]*)\"" _ ${ver})
+set(ver_suffix ${CMAKE_MATCH_1})
 set(QINK_VERSION "${ver_major}.${ver_minor}.${ver_patch}")
 
 project(QInk VERSION ${QINK_VERSION})
@@ -23,7 +25,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-message("                     -=   QInk ${QINK_VERSION}   =-")
+message("                     -=   QInk ${QINK_VERSION}${ver_suffix}   =-")
 message("0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0")
 message(",                                                          ,")
 message(",         ........................................         ,")

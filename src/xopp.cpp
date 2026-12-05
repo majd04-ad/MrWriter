@@ -498,7 +498,7 @@ bool saveXopp(Document &document, const QString &fileName, XoppLosses &losses)
     QXmlStreamWriter writer(&xml);
     writer.writeStartDocument(QStringLiteral("1.0"), false);
     writer.writeStartElement(QStringLiteral("xournal"));
-    writer.writeAttribute(QStringLiteral("creator"), QStringLiteral(PRODUCT_NAME " %1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION));
+    writer.writeAttribute(QStringLiteral("creator"), QStringLiteral(PRODUCT_NAME " " DISPLAY_VERSION));
     // The format version Xournal++ 1.3 writes.
     writer.writeAttribute(QStringLiteral("fileversion"), QStringLiteral("4"));
     writer.writeTextElement(QStringLiteral("title"), QStringLiteral("Xournal++ document, saved by " PRODUCT_NAME " - see " PRODUCT_URL));

@@ -496,8 +496,7 @@ void TestXopp::exportWritesXournalFormat()
     QVERIFY(file.open(QIODevice::ReadOnly));
     QVERIFY(file.read(2) == QByteArray("\x1f\x8b"));
     const QString xml = QString::fromUtf8(decompressedFile(fileName));
-    QVERIFY2(xml.contains(QStringLiteral(R"(<xournal creator="QInk %1.%2.%3" fileversion="4">)").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION)),
-             qPrintable(xml));
+    QVERIFY2(xml.contains(QStringLiteral(R"(<xournal creator="QInk )" DISPLAY_VERSION R"(" fileversion="4">)")), qPrintable(xml));
     QVERIFY(xml.contains(QStringLiteral(R"(<page width="595" height="842">)")));
     QVERIFY(xml.contains(QStringLiteral(R"(<background type="solid" color="#a0e8ffff" style="plain"/>)")));
     QCOMPARE(xml.count(QStringLiteral("<layer>")), 1);

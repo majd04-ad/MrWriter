@@ -24,18 +24,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      # A tag's version must be the one in src/version.h, with an optional label (-beta.1).
-      # Other builds are named after the commit (0.0.9-38-g0746e67).
+      # A tag must name the version in src/version.h with its suffix (v0.1.0-beta.1). Other
+      # builds are named after the commit (0.1.0-12-g0746e67).
       - name: Version
         id: version
         run: |
           major=$(sed -n 's/^#define MAJOR_VERSION \([0-9]*\)$/\1/p' src/version.h)
           minor=$(sed -n 's/^#define MINOR_VERSION \([0-9]*\)$/\1/p' src/version.h)
           patch=$(sed -n 's/^#define PATCH_VERSION \([0-9]*\)$/\1/p' src/version.h)
+          suffix=$(sed -n 's/^#define VERSION_SUFFIX "\(.*\)"$/\1/p' src/version.h)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"
-            if [[ "${version%%-*}" != "$major.$minor.$patch" ]]; then
-              echo "::error::Tag $GITHUB_REF_NAME does not match src/version.h ($major.$minor.$patch)"
+            if [[ "$version" != "$major.$minor.$patch$suffix" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match src/version.h ($major.$minor.$patch$suffix)"
               exit 1
             fi
           else

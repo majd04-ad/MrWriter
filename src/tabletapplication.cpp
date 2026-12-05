@@ -19,7 +19,7 @@ TabletApplication::TabletApplication(int &argc, char **argv)
     // Names the desktop entry (artwork/io.github.majd04_ad.QInk.desktop), which Wayland uses as the
     // app ID to match windows to QInk's name and icon.
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.majd04_ad.QInk"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("%1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION));
+    QCoreApplication::setApplicationVersion(QStringLiteral(DISPLAY_VERSION));
     AppSettings::migrateFromMrWriter();
 }
 

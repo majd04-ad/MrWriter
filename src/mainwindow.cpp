@@ -1303,12 +1303,7 @@ void MainWindow::help()
 
 void MainWindow::about()
 {
-    QString version;
-    version = version.append(QString::number(MAJOR_VERSION));
-    version = version.append(".");
-    version = version.append(QString::number(MINOR_VERSION));
-    version = version.append(".");
-    version = version.append(QString::number(PATCH_VERSION));
+    const QString version = QStringLiteral(DISPLAY_VERSION);
     QMessageBox msgBox(this);
     msgBox.setWindowTitle("About");
     msgBox.setTextFormat(Qt::RichText); // this is what makes the links clickable
