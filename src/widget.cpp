@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "widget.h"
 #include "commands.h"
 #include "image.h"
 #include "keypresseater.h"
@@ -137,11 +138,36 @@ Widget::Widget(QScrollArea *scrollArea)
     });
     m_textEdit->hide();
 
+    // What the undo commands change in the editor, the canvas shows.
+    connect(&m_editor, &QInkDoc::Editor::pageInserted, this, [this](size_t pageNum) {
+        m_pageBuffer.insert(m_pageBuffer.begin() + static_cast<long>(pageNum), QPixmap());
+        updateBuffer(pageNum);
+        resize(getWidgetGeometry().size()); // the scroll area places it
+        update();
+    });
+    connect(&m_editor, &QInkDoc::Editor::pageRemoved, this, [this](size_t pageNum) {
+        m_pageBuffer.erase(m_pageBuffer.begin() + static_cast<long>(pageNum));
+        updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
+        resize(getWidgetGeometry().size());
+        update();
+    });
+    connect(&m_editor, &QInkDoc::Editor::pageChanged, this, [this](size_t pageNum) {
+        updateBuffer(pageNum);
+        resize(getWidgetGeometry().size());
+    });
+    connect(&m_editor, &QInkDoc::Editor::selectionShown, this, [this](bool shown) {
+        if (shown) {
+            m_editor.selection().updateBuffer(m_zoom);
+        }
+        setCurrentState(shown ? State::SELECTED : State::IDLE);
+        update();
+    });
+
     m_currentTool = Tool::PEN;
     m_previousTool = Tool::NONE;
     setCursor(QCursor(penCursorBitmap));
 
-    m_currentDocument = QInkDoc::Document();
+    m_editor.document() = QInkDoc::Document();
 
     m_currentPenWidth = 1.41;
     m_currentColor = QColor(0, 0, 0);
@@ -225,15 +251,15 @@ bool Widget::pageVisible(size_t buffNum) const
 void Widget::updateAllPageBuffers(bool force)
 {
     if (m_pageBuffer.empty()) {
-        for (size_t pageNum = 0; pageNum < m_currentDocument.pages.size(); ++pageNum) {
+        for (size_t pageNum = 0; pageNum < m_editor.document().pages.size(); ++pageNum) {
             m_pageBuffer.push_back(QPixmap(0, 0));
         }
     }
-    for (size_t pageNum = 0; pageNum < m_currentDocument.pages.size(); ++pageNum) {
+    for (size_t pageNum = 0; pageNum < m_editor.document().pages.size(); ++pageNum) {
         if (pageVisible(pageNum)) {
             if (force
-                || (m_pageBuffer.at(pageNum).width() != m_currentDocument.pages.at(pageNum).pixelWidth(m_zoom, devicePixelRatio())
-                    || m_pageBuffer.at(pageNum).height() != m_currentDocument.pages.at(pageNum).pixelHeight(m_zoom, devicePixelRatio()))) {
+                || (m_pageBuffer.at(pageNum).width() != m_editor.document().pages.at(pageNum).pixelWidth(m_zoom, devicePixelRatio())
+                    || m_pageBuffer.at(pageNum).height() != m_editor.document().pages.at(pageNum).pixelHeight(m_zoom, devicePixelRatio()))) {
                 updateBuffer(pageNum);
             }
         } else {
@@ -247,7 +273,7 @@ void Widget::updateAllPageBuffers(bool force)
  */
 void Widget::updateImageBuffer(size_t buffNum)
 {
-    const auto &page = m_currentDocument.pages.at(buffNum);
+    const auto &page = m_editor.document().pages.at(buffNum);
     int pixelWidth = page.pixelWidth(m_zoom, devicePixelRatio());
     int pixelHeight = page.pixelHeight(m_zoom, devicePixelRatio());
     QImage image(pixelWidth, pixelHeight, QImage::Format_ARGB32_Premultiplied);
@@ -263,7 +289,7 @@ void Widget::updateImageBuffer(size_t buffNum)
         drawGrid(painter, buffNum);
     }
 
-    m_currentDocument.pages[buffNum].paint(painter, m_zoom);
+    m_editor.document().pages[buffNum].paint(painter, m_zoom);
 
     painter.end();
 
@@ -274,7 +300,7 @@ void Widget::updateImageBuffer(size_t buffNum)
 
 void Widget::updateBuffer(size_t buffNum)
 {
-    const auto &page = m_currentDocument.pages.at(buffNum);
+    const auto &page = m_editor.document().pages.at(buffNum);
     int pixelWidth = page.pixelWidth(m_zoom, devicePixelRatio());
     int pixelHeight = page.pixelHeight(m_zoom, devicePixelRatio());
     QPixmap pixmap(pixelWidth, pixelHeight);
@@ -290,7 +316,7 @@ void Widget::updateBuffer(size_t buffNum)
         drawGrid(painter, buffNum);
     }
 
-    m_currentDocument.pages[buffNum].paint(painter, m_zoom);
+    m_editor.document().pages[buffNum].paint(painter, m_zoom);
 
     painter.end();
 
@@ -305,26 +331,26 @@ void Widget::updateBufferRegion(size_t buffNum, QRectF const &clipRect)
     painter.setClipRect(clipRect);
     painter.setClipping(true);
 
-    painter.fillRect(clipRect, m_currentDocument.pages.at(buffNum).backgroundColor());
+    painter.fillRect(clipRect, m_editor.document().pages.at(buffNum).backgroundColor());
 
     if (m_showGrid) {
         drawGrid(painter, buffNum);
     }
 
     QRectF paintRect = QRectF(clipRect.topLeft() / m_zoom, clipRect.bottomRight() / m_zoom);
-    m_currentDocument.pages[buffNum].paint(painter, m_zoom, paintRect);
+    m_editor.document().pages[buffNum].paint(painter, m_zoom, paintRect);
 
     painter.end();
 }
 
 void Widget::updateAllDirtyBuffers()
 {
-    for (size_t buffNum = 0; buffNum < m_currentDocument.pages.size(); ++buffNum) {
-        QRectF const &dirtyRect = m_currentDocument.pages.at(buffNum).dirtyRect();
+    for (size_t buffNum = 0; buffNum < m_editor.document().pages.size(); ++buffNum) {
+        QRectF const &dirtyRect = m_editor.document().pages.at(buffNum).dirtyRect();
         if (!dirtyRect.isNull()) {
             QRectF dirtyBufferRect = QRectF(dirtyRect.topLeft() * m_zoom, dirtyRect.bottomRight() * m_zoom);
             updateBufferRegion(buffNum, dirtyBufferRect);
-            m_currentDocument.pages[buffNum].clearDirtyRect();
+            m_editor.document().pages[buffNum].clearDirtyRect();
         }
     }
     update();
@@ -332,7 +358,7 @@ void Widget::updateAllDirtyBuffers()
 
 void Widget::drawGrid(QPainter &painter, size_t buffNum)
 {
-    const auto &page = m_currentDocument.pages.at(buffNum);
+    const auto &page = m_editor.document().pages.at(buffNum);
     int pixelWidth = page.pixelWidth(m_zoom, devicePixelRatio());
     int pixelHeight = page.pixelHeight(m_zoom, devicePixelRatio());
 
@@ -380,9 +406,9 @@ QRect Widget::getWidgetGeometry() const
     int width = 0;
     int height = 0;
     for (size_t i = 0; i < static_cast<size_t>(m_pageBuffer.size()); ++i) {
-        height += m_currentDocument.pages.at(i).pixelHeight(m_zoom, 1) + PAGE_GAP;
-        if (m_currentDocument.pages.at(i).pixelWidth(m_zoom, 1) > width) {
-            width = m_currentDocument.pages.at(i).pixelWidth(m_zoom, 1);
+        height += m_editor.document().pages.at(i).pixelHeight(m_zoom, 1) + PAGE_GAP;
+        if (m_editor.document().pages.at(i).pixelWidth(m_zoom, 1) > width) {
+            width = m_editor.document().pages.at(i).pixelWidth(m_zoom, 1);
         }
     }
     height -= PAGE_GAP;
@@ -411,7 +437,7 @@ void Widget::paintEvent(QPaintEvent *event)
                 const QRectF rectSource((rectTarget.topLeft() - pageRect.topLeft()) * dpr, rectTarget.size() * dpr);
                 painter.drawPixmap(rectTarget, buffer, rectSource);
             }
-            pageTop += m_currentDocument.pages.at(i).pixelHeight(m_zoom, 1) + PAGE_GAP;
+            pageTop += m_editor.document().pages.at(i).pixelHeight(m_zoom, 1) + PAGE_GAP;
         }
 
         return;
@@ -436,11 +462,11 @@ void Widget::paintEvent(QPaintEvent *event)
 
         if ((m_currentState == State::SELECTING || m_currentState == State::SELECTED || m_currentState == State::MOVING_SELECTION
              || m_currentState == State::RESIZING_SELECTION || m_currentState == State::ROTATING_SELECTION)
-            && i == m_currentSelection.pageNum()) {
-            m_currentSelection.paint(painter, m_zoom);
+            && i == m_editor.selection().pageNum()) {
+            m_editor.selection().paint(painter, m_zoom);
         }
 
-        auto &page = m_currentDocument.pages.at(i);
+        auto &page = m_editor.document().pages.at(i);
         int pixelHeight = page.pixelHeight(m_zoom, 1);
         painter.translate(QPointF(0.0, pixelHeight + PAGE_GAP));
     }
@@ -483,7 +509,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && button & Qt::LeftButton && eventType == QEvent::MouseButtonRelease
         && pointerType == QPointingDevice::PointerType::Pen && m_currentTool == Tool::TEXT) {
         size_t index = 0;
-        for (auto &element : m_currentDocument.pages.at(pageNum).elements()) {
+        for (auto &element : m_editor.document().pages.at(pageNum).elements()) {
             if (dynamic_cast<QInkDoc::Text *>(element.get()) && element->boundingRect().contains(pagePos)) {
                 startEditingText(mousePos, index);
                 return;
@@ -507,7 +533,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
 
     if (eventType == QEvent::MouseButtonRelease) {
         if (m_erasing) {
-            m_undoStack.endMacro();
+            m_editor.undoStack().endMacro();
             m_erasing = false;
         }
         setPreviousTool();
@@ -548,7 +574,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     if (m_currentState == State::SELECTED) {
         if (eventType == QEvent::MouseButtonPress) {
             using GrabZone = QInkDoc::Selection::GrabZone;
-            GrabZone grabZone = m_currentSelection.grabZone(pagePos, m_zoom);
+            GrabZone grabZone = m_editor.selection().grabZone(pagePos, m_zoom);
             if (grabZone == GrabZone::None) {
                 letGoSelection();
                 update();
@@ -687,13 +713,13 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
                     return;
                 }
                 if (m_currentTool == Tool::ERASER) {
-                    m_undoStack.beginMacro("erase");
+                    m_editor.undoStack().beginMacro("erase");
                     m_erasing = true;
                     erase(mousePos, invertEraser);
                     return;
                 }
                 if (m_currentTool == Tool::STROKE_ERASER) {
-                    m_undoStack.beginMacro("erase");
+                    m_editor.undoStack().beginMacro("erase");
                     m_erasing = true;
                     erase(mousePos, !invertEraser);
                     return;
@@ -709,7 +735,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
             if (pointerType == QPointingDevice::PointerType::Eraser) {
                 m_previousTool = m_currentTool;
                 emit eraser();
-                m_undoStack.beginMacro("erase");
+                m_editor.undoStack().beginMacro("erase");
                 m_erasing = true;
                 erase(mousePos, invertEraser);
             }
@@ -906,13 +932,13 @@ void Widget::startSelecting(QPointF mousePos)
     QInkDoc::Selection newSelection;
 
     newSelection.setPageNum(pageNum);
-    newSelection.setWidth(m_currentDocument.pages[pageNum].width());
-    newSelection.setHeight(m_currentDocument.pages[pageNum].height());
+    newSelection.setWidth(m_editor.document().pages[pageNum].width());
+    newSelection.setHeight(m_editor.document().pages[pageNum].height());
     newSelection.appendToSelectionPolygon(pagePos);
 
     m_firstMousePos = mousePos;
 
-    m_currentSelection = newSelection;
+    m_editor.selection() = newSelection;
 
     m_currentState = State::SELECTING;
     m_selectingOnPage = pageNum;
@@ -925,7 +951,7 @@ void Widget::continueSelecting(QPointF mousePos)
     QPointF firstPagePos = getPagePosFromMousePos(m_firstMousePos, pageNum);
 
     if (m_currentTool == Widget::Tool::SELECT) {
-        m_currentSelection.appendToSelectionPolygon(pagePos);
+        m_editor.selection().appendToSelectionPolygon(pagePos);
     } else if (m_currentTool == Widget::Tool::RECT_SELECT) {
         QPolygonF selectionPolygon;
         if ((pagePos.x() > firstPagePos.x() && pagePos.y() > firstPagePos.y()) || (pagePos.x() < firstPagePos.x() && pagePos.y() > firstPagePos.y())) {
@@ -939,12 +965,12 @@ void Widget::continueSelecting(QPointF mousePos)
             selectionPolygon.append(QPointF(pagePos.x(), pagePos.y()));
             selectionPolygon.append(QPointF(firstPagePos.x(), pagePos.y()));
         }
-        m_currentSelection.setSelectionPolygon(selectionPolygon);
+        m_editor.selection().setSelectionPolygon(selectionPolygon);
     }
 
     update();
 
-    if (QInk::polygonIsClockwise(m_currentSelection.selectionPolygon())) {
+    if (QInk::polygonIsClockwise(m_editor.selection().selectionPolygon())) {
         m_statusText = "selecting all intersecting strokes";
     } else {
         m_statusText = "selecting all contained strokes";
@@ -956,7 +982,7 @@ void Widget::stopSelecting(QPointF mousePos)
 {
     size_t pageNum = m_selectingOnPage;
 
-    if (m_currentSelection.selectionPolygon().length() < 3) // && currentTool == Widget::tool::SELECT)
+    if (m_editor.selection().selectionPolygon().length() < 3) // && currentTool == Widget::tool::SELECT)
     {
         double s = 10.0;
         QPolygonF selectionPolygon;
@@ -964,12 +990,12 @@ void Widget::stopSelecting(QPointF mousePos)
         selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(s, -s), pageNum));
         selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(s, s), pageNum));
         selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(-s, s), pageNum));
-        m_currentSelection.setSelectionPolygon(selectionPolygon);
+        m_editor.selection().setSelectionPolygon(selectionPolygon);
     }
 
-    if (!m_currentDocument.pages[pageNum].getElements(m_currentSelection.selectionPolygon()).empty()) {
-        CreateSelectionCommand *createSelectionCommand = new CreateSelectionCommand(this, pageNum, m_currentSelection);
-        m_undoStack.push(createSelectionCommand);
+    if (!m_editor.document().pages[pageNum].getElements(m_editor.selection().selectionPolygon()).empty()) {
+        CreateSelectionCommand *createSelectionCommand = new CreateSelectionCommand(&m_editor, pageNum, m_editor.selection());
+        m_editor.undoStack().push(createSelectionCommand);
 
         emit updateGUI();
         update();
@@ -983,9 +1009,9 @@ void Widget::stopSelecting(QPointF mousePos)
 void Widget::letGoSelection()
 {
     if (currentState() == State::SELECTED) {
-        size_t pageNum = m_currentSelection.pageNum();
-        ReleaseSelectionCommand *releaseCommand = new ReleaseSelectionCommand(this, pageNum);
-        m_undoStack.push(releaseCommand);
+        size_t pageNum = m_editor.selection().pageNum();
+        ReleaseSelectionCommand *releaseCommand = new ReleaseSelectionCommand(&m_editor, pageNum);
+        m_editor.undoStack().push(releaseCommand);
         updateAllDirtyBuffers();
         setCurrentState(State::IDLE);
     }
@@ -1001,7 +1027,7 @@ QPointF Widget::pagePosToGrid(QPointF pagePos)
 
 void Widget::startRuling(QPointF mousePos)
 {
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 
     size_t pageNum = getPageFromMousePos(mousePos);
@@ -1083,8 +1109,8 @@ void Widget::stopRuling(QPointF mousePos)
     m_currentStroke.points.append(pagePos);
     m_currentStroke.pressures.append(1);
 
-    AddElementCommand *addCommand = new AddElementCommand(this, m_drawingOnPage, m_currentStroke.clone());
-    m_undoStack.push(addCommand);
+    AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
+    m_editor.undoStack().push(addCommand);
 
     m_currentState = State::IDLE;
 
@@ -1100,7 +1126,7 @@ void Widget::stopRuling(QPointF mousePos)
 
 void Widget::startCircling(QPointF mousePos)
 {
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 
     size_t pageNum = getPageFromMousePos(mousePos);
@@ -1172,8 +1198,8 @@ void Widget::stopCircling(QPointF mousePos)
 {
     continueCircling(mousePos);
 
-    AddElementCommand *addCommand = new AddElementCommand(this, m_drawingOnPage, m_currentStroke.clone());
-    m_undoStack.push(addCommand);
+    AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
+    m_editor.undoStack().push(addCommand);
 
     drawOnBuffer();
 
@@ -1184,7 +1210,7 @@ void Widget::stopCircling(QPointF mousePos)
 
 void Widget::startRecting(QPointF mousePos)
 {
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 
     size_t pageNum = getPageFromMousePos(mousePos);
@@ -1252,8 +1278,8 @@ void Widget::stopRecting(QPointF mousePos)
 {
     continueRecting(mousePos);
 
-    AddElementCommand *addCommand = new AddElementCommand(this, m_drawingOnPage, m_currentStroke.clone());
-    m_undoStack.push(addCommand);
+    AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
+    m_editor.undoStack().push(addCommand);
 
     drawOnBuffer();
 
@@ -1307,7 +1333,7 @@ void Widget::styleTextEdit(size_t pageNum)
     // is legible whatever the desktop theme, with a border in the theme's highlight color to mark
     // the editor. Selected text swaps the two colors.
     const QColor text = m_currentText.m_color;
-    const QColor background = m_currentDocument.pages.at(pageNum).backgroundColor();
+    const QColor background = m_editor.document().pages.at(pageNum).backgroundColor();
     const QColor border = palette().color(QPalette::Highlight);
     m_textEdit->setStyleSheet(QStringLiteral("QPlainTextEdit { border: 1px solid %1; border-radius: 10px; min-width: 20px; padding: 0px; "
                                              "color: %2; background-color: %3; selection-color: %3; selection-background-color: %2; }")
@@ -1322,16 +1348,16 @@ void Widget::stopTexting(QPointF mousePos)
     m_currentText.m_text = m_textEdit->toPlainText();
 
     if (m_currentText.m_text.size() != 0) {
-        auto addElem = new AddElementCommand(this, pageNum, m_currentText.clone());
-        m_undoStack.push(addElem);
+        auto addElem = new AddElementCommand(&m_editor, pageNum, m_currentText.clone());
+        m_editor.undoStack().push(addElem);
         update();
         updateGUI();
 
-        m_currentDocument.setDocumentChanged(true);
+        m_editor.document().setDocumentChanged(true);
         emit modified();
     }
 
-    m_undoStack.endMacro();
+    m_editor.undoStack().endMacro();
 
     m_textEdit->hide();
     setCurrentState(State::IDLE);
@@ -1345,7 +1371,7 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     setCurrentState(State::TEXTING);
 
     size_t pageNum = getPageFromMousePos(mousePos);
-    auto text = dynamic_cast<QInkDoc::Text *>(m_currentDocument.pages.at(pageNum).elements().at(index).get());
+    auto text = dynamic_cast<QInkDoc::Text *>(m_editor.document().pages.at(pageNum).elements().at(index).get());
     if (!text) {
         qCDebug(lcUi) << "Element" << index << "on page" << pageNum << "is not text: not editing it";
         return;
@@ -1356,9 +1382,9 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     m_currentText.m_transform = text->m_transform;
     text = nullptr;
 
-    m_undoStack.beginMacro("Edit text");
-    auto remElem = new RemoveElementCommand(this, pageNum, index);
-    m_undoStack.push(remElem);
+    m_editor.undoStack().beginMacro("Edit text");
+    auto remElem = new RemoveElementCommand(&m_editor, pageNum, index);
+    m_editor.undoStack().push(remElem);
 
     mousePos = getMousePosFromPagePos(QPointF(m_currentText.m_transform.m31(), m_currentText.m_transform.m32()), pageNum);
 
@@ -1374,7 +1400,7 @@ void Widget::startDrawing(QPointF mousePos, qreal pressure)
 {
     m_updateTimer->start(33); // 33 -> 30 fps
 
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 
     m_currentUpdateRect = QRect();
@@ -1404,7 +1430,7 @@ QRectF Widget::drawingPageRect() const
 
 QRectF Widget::pageBounds(size_t pageNum) const
 {
-    const auto &page = m_currentDocument.pages.at(pageNum);
+    const auto &page = m_editor.document().pages.at(pageNum);
     return QRectF(0.0, 0.0, page.width(), page.height());
 }
 
@@ -1430,7 +1456,7 @@ bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)
     const size_t fromPage = getPageFromMousePos(fromMousePos);
     const size_t toPage = getPageFromMousePos(toMousePos);
     const size_t first = std::min(fromPage, toPage);
-    const size_t last = std::min(std::max(fromPage, toPage) + 1, m_currentDocument.pages.size() - 1);
+    const size_t last = std::min(std::max(fromPage, toPage) + 1, m_editor.document().pages.size() - 1);
 
     std::optional<std::pair<size_t, qreal>> entered; // the page entered first, and where
     for (size_t pageNum = first; pageNum <= last; ++pageNum) {
@@ -1529,13 +1555,13 @@ void Widget::stopDrawing(QPointF mousePos, qreal pressure)
 
     // All parts of one pen stroke are one undo step.
     if (m_finishedStrokes.size() > 1) {
-        m_undoStack.beginMacro(tr("Add Element"));
+        m_editor.undoStack().beginMacro(tr("Add Element"));
     }
     for (const auto &stroke : m_finishedStrokes) {
-        m_undoStack.push(new AddElementCommand(this, m_drawingOnPage, stroke.clone(), true, 0, false, true));
+        m_editor.undoStack().push(new AddElementCommand(&m_editor, m_drawingOnPage, stroke.clone(), true, 0, false, true));
     }
     if (m_finishedStrokes.size() > 1) {
-        m_undoStack.endMacro();
+        m_editor.undoStack().endMacro();
     }
     m_finishedStrokes.clear();
 
@@ -1549,7 +1575,7 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
     size_t pageNum = getPageFromMousePos(mousePos);
     QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
 
-    const std::vector<std::unique_ptr<QInkDoc::Element>> &elements = m_currentDocument.pages[pageNum].elements();
+    const std::vector<std::unique_ptr<QInkDoc::Element>> &elements = m_editor.document().pages[pageNum].elements();
 
     // 10 points at zoom 1 and 100%, growing with the zoom and the display scale.
     qreal eraserWidth = 10 * m_zoom * devicePixelRatio();
@@ -1615,12 +1641,12 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
                                 qreal firstPressure = splitStrokeB.pressures.first();
                                 splitStrokeB.pressures.prepend(firstPressure);
 
-                                RemoveElementCommand *removeElementCommand = new RemoveElementCommand(this, pageNum, i, false);
-                                m_undoStack.push(removeElementCommand);
-                                AddElementCommand *addElementCommand = new AddElementCommand(this, pageNum, splitStrokeB.clone(), false, i, false, false);
-                                m_undoStack.push(addElementCommand);
-                                addElementCommand = new AddElementCommand(this, pageNum, splitStrokeA.clone(), false, i, false, false);
-                                m_undoStack.push(addElementCommand);
+                                RemoveElementCommand *removeElementCommand = new RemoveElementCommand(&m_editor, pageNum, i, false);
+                                m_editor.undoStack().push(removeElementCommand);
+                                AddElementCommand *addElementCommand = new AddElementCommand(&m_editor, pageNum, splitStrokeB.clone(), false, i, false, false);
+                                m_editor.undoStack().push(addElementCommand);
+                                addElementCommand = new AddElementCommand(&m_editor, pageNum, splitStrokeA.clone(), false, i, false, false);
+                                m_editor.undoStack().push(addElementCommand);
                                 i += 2;
                                 break;
                             }
@@ -1669,13 +1695,13 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
     }
 
     if (strokesToDelete.size() > 0) {
-        m_currentDocument.setDocumentChanged(true);
+        m_editor.document().setDocumentChanged(true);
         emit modified();
 
         std::sort(strokesToDelete.begin(), strokesToDelete.end(), std::greater<>());
         for (size_t i = 0; i < strokesToDelete.size(); ++i) {
-            RemoveElementCommand *removeCommand = new RemoveElementCommand(this, pageNum, strokesToDelete[i]);
-            m_undoStack.push(removeCommand);
+            RemoveElementCommand *removeCommand = new RemoveElementCommand(&m_editor, pageNum, strokesToDelete[i]);
+            m_editor.undoStack().push(removeCommand);
         }
     }
     updateAllDirtyBuffers();
@@ -1683,7 +1709,7 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
 
 void Widget::startMovingSelection(QPointF mousePos)
 {
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 
     size_t pageNum = getPageFromMousePos(mousePos);
@@ -1709,34 +1735,35 @@ void Widget::continueMovingSelection(QPointF mousePos)
     QTransform transform;
     transform.translate(delta.x(), delta.y());
 
-    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(this, pageNum, transform);
-    m_undoStack.push(transSelectCommand);
+    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_editor, pageNum, transform);
+    m_editor.undoStack().push(transSelectCommand);
 
     m_previousPagePos = pagePos;
 }
 
 void Widget::startRotatingSelection(QPointF mousePos)
 {
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 
     m_currentAngle = 0.0;
 
-    size_t pageNum = m_currentSelection.pageNum();
+    size_t pageNum = m_editor.selection().pageNum();
     m_previousPagePos = getPagePosFromMousePos(mousePos, pageNum);
     setCurrentState(State::ROTATING_SELECTION);
 }
 
 void Widget::continueRotatingSelection(QPointF mousePos)
 {
-    size_t pageNum = m_currentSelection.pageNum();
+    size_t pageNum = m_editor.selection().pageNum();
     QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
 
-    m_currentAngle = QLineF(m_currentSelection.boundingRect().center(), pagePos).angleTo(QLineF(m_currentSelection.boundingRect().center(), m_previousPagePos));
+    m_currentAngle =
+        QLineF(m_editor.selection().boundingRect().center(), pagePos).angleTo(QLineF(m_editor.selection().boundingRect().center(), m_previousPagePos));
     if (m_snapToGrid) {
         m_currentAngle = floor(m_currentAngle / 5.0) * 5.0;
     }
-    m_currentSelection.setAngle(m_currentAngle);
+    m_editor.selection().setAngle(m_currentAngle);
     m_statusText = QString("%1°").arg(m_currentAngle > 180.0 ? 360.0 - m_currentAngle : -m_currentAngle);
     updateGUI();
 }
@@ -1744,20 +1771,20 @@ void Widget::continueRotatingSelection(QPointF mousePos)
 void Widget::stopRotatingSelection(QPointF mousePos)
 {
     continueRotatingSelection(mousePos);
-    size_t pageNum = m_currentSelection.pageNum();
+    size_t pageNum = m_editor.selection().pageNum();
 
     QTransform transform;
-    transform.translate(m_currentSelection.boundingRect().center().x(), m_currentSelection.boundingRect().center().y());
+    transform.translate(m_editor.selection().boundingRect().center().x(), m_editor.selection().boundingRect().center().y());
     transform.rotate(m_currentAngle);
-    transform.translate(-m_currentSelection.boundingRect().center().x(), -m_currentSelection.boundingRect().center().y());
+    transform.translate(-m_editor.selection().boundingRect().center().x(), -m_editor.selection().boundingRect().center().y());
 
-    m_currentSelection.setAngle(0.0);
+    m_editor.selection().setAngle(0.0);
 
-    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(this, pageNum, transform);
-    m_undoStack.push(transSelectCommand);
+    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_editor, pageNum, transform);
+    m_editor.undoStack().push(transSelectCommand);
 
-    m_currentSelection.finalize();
-    m_currentSelection.updateBuffer(m_zoom);
+    m_editor.selection().finalize();
+    m_editor.selection().updateBuffer(m_zoom);
     setCurrentState(State::SELECTED);
     m_statusText = "";
     updateGUI();
@@ -1765,26 +1792,26 @@ void Widget::stopRotatingSelection(QPointF mousePos)
 
 void Widget::startResizingSelection(QPointF mousePos, QInkDoc::Selection::GrabZone grabZone)
 {
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 
     m_grabZone = grabZone;
 
-    size_t pageNum = m_currentSelection.pageNum();
+    size_t pageNum = m_editor.selection().pageNum();
     m_previousPagePos = getPagePosFromMousePos(mousePos, pageNum);
     setCurrentState(State::RESIZING_SELECTION);
 }
 
 void Widget::continueResizingSelection(QPointF mousePos)
 {
-    size_t pageNum = m_currentSelection.pageNum();
+    size_t pageNum = m_editor.selection().pageNum();
     QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
     QPointF delta = (pagePos - m_previousPagePos);
 
     QTransform transform;
 
-    qreal moveX = m_currentSelection.boundingRect().x();
-    qreal moveY = m_currentSelection.boundingRect().y();
+    qreal moveX = m_editor.selection().boundingRect().x();
+    qreal moveY = m_editor.selection().boundingRect().y();
 
     qreal sx = 0.0;
     qreal sy = 0.0;
@@ -1795,42 +1822,42 @@ void Widget::continueResizingSelection(QPointF mousePos)
     using GrabZone = QInkDoc::Selection::GrabZone;
     if (m_grabZone == GrabZone::Top) {
         sx = 1.0;
-        sy = (m_currentSelection.boundingRect().height() - delta.y()) / m_currentSelection.boundingRect().height();
+        sy = (m_editor.selection().boundingRect().height() - delta.y()) / m_editor.selection().boundingRect().height();
         moveBackX = -moveX;
         moveBackY = -moveY + delta.y() / sy;
     } else if (m_grabZone == GrabZone::Bottom) {
         sx = 1.0;
-        sy = (m_currentSelection.boundingRect().height() + delta.y()) / m_currentSelection.boundingRect().height();
+        sy = (m_editor.selection().boundingRect().height() + delta.y()) / m_editor.selection().boundingRect().height();
         moveBackX = -moveX;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::Left) {
-        sx = (m_currentSelection.boundingRect().width() - delta.x()) / m_currentSelection.boundingRect().width();
+        sx = (m_editor.selection().boundingRect().width() - delta.x()) / m_editor.selection().boundingRect().width();
         sy = 1.0;
         moveBackX = -moveX + delta.x() / sx;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::Right) {
-        sx = (m_currentSelection.boundingRect().width() + delta.x()) / m_currentSelection.boundingRect().width();
+        sx = (m_editor.selection().boundingRect().width() + delta.x()) / m_editor.selection().boundingRect().width();
         sy = 1.0;
         moveBackX = -moveX;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::TopLeft) {
-        sx = (m_currentSelection.boundingRect().width() - delta.x()) / m_currentSelection.boundingRect().width();
-        sy = (m_currentSelection.boundingRect().height() - delta.y()) / m_currentSelection.boundingRect().height();
+        sx = (m_editor.selection().boundingRect().width() - delta.x()) / m_editor.selection().boundingRect().width();
+        sy = (m_editor.selection().boundingRect().height() - delta.y()) / m_editor.selection().boundingRect().height();
         moveBackX = -moveX + delta.x() / sx;
         moveBackY = -moveY + delta.y() / sy;
     } else if (m_grabZone == GrabZone::TopRight) {
-        sx = (m_currentSelection.boundingRect().width() + delta.x()) / m_currentSelection.boundingRect().width();
-        sy = (m_currentSelection.boundingRect().height() - delta.y()) / m_currentSelection.boundingRect().height();
+        sx = (m_editor.selection().boundingRect().width() + delta.x()) / m_editor.selection().boundingRect().width();
+        sy = (m_editor.selection().boundingRect().height() - delta.y()) / m_editor.selection().boundingRect().height();
         moveBackX = -moveX;
         moveBackY = -moveY + delta.y() / sy;
     } else if (m_grabZone == GrabZone::BottomLeft) {
-        sx = (m_currentSelection.boundingRect().width() - delta.x()) / m_currentSelection.boundingRect().width();
-        sy = (m_currentSelection.boundingRect().height() + delta.y()) / m_currentSelection.boundingRect().height();
+        sx = (m_editor.selection().boundingRect().width() - delta.x()) / m_editor.selection().boundingRect().width();
+        sy = (m_editor.selection().boundingRect().height() + delta.y()) / m_editor.selection().boundingRect().height();
         moveBackX = -moveX + delta.x() / sx;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::BottomRight) {
-        sx = (m_currentSelection.boundingRect().width() + delta.x()) / m_currentSelection.boundingRect().width();
-        sy = (m_currentSelection.boundingRect().height() + delta.y()) / m_currentSelection.boundingRect().height();
+        sx = (m_editor.selection().boundingRect().width() + delta.x()) / m_editor.selection().boundingRect().width();
+        sy = (m_editor.selection().boundingRect().height() + delta.y()) / m_editor.selection().boundingRect().height();
         moveBackX = -moveX;
         moveBackY = -moveY;
     }
@@ -1851,8 +1878,8 @@ void Widget::continueResizingSelection(QPointF mousePos)
     transform.scale(sx, sy);
     transform.translate(moveBackX, moveBackY);
 
-    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(this, pageNum, transform);
-    m_undoStack.push(transSelectCommand);
+    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_editor, pageNum, transform);
+    m_editor.undoStack().push(transSelectCommand);
 
     m_previousPagePos = pagePos;
 }
@@ -1861,8 +1888,8 @@ void Widget::stopResizingSelection(QPointF mousePos)
 {
     continueResizingSelection(mousePos);
 
-    m_currentSelection.finalize();
-    m_currentSelection.updateBuffer(m_zoom);
+    m_editor.selection().finalize();
+    m_editor.selection().updateBuffer(m_zoom);
     setCurrentState(State::SELECTED);
 }
 
@@ -1870,11 +1897,11 @@ size_t Widget::getPageFromMousePos(QPointF mousePos) const
 {
     qreal y = mousePos.y(); // - currentCOSPos.y();
     size_t pageNum = 0;
-    while (y > (floor(m_currentDocument.pages[pageNum].pixelHeight(m_zoom, 1))) + PAGE_GAP) {
-        y -= (floor(m_currentDocument.pages[pageNum].pixelHeight(m_zoom, 1))) + PAGE_GAP;
+    while (y > (floor(m_editor.document().pages[pageNum].pixelHeight(m_zoom, 1))) + PAGE_GAP) {
+        y -= (floor(m_editor.document().pages[pageNum].pixelHeight(m_zoom, 1))) + PAGE_GAP;
         pageNum += 1;
-        if (pageNum >= m_currentDocument.pages.size()) {
-            pageNum = m_currentDocument.pages.size() - 1;
+        if (pageNum >= m_editor.document().pages.size()) {
+            pageNum = m_editor.document().pages.size() - 1;
             break;
         }
     }
@@ -1895,7 +1922,7 @@ QPointF Widget::getPagePosFromMousePos(QPointF mousePos, size_t pageNum) const
     qreal x = mousePos.x();
     qreal y = mousePos.y();
     for (size_t i = 0; i < pageNum; ++i) {
-        y -= (m_currentDocument.pages[i].pixelHeight(m_zoom) + PAGE_GAP);
+        y -= (m_editor.document().pages[i].pixelHeight(m_zoom) + PAGE_GAP);
     }
 
     QPointF pagePos = (QPointF(x, y)) / m_zoom;
@@ -1907,7 +1934,7 @@ QPointF Widget::getMousePosFromPagePos(QPointF pagePos, size_t pageNum) const
 {
     qreal y = 0.0;
     for (size_t i = 0; i < pageNum; ++i) {
-        y += (m_currentDocument.pages[i].pixelHeight(m_zoom) + PAGE_GAP);
+        y += (m_editor.document().pages[i].pixelHeight(m_zoom) + PAGE_GAP);
     }
     QPointF mousePos(pagePos.x() * m_zoom, pagePos.y() * m_zoom + y);
 
@@ -1918,9 +1945,9 @@ void Widget::newFile()
 {
     letGoSelection();
 
-    m_currentDocument = QInkDoc::Document();
+    m_editor.document() = QInkDoc::Document();
     m_pageBuffer.clear();
-    m_undoStack.clear();
+    m_editor.undoStack().clear();
     updateAllPageBuffers();
     QRect widgetGeometry = getWidgetGeometry();
     resize(widgetGeometry.width(), widgetGeometry.height());
@@ -1970,7 +1997,7 @@ void Widget::zoomTo(qreal newZoom)
     int prevV = m_scrollArea->verticalScrollBar()->value();
 
     updateAllPageBuffers();
-    m_currentSelection.updateBuffer(m_zoom);
+    m_editor.selection().updateBuffer(m_zoom);
     setGeometry(getWidgetGeometry());
 
     int newHMax = m_scrollArea->horizontalScrollBar()->maximum();
@@ -2001,7 +2028,7 @@ void Widget::zoomFitWidth()
     size_t pageNum = currentPage();
 
     QSize widgetSize = this->parentWidget()->size();
-    qreal newZoom = widgetSize.width() / m_currentDocument.pages[pageNum].width();
+    qreal newZoom = widgetSize.width() / m_editor.document().pages[pageNum].width();
 
     zoomTo(newZoom);
 }
@@ -2011,7 +2038,7 @@ void Widget::zoomFitHeight()
     size_t pageNum = currentPage();
 
     QSize widgetSize = this->parentWidget()->size();
-    qreal newZoom = widgetSize.height() / m_currentDocument.pages[pageNum].height();
+    qreal newZoom = widgetSize.height() / m_editor.document().pages[pageNum].height();
 
     zoomTo(newZoom);
 }
@@ -2046,7 +2073,7 @@ void Widget::pageFirst()
 
 void Widget::pageLast()
 {
-    scrollDocumentToPageNum(m_currentDocument.pages.size() - 1);
+    scrollDocumentToPageNum(m_editor.document().pages.size() - 1);
 }
 
 void Widget::pageUp()
@@ -2062,7 +2089,7 @@ void Widget::pageDown()
     size_t pageNum = currentPage();
     pageNum++;
 
-    if (pageNum >= m_currentDocument.pages.size()) {
+    if (pageNum >= m_editor.document().pages.size()) {
         pageAddEnd();
     }
 
@@ -2072,64 +2099,64 @@ void Widget::pageDown()
 void Widget::pageAddBefore()
 {
     size_t pageNum = currentPage();
-    AddPageCommand *addPageCommand = new AddPageCommand(this, pageNum);
-    m_undoStack.push(addPageCommand);
+    AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, pageNum);
+    m_editor.undoStack().push(addPageCommand);
     update();
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
     emit modified();
 }
 
 void Widget::pageAddAfter()
 {
     size_t pageNum = currentPage() + 1;
-    AddPageCommand *addPageCommand = new AddPageCommand(this, pageNum);
-    m_undoStack.push(addPageCommand);
+    AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, pageNum);
+    m_editor.undoStack().push(addPageCommand);
     update();
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
 
     emit modified();
 }
 
 void Widget::pageAddBeginning()
 {
-    AddPageCommand *addPageCommand = new AddPageCommand(this, 0);
-    m_undoStack.push(addPageCommand);
+    AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, 0);
+    m_editor.undoStack().push(addPageCommand);
     update();
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
 
     emit modified();
 }
 
 void Widget::pageAddEnd()
 {
-    AddPageCommand *addPageCommand = new AddPageCommand(this, m_currentDocument.pages.size());
-    m_undoStack.push(addPageCommand);
+    AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, m_editor.document().pages.size());
+    m_editor.undoStack().push(addPageCommand);
     update();
-    m_currentDocument.setDocumentChanged(true);
+    m_editor.document().setDocumentChanged(true);
 
     emit modified();
 }
 
 void Widget::pageRemove()
 {
-    if (m_currentDocument.pages.size() > 1) {
+    if (m_editor.document().pages.size() > 1) {
         size_t pageNum = currentPage();
-        RemovePageCommand *removePageCommand = new RemovePageCommand(this, pageNum);
-        m_undoStack.push(removePageCommand);
+        RemovePageCommand *removePageCommand = new RemovePageCommand(&m_editor, pageNum);
+        m_editor.undoStack().push(removePageCommand);
         update();
-        m_currentDocument.setDocumentChanged(true);
+        m_editor.document().setDocumentChanged(true);
         emit modified();
     }
 }
 
 void Widget::scrollDocumentToPageNum(size_t pageNum)
 {
-    if (pageNum >= m_currentDocument.pages.size()) {
+    if (pageNum >= m_editor.document().pages.size()) {
         return; // page doesn't exist
     }
     qreal y = 0.0;
     for (size_t i = 0; i < pageNum; ++i) {
-        y += (m_currentDocument.pages[i].height()) * m_zoom + PAGE_GAP;
+        y += (m_editor.document().pages[i].height()) * m_zoom + PAGE_GAP;
     }
 
     m_scrollArea->verticalScrollBar()->setValue(static_cast<int>(y));
@@ -2176,8 +2203,7 @@ void Widget::setPenCursor(const QString &p_resourceName)
 
 void Widget::setDocument(const QInkDoc::Document &newDocument)
 {
-    m_currentDocument = newDocument;
-    m_undoStack.clear();
+    m_editor.setDocument(newDocument);
     m_pageBuffer.clear();
     m_zoom = 0.0; // otherwise zoomTo() doesn't do anything if zoom == newZoom
     zoomFitWidth();
@@ -2196,7 +2222,7 @@ void Widget::selectAll()
 
     size_t pageNum = currentPage();
     QRectF selectRect;
-    for (auto &element : m_currentDocument.pages[pageNum].elements()) {
+    for (auto &element : m_editor.document().pages[pageNum].elements()) {
         selectRect = selectRect.united(element->boundingRect());
     }
     QPolygonF selectionPolygon = QPolygonF(selectRect);
@@ -2205,10 +2231,10 @@ void Widget::selectAll()
     selection.setPageNum(pageNum);
     selection.setSelectionPolygon(selectionPolygon);
 
-    if (!m_currentDocument.pages[pageNum].getElements(selection.selectionPolygon()).empty()) {
-        m_currentSelection = selection;
-        CreateSelectionCommand *createSelectionCommand = new CreateSelectionCommand(this, pageNum, selection);
-        m_undoStack.push(createSelectionCommand);
+    if (!m_editor.document().pages[pageNum].getElements(selection.selectionPolygon()).empty()) {
+        m_editor.selection() = selection;
+        CreateSelectionCommand *createSelectionCommand = new CreateSelectionCommand(&m_editor, pageNum, selection);
+        m_editor.undoStack().push(createSelectionCommand);
 
         emit updateGUI();
         update();
@@ -2220,9 +2246,9 @@ void Widget::selectAll()
 void Widget::copy()
 {
     if (m_currentState == State::SELECTED) {
-        m_clipboard = m_currentSelection;
+        m_clipboard = m_editor.selection();
 
-        QImage selectionBuffer = m_currentSelection.buffer();
+        QImage selectionBuffer = m_editor.selection().buffer();
         QImage clipboardImage = selectionBuffer;
         clipboardImage.fill(QColor(255, 255, 255));
         QPainter painter(&clipboardImage);
@@ -2257,15 +2283,15 @@ void Widget::paste()
         tmpSelection.finalize();
         tmpSelection.updateBuffer(m_zoom);
 
-        m_undoStack.beginMacro("Paste");
+        m_editor.undoStack().beginMacro("Paste");
         if (m_currentState == State::SELECTED) {
             letGoSelection();
         }
-        PasteCommand *pasteCommand = new PasteCommand(this, tmpSelection);
-        m_undoStack.push(pasteCommand);
-        m_undoStack.endMacro();
+        PasteCommand *pasteCommand = new PasteCommand(&m_editor, tmpSelection);
+        m_editor.undoStack().push(pasteCommand);
+        m_editor.undoStack().endMacro();
 
-        m_currentDocument.setDocumentChanged(true);
+        m_editor.document().setDocumentChanged(true);
         emit modified();
         emit updateGUI();
     }
@@ -2317,41 +2343,41 @@ void Widget::pasteText()
 
 void Widget::cut()
 {
-    CutCommand *cutCommand = new CutCommand(this);
-    m_undoStack.push(cutCommand);
+    CutCommand *cutCommand = new CutCommand(&m_editor, m_clipboard);
+    m_editor.undoStack().push(cutCommand);
     emit updateGUI();
 }
 
 void Widget::deleteSlot()
 {
-    DeleteCommand *deleteCommand = new DeleteCommand(this);
-    m_undoStack.push(deleteCommand);
+    DeleteCommand *deleteCommand = new DeleteCommand(&m_editor);
+    m_editor.undoStack().push(deleteCommand);
     emit updateGUI();
 }
 
 void Widget::toTheBack()
 {
     if (m_currentState == State::SELECTED) {
-        auto toTheBackCommand = new ReleaseSelectionCommand(this, m_currentSelection.pageNum(), true);
-        m_undoStack.push(toTheBackCommand);
+        auto toTheBackCommand = new ReleaseSelectionCommand(&m_editor, m_editor.selection().pageNum(), true);
+        m_editor.undoStack().push(toTheBackCommand);
         emit updateGUI();
     }
 }
 
 void Widget::undo()
 {
-    if (m_undoStack.canUndo() && (m_currentState == State::IDLE || m_currentState == State::SELECTED)) {
-        m_undoStack.undo();
-        m_currentSelection.updateBuffer(m_zoom);
+    if (m_editor.undoStack().canUndo() && (m_currentState == State::IDLE || m_currentState == State::SELECTED)) {
+        m_editor.undoStack().undo();
+        m_editor.selection().updateBuffer(m_zoom);
         updateAllDirtyBuffers();
     }
 }
 
 void Widget::redo()
 {
-    if (m_undoStack.canRedo() && (m_currentState == State::IDLE || m_currentState == State::SELECTED)) {
-        m_undoStack.redo();
-        m_currentSelection.updateBuffer(m_zoom);
+    if (m_editor.undoStack().canRedo() && (m_currentState == State::IDLE || m_currentState == State::SELECTED)) {
+        m_editor.undoStack().redo();
+        m_editor.selection().updateBuffer(m_zoom);
         updateAllDirtyBuffers();
     }
 }
@@ -2377,10 +2403,10 @@ void Widget::setCurrentFont(QFont font)
 {
     m_currentFont = font;
     if (m_currentState == State::SELECTED) {
-        auto changeFontCommand = new ChangeFontOfSelectionCommand(this, font);
-        m_undoStack.push(changeFontCommand);
-        m_currentSelection.finalize();
-        m_currentSelection.updateBuffer(m_zoom);
+        auto changeFontCommand = new ChangeFontOfSelectionCommand(&m_editor, font);
+        m_editor.undoStack().push(changeFontCommand);
+        m_editor.selection().finalize();
+        m_editor.selection().updateBuffer(m_zoom);
         update();
     }
 }
@@ -2389,9 +2415,9 @@ void Widget::setCurrentColor(QColor newColor)
 {
     m_currentColor = newColor;
     if (m_currentState == State::SELECTED) {
-        auto changeColorCommand = new ChangeColorOfSelectionCommand(this, newColor);
-        m_undoStack.push(changeColorCommand);
-        m_currentSelection.updateBuffer(m_zoom);
+        auto changeColorCommand = new ChangeColorOfSelectionCommand(&m_editor, newColor);
+        m_editor.undoStack().push(changeColorCommand);
+        m_editor.selection().updateBuffer(m_zoom);
         update();
     }
 }
@@ -2449,14 +2475,14 @@ void Widget::rotateSelection(qreal angle)
 {
     QTransform rotateTrans;
 
-    qreal dx = m_currentSelection.boundingRect().center().x();
-    qreal dy = m_currentSelection.boundingRect().center().y();
+    qreal dx = m_editor.selection().boundingRect().center().x();
+    qreal dy = m_editor.selection().boundingRect().center().y();
 
     rotateTrans = rotateTrans.translate(dx, dy).rotate(-angle).translate(-dx, -dy);
-    TransformSelectionCommand *transCommand = new TransformSelectionCommand(this, m_currentSelection.pageNum(), rotateTrans);
-    m_undoStack.push(transCommand);
-    m_currentSelection.finalize();
-    m_currentSelection.updateBuffer(m_zoom);
+    TransformSelectionCommand *transCommand = new TransformSelectionCommand(&m_editor, m_editor.selection().pageNum(), rotateTrans);
+    m_editor.undoStack().push(transCommand);
+    m_editor.selection().finalize();
+    m_editor.selection().updateBuffer(m_zoom);
     update();
 }
 
@@ -2465,9 +2491,9 @@ void Widget::setCurrentPattern(QVector<qreal> newPattern)
     m_currentPattern = newPattern;
     emit updateGUI();
     if (m_currentState == State::SELECTED) {
-        ChangePatternOfSelectionCommand *changePatternCommand = new ChangePatternOfSelectionCommand(this, newPattern);
-        m_undoStack.push(changePatternCommand);
-        m_currentSelection.updateBuffer(m_zoom);
+        ChangePatternOfSelectionCommand *changePatternCommand = new ChangePatternOfSelectionCommand(&m_editor, newPattern);
+        m_editor.undoStack().push(changePatternCommand);
+        m_editor.selection().updateBuffer(m_zoom);
         update();
     }
 }
@@ -2501,9 +2527,9 @@ void Widget::setCurrentPenWidth(qreal p_penWidth)
 {
     m_currentPenWidth = p_penWidth;
     if (m_currentState == State::SELECTED) {
-        ChangePenWidthOfSelectionCommand *changePenWidthCommand = new ChangePenWidthOfSelectionCommand(this, p_penWidth);
-        m_undoStack.push(changePenWidthCommand);
-        m_currentSelection.updateBuffer(m_zoom);
+        ChangePenWidthOfSelectionCommand *changePenWidthCommand = new ChangePenWidthOfSelectionCommand(&m_editor, p_penWidth);
+        m_editor.undoStack().push(changePenWidthCommand);
+        m_editor.selection().updateBuffer(m_zoom);
         update();
     }
 }
@@ -2596,15 +2622,15 @@ void Widget::dropEvent(QDropEvent *event)
         tmpSelection.finalize();
         tmpSelection.updateBuffer(m_zoom);
 
-        m_undoStack.beginMacro("Drop image");
+        m_editor.undoStack().beginMacro("Drop image");
         if (m_currentState == State::SELECTED) {
             letGoSelection();
         }
-        PasteCommand *pasteCommand = new PasteCommand(this, tmpSelection);
-        m_undoStack.push(pasteCommand);
-        m_undoStack.endMacro();
+        PasteCommand *pasteCommand = new PasteCommand(&m_editor, tmpSelection);
+        m_editor.undoStack().push(pasteCommand);
+        m_editor.undoStack().endMacro();
 
-        m_currentDocument.setDocumentChanged(true);
+        m_editor.document().setDocumentChanged(true);
         emit modified();
         emit updateGUI();
 

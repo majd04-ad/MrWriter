@@ -83,11 +83,16 @@ function(qink_target_defaults target)
   endif()
 endfunction()
 
-# Document model: pages, strokes, text, images, selection and the .qink/.xoj/.xopp/PDF file formats.
+# Document model: pages, strokes, text, images, selection, the editing model with its undo commands,
+# and the .qink/.xoj/.xopp/PDF file formats.
 # A static library so that the application and the unit tests share the same code.
 add_library(QInkCore STATIC
+    src/commands.cpp
+    src/commands.h
     src/document.cpp
     src/document.h
+    src/editor.cpp
+    src/editor.h
     src/element.cpp
     src/element.h
     src/gzip.cpp
@@ -116,15 +121,13 @@ target_include_directories(QInkCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(QInkCore PUBLIC Qt6::Core Qt6::Gui PRIVATE ZLIB::ZLIB)
 qink_target_defaults(QInkCore)
 
-# Application: widgets, input handling, undo commands and dialogs. Everything but
+# Application: widgets, input handling and dialogs. Everything but
 # main() and the resources is a static library, so that tests can use the widgets.
 add_library(QInkApp STATIC
     src/appsettings.cpp
     src/appsettings.h
     src/colorbutton.cpp
     src/colorbutton.h
-    src/commands.cpp
-    src/commands.h
     src/keypresseater.cpp
     src/keypresseater.h
     src/mainwindow.cpp

@@ -3,10 +3,20 @@
 
 #include "commands.h"
 #include "element.h"
-#include "mainwindow.h"
 #include "tools.h"
+#include <QCoreApplication>
 #include <QDebug>
 #include <memory>
+
+namespace
+{
+
+QString commandText(const char *text)
+{
+    return QCoreApplication::translate("Commands", text);
+}
+
+}
 
 /******************************************************************************
 ** AddElementCommand
@@ -14,7 +24,7 @@
 
 /**
  * @brief AddElementCommand::AddElementCommand
- * @param newWidget
+ * @param newEditor
  * @param newPageNum
  * @param newElement
  * @param newElementNum
@@ -23,7 +33,7 @@
  * @param parent
  * @todo remove parameter newUpdate
  */
-AddElementCommand::AddElementCommand(Widget *newWidget,
+AddElementCommand::AddElementCommand(QInkDoc::Editor *newEditor,
                                      size_t newPageNum,
                                      std::unique_ptr<QInkDoc::Element> newElement,
                                      bool newAtEnd,
@@ -33,9 +43,9 @@ AddElementCommand::AddElementCommand(Widget *newWidget,
                                      QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Add Element"));
+    setText(commandText("Add Element"));
     pageNum = newPageNum;
-    widget = newWidget;
+    editor = newEditor;
     element = std::move(newElement);
     elementNum = newElementNum;
     update = newUpdate;
@@ -46,18 +56,18 @@ AddElementCommand::AddElementCommand(Widget *newWidget,
 void AddElementCommand::undo()
 {
     if (atEnd) {
-        widget->m_currentDocument.pages[pageNum].removeElementAt(widget->m_currentDocument.pages[pageNum].elements().size() - 1);
+        editor->document().pages[pageNum].removeElementAt(editor->document().pages[pageNum].elements().size() - 1);
     } else {
-        widget->m_currentDocument.pages[pageNum].removeElementAt(elementNum);
+        editor->document().pages[pageNum].removeElementAt(elementNum);
     }
 }
 
 void AddElementCommand::redo()
 {
     if (atEnd) {
-        widget->m_currentDocument.pages[pageNum].appendElement(element->clone());
+        editor->document().pages[pageNum].appendElement(element->clone());
     } else {
-        widget->m_currentDocument.pages[pageNum].insertElement(elementNum, element->clone());
+        editor->document().pages[pageNum].insertElement(elementNum, element->clone());
     }
 }
 
@@ -67,146 +77,133 @@ void AddElementCommand::redo()
 
 /**
  * @brief RemoveElementCommand::RemoveElementCommand
- * @param newWidget
+ * @param newEditor
  * @param newPageNum
  * @param newElementNum
  * @param newUpdate
  * @param parent
  * @todo remove parameter newUpdate
  */
-RemoveElementCommand::RemoveElementCommand(Widget *newWidget, size_t newPageNum, size_t newElementNum, bool newUpdate, QUndoCommand *parent)
+RemoveElementCommand::RemoveElementCommand(QInkDoc::Editor *newEditor, size_t newPageNum, size_t newElementNum, bool newUpdate, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Remove Element"));
+    setText(commandText("Remove Element"));
     pageNum = newPageNum;
-    widget = newWidget;
+    editor = newEditor;
     elementNum = newElementNum;
-    element = widget->m_currentDocument.pages[pageNum].elements()[elementNum]->clone();
+    element = editor->document().pages[pageNum].elements()[elementNum]->clone();
     update = newUpdate;
 }
 
 void RemoveElementCommand::undo()
 {
-    widget->m_currentDocument.pages[pageNum].insertElement(elementNum, element->clone());
-
-    qreal zoom = widget->m_zoom;
-    QRect updateRect = element->boundingRect().toRect();
-    updateRect = QRect(zoom * updateRect.topLeft(), zoom * updateRect.bottomRight());
-    int delta = static_cast<int>(zoom * 10.0);
-    updateRect.adjust(-delta, -delta, delta, delta);
+    editor->document().pages[pageNum].insertElement(elementNum, element->clone());
 }
 
 void RemoveElementCommand::redo()
 {
-    widget->m_currentDocument.pages[pageNum].removeElementAt(elementNum);
-
-    qreal zoom = widget->m_zoom;
-    QRect updateRect = element->boundingRect().toRect();
-    updateRect = QRect(zoom * updateRect.topLeft(), zoom * updateRect.bottomRight());
-    int delta = static_cast<int>(zoom * 10.0);
-    updateRect.adjust(-delta, -delta, delta, delta);
+    editor->document().pages[pageNum].removeElementAt(elementNum);
 }
 
 /******************************************************************************
 ** CreateSelectionCommand
 */
 
-CreateSelectionCommand::CreateSelectionCommand(Widget *widget, size_t pageNum, const QInkDoc::Selection &selection, QUndoCommand *parent)
+CreateSelectionCommand::CreateSelectionCommand(QInkDoc::Editor *editor, size_t pageNum, const QInkDoc::Selection &selection, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Create Selection"));
-    m_widget = widget;
+    setText(commandText("Create Selection"));
+    m_editor = editor;
     m_pageNum = pageNum;
     m_selection = selection;
     m_selectionPolygon = selection.selectionPolygon();
 
-    m_elementsAndPositions = widget->m_currentDocument.pages[pageNum].getElements(m_selectionPolygon);
+    m_elementsAndPositions = editor->document().pages[pageNum].getElements(m_selectionPolygon);
 
     for (auto &sAndP : m_elementsAndPositions) {
         m_selection.prependElement(sAndP.first->clone());
     }
     m_selection.finalize();
-    m_selection.updateBuffer(m_widget->m_zoom);
 }
 
 void CreateSelectionCommand::undo()
 {
-    m_widget->m_currentDocument.pages[m_pageNum].insertElements(m_elementsAndPositions);
+    m_editor->document().pages[m_pageNum].insertElements(m_elementsAndPositions);
 
-    m_widget->setCurrentState(Widget::State::IDLE);
+    m_editor->setSelectionShown(false);
 }
 
 void CreateSelectionCommand::redo()
 {
     for (auto &sAndP : m_elementsAndPositions) {
-        m_widget->m_currentDocument.pages[m_pageNum].removeElementAt(sAndP.second);
+        m_editor->document().pages[m_pageNum].removeElementAt(sAndP.second);
     }
-    m_widget->m_currentSelection = m_selection;
-    m_widget->setCurrentState(Widget::State::SELECTED);
+    m_editor->selection() = m_selection;
+    m_editor->setSelectionShown(true);
 }
 
 /******************************************************************************
 ** ReleaseSelectionCommand
 */
 
-ReleaseSelectionCommand::ReleaseSelectionCommand(Widget *newWidget, size_t newPageNum, bool toTheBack, QUndoCommand *parent)
+ReleaseSelectionCommand::ReleaseSelectionCommand(QInkDoc::Editor *newEditor, size_t newPageNum, bool toTheBack, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Release Selection"));
+    setText(commandText("Release Selection"));
 
-    widget = newWidget;
-    selection = widget->m_currentSelection;
+    editor = newEditor;
+    selection = editor->selection();
     pageNum = newPageNum;
     m_toTheBack = toTheBack;
 }
 
 void ReleaseSelectionCommand::undo()
 {
-    widget->m_currentSelection = selection;
-    for (size_t i = 0; i < widget->m_currentSelection.elements().size(); ++i) {
+    editor->selection() = selection;
+    for (size_t i = 0; i < editor->selection().elements().size(); ++i) {
         if (m_toTheBack) {
-            widget->m_currentDocument.pages[pageNum].removeFirstElement();
+            editor->document().pages[pageNum].removeFirstElement();
         } else {
-            widget->m_currentDocument.pages[pageNum].removeLastElement();
+            editor->document().pages[pageNum].removeLastElement();
         }
     }
-    widget->setCurrentState(Widget::State::SELECTED);
+    editor->setSelectionShown(true);
 }
 
 void ReleaseSelectionCommand::redo()
 {
-    size_t pageNum = widget->m_currentSelection.pageNum();
+    size_t pageNum = editor->selection().pageNum();
     if (m_toTheBack) {
-        widget->m_currentDocument.pages[pageNum].prependElements(widget->m_currentSelection.elements());
+        editor->document().pages[pageNum].prependElements(editor->selection().elements());
     } else {
-        widget->m_currentDocument.pages[pageNum].appendElements(widget->m_currentSelection.elements());
+        editor->document().pages[pageNum].appendElements(editor->selection().elements());
     }
-    widget->setCurrentState(Widget::State::IDLE);
+    editor->setSelectionShown(false);
 }
 
 /******************************************************************************
 ** TransformSelectionCommand
 */
 
-TransformSelectionCommand::TransformSelectionCommand(Widget *newWidget, size_t newPageNum, QTransform newTransform, QUndoCommand *parent)
+TransformSelectionCommand::TransformSelectionCommand(QInkDoc::Editor *newEditor, size_t newPageNum, QTransform newTransform, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Transform Selection"));
+    setText(commandText("Transform Selection"));
 
-    widget = newWidget;
+    editor = newEditor;
     pageNum = newPageNum;
-    selection = widget->m_currentSelection;
+    selection = editor->selection();
     transform = newTransform;
 }
 
 void TransformSelectionCommand::undo()
 {
-    widget->m_currentSelection = selection;
+    editor->selection() = selection;
 }
 
 void TransformSelectionCommand::redo()
 {
-    widget->m_currentSelection.transform(transform, pageNum);
+    editor->selection().transform(transform, pageNum);
 }
 
 bool TransformSelectionCommand::mergeWith(const QUndoCommand *other)
@@ -223,25 +220,25 @@ bool TransformSelectionCommand::mergeWith(const QUndoCommand *other)
 ** ChangeFontOfSelectionCommand
 */
 
-ChangeFontOfSelectionCommand::ChangeFontOfSelectionCommand(Widget *widget, QFont font, QUndoCommand *parent)
+ChangeFontOfSelectionCommand::ChangeFontOfSelectionCommand(QInkDoc::Editor *editor, QFont font, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Change Font"));
+    setText(commandText("Change Font"));
 
-    m_widget = widget;
-    m_selection = m_widget->m_currentSelection;
+    m_editor = editor;
+    m_selection = m_editor->selection();
     m_font = font;
 }
 
 void ChangeFontOfSelectionCommand::undo()
 {
-    m_widget->m_currentSelection = m_selection;
+    m_editor->selection() = m_selection;
 }
 
 void ChangeFontOfSelectionCommand::redo()
 {
-    for (size_t i = 0; i < m_widget->m_currentSelection.elements().size(); ++i) {
-        m_widget->m_currentSelection.changeFont(i, m_font);
+    for (size_t i = 0; i < m_editor->selection().elements().size(); ++i) {
+        m_editor->selection().changeFont(i, m_font);
     }
 }
 
@@ -249,25 +246,25 @@ void ChangeFontOfSelectionCommand::redo()
 ** ChangeColorOfSelectionCommand
 */
 
-ChangeColorOfSelectionCommand::ChangeColorOfSelectionCommand(Widget *widget, QColor color, QUndoCommand *parent)
+ChangeColorOfSelectionCommand::ChangeColorOfSelectionCommand(QInkDoc::Editor *editor, QColor color, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Change Color"));
+    setText(commandText("Change Color"));
 
-    m_widget = widget;
-    m_selection = m_widget->m_currentSelection;
+    m_editor = editor;
+    m_selection = m_editor->selection();
     m_color = color;
 }
 
 void ChangeColorOfSelectionCommand::undo()
 {
-    m_widget->m_currentSelection = m_selection;
+    m_editor->selection() = m_selection;
 }
 
 void ChangeColorOfSelectionCommand::redo()
 {
-    for (size_t i = 0; i < m_widget->m_currentSelection.elements().size(); ++i) {
-        m_widget->m_currentSelection.changeStrokeColor(i, m_color);
+    for (size_t i = 0; i < m_editor->selection().elements().size(); ++i) {
+        m_editor->selection().changeStrokeColor(i, m_color);
     }
 }
 
@@ -275,25 +272,25 @@ void ChangeColorOfSelectionCommand::redo()
 ** ChangePatternOfSelectionCommand
 */
 
-ChangePatternOfSelectionCommand::ChangePatternOfSelectionCommand(Widget *widget, QVector<qreal> pattern, QUndoCommand *parent)
+ChangePatternOfSelectionCommand::ChangePatternOfSelectionCommand(QInkDoc::Editor *editor, QVector<qreal> pattern, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Change Pattern"));
+    setText(commandText("Change Pattern"));
 
-    m_widget = widget;
-    m_selection = m_widget->m_currentSelection;
+    m_editor = editor;
+    m_selection = m_editor->selection();
     m_pattern = pattern;
 }
 
 void ChangePatternOfSelectionCommand::undo()
 {
-    m_widget->m_currentSelection = m_selection;
+    m_editor->selection() = m_selection;
 }
 
 void ChangePatternOfSelectionCommand::redo()
 {
-    for (size_t i = 0; i < m_widget->m_currentSelection.elements().size(); ++i) {
-        m_widget->m_currentSelection.changeStrokePattern(i, m_pattern);
+    for (size_t i = 0; i < m_editor->selection().elements().size(); ++i) {
+        m_editor->selection().changeStrokePattern(i, m_pattern);
     }
 }
 
@@ -301,25 +298,25 @@ void ChangePatternOfSelectionCommand::redo()
 ** ChangePenWidthOfSelection
 */
 
-ChangePenWidthOfSelectionCommand::ChangePenWidthOfSelectionCommand(Widget *newWidget, qreal penWidth, QUndoCommand *parent)
+ChangePenWidthOfSelectionCommand::ChangePenWidthOfSelectionCommand(QInkDoc::Editor *newEditor, qreal penWidth, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Change Pen Width"));
+    setText(commandText("Change Pen Width"));
 
-    widget = newWidget;
-    selection = widget->m_currentSelection;
+    editor = newEditor;
+    selection = editor->selection();
     m_penWidth = penWidth;
 }
 
 void ChangePenWidthOfSelectionCommand::undo()
 {
-    widget->m_currentSelection = selection;
+    editor->selection() = selection;
 }
 
 void ChangePenWidthOfSelectionCommand::redo()
 {
-    for (size_t i = 0; i < widget->m_currentSelection.elements().size(); ++i) {
-        widget->m_currentSelection.changePenWidth(i, m_penWidth);
+    for (size_t i = 0; i < editor->selection().elements().size(); ++i) {
+        editor->selection().changePenWidth(i, m_penWidth);
     }
 }
 
@@ -327,21 +324,17 @@ void ChangePenWidthOfSelectionCommand::redo()
 ** AddPageCommand
 */
 
-AddPageCommand::AddPageCommand(Widget *newWidget, size_t newPageNum, QUndoCommand *parent)
+AddPageCommand::AddPageCommand(QInkDoc::Editor *newEditor, size_t newPageNum, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Add Page"));
-    widget = newWidget;
+    setText(commandText("Add Page"));
+    editor = newEditor;
     pageNum = newPageNum;
 }
 
 void AddPageCommand::undo()
 {
-    widget->m_currentDocument.pages.erase(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum));
-    widget->m_pageBuffer.erase(widget->m_pageBuffer.begin() + static_cast<long>(pageNum));
-    widget->updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
-    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
-    widget->update();
+    editor->removePage(pageNum);
 }
 
 void AddPageCommand::redo()
@@ -354,160 +347,139 @@ void AddPageCommand::redo()
     else
         pageNumForSettings = pageNum - 1;
 
-    page.setWidth(widget->m_currentDocument.pages[pageNumForSettings].width());
-    page.setHeight(widget->m_currentDocument.pages[pageNumForSettings].height());
-    page.setBackgroundColor(widget->m_currentDocument.pages[pageNumForSettings].backgroundColor());
+    page.setWidth(editor->document().pages[pageNumForSettings].width());
+    page.setHeight(editor->document().pages[pageNumForSettings].height());
+    page.setBackgroundColor(editor->document().pages[pageNumForSettings].backgroundColor());
 
-    widget->m_currentDocument.pages.insert(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum), page);
-    widget->m_pageBuffer.insert(widget->m_pageBuffer.begin() + static_cast<long>(pageNum), QPixmap());
-    widget->updateBuffer(pageNum);
-    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
-    widget->update();
+    editor->insertPage(pageNum, page);
 }
 
 /******************************************************************************
 ** RemovePageCommand
 */
 
-RemovePageCommand::RemovePageCommand(Widget *newWidget, size_t newPageNum, QUndoCommand *parent)
+RemovePageCommand::RemovePageCommand(QInkDoc::Editor *newEditor, size_t newPageNum, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Remove Page"));
-    widget = newWidget;
+    setText(commandText("Remove Page"));
+    editor = newEditor;
     pageNum = newPageNum;
-    page = widget->m_currentDocument.pages[pageNum];
+    page = editor->document().pages[pageNum];
 }
 
 void RemovePageCommand::undo()
 {
-    widget->m_currentDocument.pages.insert(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum), page);
-    widget->m_pageBuffer.insert(widget->m_pageBuffer.begin() + static_cast<long>(pageNum), QPixmap());
-    widget->updateBuffer(pageNum);
-    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
-    widget->update();
+    editor->insertPage(pageNum, page);
 }
 
 void RemovePageCommand::redo()
 {
-    widget->m_currentDocument.pages.erase(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum));
-    widget->m_pageBuffer.erase(widget->m_pageBuffer.begin() + static_cast<long>(pageNum));
-    widget->updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
-    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
-    widget->update();
+    editor->removePage(pageNum);
 }
 
 /******************************************************************************
-** RemovePageCommand
+** PasteCommand
 */
 
-PasteCommand::PasteCommand(Widget *newWidget, const QInkDoc::Selection &newSelection, QUndoCommand *parent)
+PasteCommand::PasteCommand(QInkDoc::Editor *newEditor, const QInkDoc::Selection &newSelection, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Paste"));
-    widget = newWidget;
+    setText(commandText("Paste"));
+    editor = newEditor;
     pasteSelection = newSelection;
-    previousSelection = widget->m_currentSelection;
-    previousState = widget->currentState();
+    previousSelection = editor->selection();
+    previousShown = editor->isSelectionShown();
 }
 
 void PasteCommand::undo()
 {
-    widget->m_currentSelection = previousSelection;
-    widget->setCurrentState(previousState);
-    widget->update();
+    editor->selection() = previousSelection;
+    editor->setSelectionShown(previousShown);
 }
 
 void PasteCommand::redo()
 {
-    widget->m_currentSelection = pasteSelection;
-    widget->setCurrentState(Widget::State::SELECTED);
-    widget->update();
+    editor->selection() = pasteSelection;
+    editor->setSelectionShown(true);
 }
 
 /******************************************************************************
 ** CutCommand
 */
 
-CutCommand::CutCommand(Widget *newWidget, QUndoCommand *parent)
+CutCommand::CutCommand(QInkDoc::Editor *newEditor, QInkDoc::Selection &clipboard, QUndoCommand *parent)
     : QUndoCommand(parent)
+    , m_clipboard(clipboard)
 {
-    setText(MainWindow::tr("Cut"));
-    widget = newWidget;
-    previousSelection = widget->m_currentSelection;
-    previousState = widget->currentState();
+    setText(commandText("Cut"));
+    editor = newEditor;
+    previousSelection = editor->selection();
+    previousShown = editor->isSelectionShown();
 }
 
 void CutCommand::undo()
 {
-    widget->m_currentSelection = previousSelection;
-    widget->setCurrentState(previousState);
+    editor->selection() = previousSelection;
+    editor->setSelectionShown(previousShown);
 }
 
 void CutCommand::redo()
 {
-    widget->m_clipboard = previousSelection;
-    widget->m_currentSelection = QInkDoc::Selection();
-    widget->setCurrentState(Widget::State::IDLE);
+    m_clipboard = previousSelection;
+    editor->selection() = QInkDoc::Selection();
+    editor->setSelectionShown(false);
 }
 
 /******************************************************************************
 ** DeleteCommand
 */
 
-DeleteCommand::DeleteCommand(Widget *newWidget, QUndoCommand *parent)
+DeleteCommand::DeleteCommand(QInkDoc::Editor *newEditor, QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    setText(MainWindow::tr("Delete"));
-    widget = newWidget;
-    previousSelection = widget->m_currentSelection;
-    previousState = widget->currentState();
+    setText(commandText("Delete"));
+    editor = newEditor;
+    previousSelection = editor->selection();
+    previousShown = editor->isSelectionShown();
 }
 
 void DeleteCommand::undo()
 {
-    widget->m_currentSelection = previousSelection;
-    widget->setCurrentState(previousState);
+    editor->selection() = previousSelection;
+    editor->setSelectionShown(previousShown);
 }
 
 void DeleteCommand::redo()
 {
-    widget->m_currentSelection = QInkDoc::Selection();
-    widget->setCurrentState(Widget::State::IDLE);
+    editor->selection() = QInkDoc::Selection();
+    editor->setSelectionShown(false);
 }
 
 /******************************************************************************
 ** ChangePageSettingsCommand
 */
 
-ChangePageSettingsCommand::ChangePageSettingsCommand(Widget *newWidget, size_t newPageNum, QSizeF newSize, QColor newBackgroundColor, QUndoCommand *parent)
+ChangePageSettingsCommand::ChangePageSettingsCommand(QInkDoc::Editor *newEditor,
+                                                     size_t newPageNum,
+                                                     QSizeF newSize,
+                                                     QColor newBackgroundColor,
+                                                     QUndoCommand *parent)
     : QUndoCommand(parent)
 {
-    widget = newWidget;
+    editor = newEditor;
     pageNum = newPageNum;
-    prevSize = QSizeF(widget->m_currentDocument.pages[pageNum].width(), widget->m_currentDocument.pages[pageNum].height());
+    prevSize = QSizeF(editor->document().pages[pageNum].width(), editor->document().pages[pageNum].height());
     size = newSize;
-    prevBackgroundColor = widget->m_currentDocument.pages[pageNum].backgroundColor();
+    prevBackgroundColor = editor->document().pages[pageNum].backgroundColor();
     backgroundColor = newBackgroundColor;
 }
 
 void ChangePageSettingsCommand::undo()
 {
-    qreal width = prevSize.width();
-    qreal height = prevSize.height();
-    widget->m_currentDocument.pages[pageNum].setWidth(width);
-    widget->m_currentDocument.pages[pageNum].setHeight(height);
-    widget->m_currentDocument.pages[pageNum].setBackgroundColor(prevBackgroundColor);
-    widget->updateBuffer(pageNum);
-    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
+    editor->setPageSettings(pageNum, prevSize, prevBackgroundColor);
 }
 
 void ChangePageSettingsCommand::redo()
 {
-    qreal width = size.width();
-    qreal height = size.height();
-    widget->m_currentDocument.pages[pageNum].setWidth(width);
-    widget->m_currentDocument.pages[pageNum].setHeight(height);
-    widget->m_currentDocument.pages[pageNum].setBackgroundColor(backgroundColor);
-    widget->updateBuffer(pageNum);
-    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
+    editor->setPageSettings(pageNum, size, backgroundColor);
 }

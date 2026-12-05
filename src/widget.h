@@ -19,6 +19,7 @@
 #include <QWidget>
 
 #include "document.h"
+#include "editor.h"
 #include "qinkdoc.h"
 #include "selection.h"
 #include "stroke.h"
@@ -223,7 +224,8 @@ public:
     static constexpr qreal m_thickPenWidth = 2.26;
     static constexpr qreal m_veryThickPenWidth = 5.67;
 
-    QInkDoc::Document m_currentDocument;
+    // The document, the selection and their undo history.
+    QInkDoc::Editor m_editor;
     std::vector<QPixmap> m_pageBuffer;
     QPixmap m_currentPageOverlay;
     std::vector<QImage> m_pageImageBuffer;
@@ -238,7 +240,6 @@ public:
 
     QFont m_currentFont;
 
-    QInkDoc::Selection m_currentSelection;
     // The elements copied or cut, shared by all windows so that they can be pasted in any.
     static QInkDoc::Selection &clipboard();
     QInkDoc::Selection &m_clipboard = clipboard();
@@ -246,8 +247,6 @@ public:
     size_t m_selectingOnPage;
 
     QScrollArea *m_scrollArea;
-
-    QUndoStack m_undoStack;
 
     qreal m_zoom;
 

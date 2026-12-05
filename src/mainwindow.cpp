@@ -56,7 +56,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(mainWidget, &Widget::updateGUI, this, &MainWindow::updateGUI);
     // Page adds and removals, and their undo and redo, all go through the undo stack.
-    connect(&mainWidget->m_undoStack, &QUndoStack::indexChanged, this, &MainWindow::updatePageActions);
+    connect(&mainWidget->m_editor.undoStack(), &QUndoStack::indexChanged, this, &MainWindow::updatePageActions);
 
     connect(mainWidget, &Widget::modified, this, &MainWindow::modified);
 
@@ -100,10 +100,10 @@ MainWindow::~MainWindow()
 void MainWindow::setTitle()
 {
     QString docName;
-    if (mainWidget->m_currentDocument.docName().isEmpty()) {
+    if (mainWidget->m_editor.document().docName().isEmpty()) {
         docName = tr("untitled");
     } else {
-        docName = mainWidget->m_currentDocument.docName();
+        docName = mainWidget->m_editor.document().docName();
     }
     QString title = PRODUCT_NAME;
     title.append(" - ");
@@ -175,7 +175,7 @@ void MainWindow::createActions()
     connect(exitAct, &QAction::triggered, this, &MainWindow::exit);
     this->addAction(exitAct); // add to make shortcut work if menubar is hidden
 
-    undoAct = mainWidget->m_undoStack.createUndoAction(this);
+    undoAct = mainWidget->m_editor.undoStack().createUndoAction(this);
     undoAct->setIcon(QIcon(":/images/undoIcon.png"));
     undoAct->setShortcut(QKeySequence::Undo);
     undoAct->setStatusTip(tr("Undo"));
@@ -183,7 +183,7 @@ void MainWindow::createActions()
     connect(undoAct, &QAction::triggered, mainWidget, &Widget::undo);
     this->addAction(undoAct); // add to make shortcut work if menubar is hidden
 
-    redoAct = mainWidget->m_undoStack.createRedoAction(this);
+    redoAct = mainWidget->m_editor.undoStack().createRedoAction(this);
     redoAct->setIcon(QIcon(":/images/redoIcon.png"));
     redoAct->setShortcut(QKeySequence::Redo);
     redoAct->setStatusTip(tr("Redo"));
@@ -825,10 +825,10 @@ void MainWindow::openFile()
 
     QString dir;
 
-    if (mainWidget->m_currentDocument.path().isEmpty()) {
+    if (mainWidget->m_editor.document().path().isEmpty()) {
         dir = QDir::homePath();
     } else {
-        dir = mainWidget->m_currentDocument.path();
+        dir = mainWidget->m_editor.document().path();
     }
 
     QString fileName = QFileDialog::getOpenFileName(this, tr("Open"), dir, tr("QInk Files (*.qink *.moj)"));
@@ -878,7 +878,7 @@ bool MainWindow::saveFileAs()
 
     mainWidget->letGoSelection();
 
-    if (mainWidget->m_currentDocument.saveQInk(fileName)) {
+    if (mainWidget->m_editor.document().saveQInk(fileName)) {
         modified();
         setTitle();
         return true;
@@ -891,12 +891,12 @@ bool MainWindow::saveFile()
 {
     QString dir;
     QString fileName;
-    if (mainWidget->m_currentDocument.docName().isEmpty()) {
+    if (mainWidget->m_editor.document().docName().isEmpty()) {
         fileName = askForFileName();
     } else {
-        dir = mainWidget->m_currentDocument.path();
+        dir = mainWidget->m_editor.document().path();
         dir.append('/');
-        dir.append(mainWidget->m_currentDocument.docName());
+        dir.append(mainWidget->m_editor.document().docName());
         dir.append(".qink");
         fileName = dir;
     }
@@ -907,7 +907,7 @@ bool MainWindow::saveFile()
 
     mainWidget->letGoSelection();
 
-    if (mainWidget->m_currentDocument.saveQInk(fileName)) {
+    if (mainWidget->m_editor.document().saveQInk(fileName)) {
         modified();
         setTitle();
         return true;
@@ -919,12 +919,12 @@ bool MainWindow::saveFile()
 void MainWindow::exportPDF()
 {
     QString fileName;
-    if (mainWidget->m_currentDocument.docName().isEmpty()) {
+    if (mainWidget->m_editor.document().docName().isEmpty()) {
         fileName = QDir::homePath();
     } else {
-        fileName = mainWidget->m_currentDocument.path();
+        fileName = mainWidget->m_editor.document().path();
         fileName.append('/');
-        fileName.append(mainWidget->m_currentDocument.docName());
+        fileName.append(mainWidget->m_editor.document().docName());
         fileName.append(".pdf");
     }
     fileName = QFileDialog::getSaveFileName(this, tr("Export PDF"), fileName, tr("Adobe PDF files (*.pdf)"));
@@ -933,7 +933,7 @@ void MainWindow::exportPDF()
         return;
     }
 
-    mainWidget->m_currentDocument.exportPDF(fileName);
+    mainWidget->m_editor.document().exportPDF(fileName);
 }
 
 void MainWindow::importXournal()
@@ -942,7 +942,7 @@ void MainWindow::importXournal()
         return;
     }
 
-    const QString dir = mainWidget->m_currentDocument.path().isEmpty() ? QDir::homePath() : mainWidget->m_currentDocument.path();
+    const QString dir = mainWidget->m_editor.document().path().isEmpty() ? QDir::homePath() : mainWidget->m_editor.document().path();
     const QString fileName = QFileDialog::getOpenFileName(this, tr("Import Xournal++ or Xournal File"), dir, tr("Xournal++ and Xournal Files (*.xopp *.xoj)"));
     if (fileName.isNull()) {
         return;
@@ -967,8 +967,8 @@ void MainWindow::importXournal()
 bool MainWindow::exportXournalpp()
 {
     QString fileName = QDir::homePath();
-    if (!mainWidget->m_currentDocument.docName().isEmpty()) {
-        fileName = mainWidget->m_currentDocument.path() + QLatin1Char('/') + mainWidget->m_currentDocument.docName() + QStringLiteral(".xopp");
+    if (!mainWidget->m_editor.document().docName().isEmpty()) {
+        fileName = mainWidget->m_editor.document().path() + QLatin1Char('/') + mainWidget->m_editor.document().docName() + QStringLiteral(".xopp");
     }
     fileName = QFileDialog::getSaveFileName(this, tr("Export Xournal++ File"), fileName, tr("Xournal++ Files (*.xopp)"));
     if (fileName.isNull()) {
@@ -980,7 +980,7 @@ bool MainWindow::exportXournalpp()
 
     mainWidget->letGoSelection();
     QInkDoc::XoppLosses losses;
-    if (!QInkDoc::saveXopp(mainWidget->m_currentDocument, fileName, losses)) {
+    if (!QInkDoc::saveXopp(mainWidget->m_editor.document(), fileName, losses)) {
         QMessageBox::warning(this, tr("Export Xournal++ File"), tr("Couldn't write %1.").arg(QDir::toNativeSeparators(fileName)));
         return false;
     }
@@ -1179,14 +1179,14 @@ void MainWindow::hand()
 
 void MainWindow::modified()
 {
-    setWindowModified(mainWidget->m_currentDocument.documentChanged());
+    setWindowModified(mainWidget->m_editor.document().documentChanged());
     updatePageActions();
 }
 
 void MainWindow::updatePageActions()
 {
     // Widget::pageRemove() keeps the last page, so the button would do nothing.
-    pageRemoveAct->setEnabled(mainWidget->m_currentDocument.pages.size() > 1);
+    pageRemoveAct->setEnabled(mainWidget->m_editor.document().pages.size() > 1);
 }
 
 void MainWindow::quickmenu(QPointF pos)
@@ -1387,7 +1387,7 @@ void MainWindow::verticalScrolling()
 {
     size_t pageNum = mainWidget->currentPage();
 
-    if (pageNum == mainWidget->m_currentDocument.pages.size() - 1) {
+    if (pageNum == mainWidget->m_editor.document().pages.size() - 1) {
         pageDownAct->setIcon(QIcon(":/images/pageDownPlusIcon.png"));
         pageDownAct->setText(tr("Page Down (add Page)"));
         pageDownAct->setStatusTip(tr("Page Down (add Page)"));
@@ -1397,7 +1397,7 @@ void MainWindow::verticalScrolling()
         pageDownAct->setStatusTip(tr("Page Down"));
     }
 
-    size_t Npages = mainWidget->m_currentDocument.pages.size();
+    size_t Npages = mainWidget->m_editor.document().pages.size();
 
     QString statusMsg = QString("%1 / %2").arg(QString::number(pageNum + 1), QString::number(Npages));
 
@@ -1442,7 +1442,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 bool MainWindow::maybeSave()
 {
-    if (mainWidget->m_currentDocument.documentChanged()) {
+    if (mainWidget->m_editor.document().documentChanged()) {
         QMessageBox::StandardButton ret;
         ret = QMessageBox::warning(this,
                                    tr("Application"),
@@ -1567,12 +1567,13 @@ void MainWindow::newWindow()
 void MainWindow::cloneWindow()
 {
     MainWindow *window = new MainWindow();
-    window->mainWidget->m_currentDocument = mainWidget->m_currentDocument;
-    window->mainWidget->m_currentDocument.setDocName("");
+    window->mainWidget->m_editor.document() = mainWidget->m_editor.document();
+    window->mainWidget->m_editor.document().setDocName("");
     window->mainWidget->m_pageBuffer = mainWidget->m_pageBuffer;
-    window->mainWidget->m_currentSelection = mainWidget->m_currentSelection;
-    window->mainWidget->setCurrentState(mainWidget->currentState());
+    window->mainWidget->m_editor.selection() = mainWidget->m_editor.selection();
     window->mainWidget->m_zoom = mainWidget->m_zoom;
+    window->mainWidget->m_editor.setSelectionShown(mainWidget->m_editor.isSelectionShown()); // at the zoom above
+    window->mainWidget->setCurrentState(mainWidget->currentState());
 
     window->show();
 
@@ -1609,13 +1610,13 @@ bool MainWindow::loadFile(const QString &fileName)
 
 bool MainWindow::loadXOJ(const QString &fileName)
 {
-    return mainWidget->m_currentDocument.loadXOJ(fileName);
+    return mainWidget->m_editor.document().loadXOJ(fileName);
 }
 
 bool MainWindow::loadXopp(const QString &fileName)
 {
     QInkDoc::XoppLosses losses;
-    if (!QInkDoc::loadXopp(mainWidget->m_currentDocument, fileName, losses)) {
+    if (!QInkDoc::loadXopp(mainWidget->m_editor.document(), fileName, losses)) {
         return false;
     }
     tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
@@ -1624,8 +1625,8 @@ bool MainWindow::loadXopp(const QString &fileName)
 
 bool MainWindow::loadQInk(const QString &fileName)
 {
-    const bool loaded = mainWidget->m_currentDocument.loadQInk(fileName);
-    if (loaded && mainWidget->m_currentDocument.isFromNewerVersion()) {
+    const bool loaded = mainWidget->m_editor.document().loadQInk(fileName);
+    if (loaded && mainWidget->m_editor.document().isFromNewerVersion()) {
         warnAboutNewerVersion();
     }
     return loaded;
@@ -1667,16 +1668,16 @@ bool MainWindow::snappingToGrid()
 void MainWindow::pageSettings()
 {
     size_t pageNum = mainWidget->currentPage();
-    qreal width = mainWidget->m_currentDocument.pages[pageNum].width();
-    qreal height = mainWidget->m_currentDocument.pages[pageNum].height();
-    PageSettingsDialog *pageDialog = new PageSettingsDialog(QSizeF(width, height), mainWidget->m_currentDocument.pages[pageNum].backgroundColor(), this);
+    qreal width = mainWidget->m_editor.document().pages[pageNum].width();
+    qreal height = mainWidget->m_editor.document().pages[pageNum].height();
+    PageSettingsDialog *pageDialog = new PageSettingsDialog(QSizeF(width, height), mainWidget->m_editor.document().pages[pageNum].backgroundColor(), this);
     pageDialog->setWindowModality(Qt::WindowModal);
     if (pageDialog->exec() == QDialog::Accepted) {
         if (pageDialog->currentPageSize.isValid()) {
             qCDebug(lcUi) << "Page settings accepted: size" << pageDialog->currentPageSize << "background" << pageDialog->backgroundColor;
             ChangePageSettingsCommand *cpsCommand =
-                new ChangePageSettingsCommand(mainWidget, pageNum, pageDialog->currentPageSize, pageDialog->backgroundColor);
-            mainWidget->m_undoStack.push(cpsCommand);
+                new ChangePageSettingsCommand(&mainWidget->m_editor, pageNum, pageDialog->currentPageSize, pageDialog->backgroundColor);
+            mainWidget->m_editor.undoStack().push(cpsCommand);
         }
     }
     delete pageDialog;
