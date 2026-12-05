@@ -8,7 +8,7 @@
 #include <QRgb>
 
 /*
- * The coordinate systeom:
+ * The coordinate system:
  *
  * ------->
  * |      x

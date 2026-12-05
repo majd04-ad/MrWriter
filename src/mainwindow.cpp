@@ -227,7 +227,7 @@ void MainWindow::createActions()
     deleteAct->setShortcut(QKeySequence::Delete);
     deleteAct->setStatusTip(tr("Delete"));
     connect(deleteAct, &QAction::triggered, mainWidget, &Widget::deleteSlot);
-    this->addAction(deleteAct); // add to make shortdelete work if menubar is hidden
+    this->addAction(deleteAct); // add to make shortcut work if menubar is hidden
 
     toTheBackAct = new QAction(tr("To the back"), this);
     toTheBackAct->setStatusTip(tr("To the back"));

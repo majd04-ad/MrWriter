@@ -9,7 +9,7 @@
 
 ## About
 
-Notetaking and blackboard replacement application. Inspired by Xournal. Written in C++/Qt for Linux / Windows / Mac.
+Note-taking and blackboard replacement application. Inspired by Xournal. Written in C++/Qt for Linux / Windows / Mac.
 
 QInk saves its documents as `.qink` files. It opens `.moj` files saved by MrWriter, and imports and
 exports Xournal `.xoj` files.
