@@ -13,6 +13,7 @@ endfunction()
 
 qink_add_test(tst_fileformat QInkCore)
 qink_add_test(tst_model QInkCore)
+qink_add_test(tst_xopp QInkCore)
 qink_add_test(tst_commands QInkApp)
 qink_add_test(tst_settings QInkApp)
 target_sources(tst_commands PRIVATE cursors.qrc)

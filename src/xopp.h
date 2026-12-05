@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 Majd Abu Diab
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef XOPP_H
+#define XOPP_H
+
+#include "document.h"
+
+#include <QString>
+
+#include <set>
+
+// Xournal++ documents (.xopp): gzipped XML, as Xournal++ 1.3 reads and writes it. There is no
+// published specification; Xournal++'s SaveHandler.cpp and LoadHandler.cpp are the reference.
+
+namespace QInkDoc
+{
+
+// What a Xournal++ document and a QInk document cannot share. Importing collects the kinds it met,
+// so that the user can be told once.
+enum class XoppLoss {
+    PdfBackground, // import: pages drawn on a PDF, which come in blank
+    ImageBackground, // import: pages with a picture as their background, which come in blank
+    PaperStyle, // import: ruled, lined, graph, dotted or staff paper, which comes in plain
+    MergedLayers, // import: pages with several layers, merged into one
+    Fill, // import: filled shapes, which come in as outlines
+    LineEnds, // import: flat or square line ends, drawn round
+    Audio, // import: recordings linked to strokes or text, left out
+    LatexPicture, // import: LaTeX formulas, which come in as pictures (their LaTeX is left out)
+    LatexLeftOut, // import: LaTeX formulas stored in a form QInk cannot show, left out
+    ImageLeftOut, // import: images stored in a form QInk cannot read, such as zip attachments
+};
+using XoppLosses = std::set<XoppLoss>;
+
+// Reads a Xournal++ document into document, merging each page's layers into one; see-through
+// highlighter strokes stay see-through. Returns false, leaving document as it was, if the file
+// cannot be read or is not a Xournal++ document. The document gets no name: it was imported.
+bool loadXopp(Document &document, const QString &fileName, XoppLosses &losses);
+
+}
+
+#endif // XOPP_H

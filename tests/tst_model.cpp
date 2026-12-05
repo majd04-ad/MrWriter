@@ -86,6 +86,7 @@ private Q_SLOTS:
     void strokeBoundingRect();
     void strokeTransformScalesPenWidth();
     void strokeFinalizeCollapsesTinyStrokes();
+    void seeThroughStrokeIsEvenlySeeThrough();
     void imageGeometryFollowsTransform();
     void textGeometryFollowsTransform();
     void selectionTransformMovesElements();
@@ -309,6 +310,29 @@ void TestModel::strokeFinalizeCollapsesTinyStrokes()
     Stroke normal = makeStroke(QPolygonF({QPointF(1, 1), QPointF(2, 1)}));
     normal.finalize();
     QCOMPARE(normal.points.size(), 2);
+}
+
+void TestModel::seeThroughStrokeIsEvenlySeeThrough()
+{
+    // A see-through stroke of one width, such as an imported highlighter stroke, is as see-through
+    // where its segments meet as along them: they do not overlap and darken.
+    Stroke stroke;
+    stroke.points = QPolygonF({QPointF(5, 10), QPointF(25, 10), QPointF(25, 35)});
+    stroke.pressures = {1.0, 1.0, 1.0};
+    stroke.penWidth = 6.0;
+    stroke.color = QColor(255, 0, 0, 0x7f);
+    stroke.pattern = QInkDoc::solidLinePattern;
+
+    QImage image(40, 40, QImage::Format_ARGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    stroke.paint(painter, 1.0);
+    painter.end();
+
+    const QColor alongSegment = image.pixelColor(15, 10);
+    QVERIFY(alongSegment != QColor(Qt::white));
+    QCOMPARE(image.pixelColor(25, 10), alongSegment); // where the segments meet
+    QCOMPARE(image.pixelColor(25, 20), alongSegment);
 }
 
 void TestModel::imageGeometryFollowsTransform()

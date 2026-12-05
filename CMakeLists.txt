@@ -83,7 +83,7 @@ function(qink_target_defaults target)
   endif()
 endfunction()
 
-# Document model: pages, strokes, text, images, selection and the .moj/.xoj/PDF file formats.
+# Document model: pages, strokes, text, images, selection and the .qink/.xoj/.xopp/PDF file formats.
 # A static library so that the application and the unit tests share the same code.
 add_library(QInkCore STATIC
     src/document.cpp
@@ -108,6 +108,8 @@ add_library(QInkCore STATIC
     src/text.h
     src/tools.cpp
     src/tools.h
+    src/xopp.cpp
+    src/xopp.h
     src/version.h
     )
 target_include_directories(QInkCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

@@ -4,6 +4,7 @@
 #include "stroke.h"
 #include "tools.h"
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -29,6 +30,21 @@ void Stroke::paint(QPainter &painter, qreal zoom, bool last)
             pen.setDashPattern(pattern);
         }
         pen.setCapStyle(Qt::RoundCap);
+        // A see-through stroke of one width, such as a highlighter stroke, is drawn as one line:
+        // drawn segment by segment, it would be darker where the segments overlap.
+        if (color.alpha() < 255 && !last && std::all_of(pressures.cbegin(), pressures.cend(), [this](qreal p) {
+                return p == pressures.first();
+            })) {
+            pen.setJoinStyle(Qt::RoundJoin);
+            pen.setWidthF(zoom * penWidth * pressures.first());
+            painter.setPen(pen);
+            QPolygonF zoomed;
+            for (const QPointF &point : points) {
+                zoomed.append(zoom * point);
+            }
+            painter.drawPolyline(zoomed);
+            return;
+        }
         painter.setPen(pen);
         qreal dashOffset = 0.0;
         for (int j = 1; j < points.length(); ++j) {
