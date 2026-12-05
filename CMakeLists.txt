@@ -155,6 +155,8 @@ add_library(QInkApp STATIC
     src/app/input/tabletapplication.h
     src/app/ui/colorbutton.cpp
     src/app/ui/colorbutton.h
+    src/app/ui/icons.cpp
+    src/app/ui/icons.h
     src/app/ui/mainwindow.cpp
     src/app/ui/mainwindow.h
     src/app/ui/pagesettingsdialog.cpp

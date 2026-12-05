@@ -3,7 +3,9 @@
 
 #include "app/ui/quickmenu.h"
 #include "app/canvas/widget.h"
+#include "app/ui/icons.h"
 #include "app/ui/mainwindow.h"
+#include "core/formats/qinkdoc.h"
 #include "core/logging.h"
 #include "ui_quickmenu.h"
 #include <QtDebug>
@@ -14,12 +16,46 @@ QuickMenu::QuickMenu(QWidget *parent)
 {
     qCDebug(lcUi) << "Quick menu created";
     ui->setupUi(this);
+    setIcons();
     elapsedTimer.start();
 }
 
 QuickMenu::~QuickMenu()
 {
     delete ui;
+}
+
+// The main window's icons for the same actions.
+void QuickMenu::setIcons()
+{
+    ui->penButton->setIcon(Icons::themed("draw-freehand"));
+    ui->rulerButton->setIcon(Icons::themed("draw-line"));
+    ui->circleButton->setIcon(Icons::themed("draw-circle"));
+    ui->rectButton->setIcon(Icons::themed("draw-rectangle"));
+    ui->textButton->setIcon(Icons::themed("draw-text"));
+    ui->eraserButton->setIcon(Icons::themed("draw-eraser"));
+    ui->strokeEraserButton->setIcon(Icons::themed("draw-eraser-delete-objects"));
+    ui->selectButton->setIcon(Icons::themed("edit-select-lasso"));
+    ui->rectSelectButton->setIcon(Icons::themed("select-rectangular"));
+    ui->handButton->setIcon(Icons::themed("transform-browse"));
+
+    ui->undoButton->setIcon(Icons::themed("edit-undo"));
+    ui->redoButton->setIcon(Icons::themed("edit-redo"));
+    ui->cutButton->setIcon(Icons::themed("edit-cut"));
+    ui->copyButton->setIcon(Icons::themed("edit-copy"));
+    ui->pasteButton->setIcon(Icons::themed("edit-paste"));
+    ui->deleteButton->setIcon(Icons::themed("edit-delete"));
+
+    ui->showGridButton->setIcon(Icons::themed("show-grid"));
+    ui->snapToGridButton->setIcon(Icons::bundled("snap-to-grid"));
+    ui->fullscreenButton->setIcon(Icons::themed("view-fullscreen"));
+
+    ui->blackButton->setIcon(Icons::colorSwatch(QInkDoc::black));
+    ui->redButton->setIcon(Icons::colorSwatch(QInkDoc::red));
+    ui->greenButton->setIcon(Icons::colorSwatch(QInkDoc::green));
+    ui->blueButton->setIcon(Icons::colorSwatch(QInkDoc::blue));
+    ui->grayButton->setIcon(Icons::colorSwatch(QInkDoc::gray));
+    ui->lightblueButton->setIcon(Icons::colorSwatch(QInkDoc::lightblue));
 }
 
 void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)

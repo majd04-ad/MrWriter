@@ -24,6 +24,8 @@ public:
     void setupSignalsAndSlots(MainWindow *mainWindow);
 
 private:
+    void setIcons();
+
     Ui::QuickMenu *ui;
     QElapsedTimer elapsedTimer;
 

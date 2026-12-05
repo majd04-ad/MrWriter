@@ -18,8 +18,10 @@ qink_add_test(tst_editor QInkCore)
 qink_add_test(tst_commands QInkApp)
 qink_add_test(tst_settings QInkApp)
 qink_add_test(tst_input QInkApp)
+qink_add_test(tst_icons QInkApp)
 target_sources(tst_commands PRIVATE cursors.qrc)
 target_sources(tst_input PRIVATE cursors.qrc)
+target_sources(tst_icons PRIVATE cursors.qrc)
 
 # The canvas again at a display scale of 125%, where a pixel is not a whole number of points.
 add_test(NAME tst_commands_scaled COMMAND tst_commands)
