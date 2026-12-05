@@ -1,14 +1,18 @@
-# MrWriter
+# QInk
 
-[![Build Status](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml/badge.svg)](https://github.com/majd04-ad/MrWriter/actions/workflows/build.yml)
+[![Build Status](https://github.com/majd04-ad/qink/actions/workflows/build.yml/badge.svg)](https://github.com/majd04-ad/qink/actions/workflows/build.yml)
 
-> **This is a fork of [MrWriter](https://github.com/unruhschuh/MrWriter) by Thomas Leitz that aims to modernize it.**
+> **QInk is based on [MrWriter](https://github.com/unruhschuh/MrWriter) by Thomas Leitz.** It began
+> as a fork to modernize MrWriter and was renamed QInk.
 >
-> **MrWriter is alpha software:** expect bugs, and keep backups of your documents.
+> **QInk is alpha software:** expect bugs, and keep backups of your documents.
 
 ## About
 
 Notetaking and blackboard replacement application. Inspired by Xournal. Written in C++/Qt for Linux / Windows / Mac.
+
+QInk saves its documents as `.qink` files. It opens `.moj` files saved by MrWriter, and imports and
+exports Xournal `.xoj` files.
 
 ## Build
 
@@ -22,8 +26,8 @@ Notetaking and blackboard replacement application. Inspired by Xournal. Written 
 Get the sources:
 
 ```sh
-git clone https://github.com/majd04-ad/MrWriter.git
-cd MrWriter
+git clone https://github.com/majd04-ad/qink.git
+cd qink
 ```
 
 ### Linux

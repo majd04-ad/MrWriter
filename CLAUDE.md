@@ -1,9 +1,9 @@
 # CLAUDE.md
 
-This file provides architectural, coding, and project management guidance for Claude Code (`claude.ai/code`) when working in the **MrWriter** repository.
+This file provides architectural, coding, and project management guidance for Claude Code (`claude.ai/code`) when working in the **QInk** repository.
 
 ## 1. Project Identity & Core Principles
-- **Project:** **MrWriter**, a low-latency, stylus-first digital blackboard and handwriting application built with modern C++20 and Qt6 (`QtWidgets`).
+- **Project:** **QInk** (formerly MrWriter; app ID `io.github.majd04_ad.QInk`), a low-latency, stylus-first digital blackboard and handwriting application built with modern C++20 and Qt6 (`QtWidgets`).
 - **License & Attribution:** **GPL-3.0-or-later**. Always preserve existing upstream copyright headers (`Thomas Leitz`) in modified files, and prepend new copyright notices above upstream headers when creating or substantially refactoring modules.
 - **Architectural Tenet:** Keep runtime dependencies strictly minimal: today `Qt6::Core`, `Qt6::Gui`, `Qt6::Widgets` and zlib (plus `Qt6::Test` for the tests). `Qt6::Svg` is the approved addition for SVG icons (section 5). Preserve the double-buffered overlay pixmap canvas architecture unless an explicit architectural change is approved.
 
@@ -37,9 +37,9 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
 ---
 
 ## 3. Repository Layout
-- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `mrdoc`, `tools`, `gzip`), plus the `logging` categories, builds as the `MrWriterCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) builds as the `MrWriterApp` static library, which the `MrWriter` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
-- `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`), the freedesktop `.desktop` file, macOS `Info.plist`, and the Illustrator/Inkscape icon sources.
-- `docs/` — The user manual (`MrWriterDoc.md`, rendered to the bundled `MrWriterDoc.html` by `make_doc.sh`), the line-based file format notes, screenshots, and Architecture Decision Records (`docs/adr/`).
+- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `qinkdoc`, `tools`, `gzip`), plus the `logging` categories, builds as the `QInkCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) builds as the `QInkApp` static library, which the `qink` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
+- `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`, made from `sources/qink-dark.svg` by `sources/make_app_icons.py`), the freedesktop `.desktop` file and MIME type, macOS `Info.plist`, and in `sources/` the QInk icon SVGs (dark is the app icon, light is kept unused) and MrWriter's Illustrator/Inkscape icon sources.
+- `docs/` — The user manual (`QInkDoc.md`, rendered to the bundled `QInkDoc.html` by `make_doc.sh`), the line-based file format notes, screenshots, and Architecture Decision Records (`docs/adr/`).
 - `tests/` — Headless `Qt6::Test` unit tests run by `ctest` on the `offscreen` platform: file formats and PDF export (`tst_fileformat`), the document model (`tst_model`), and the undo commands on a real `Widget` (`tst_commands`); sample documents in `tests/data/`.
 - `.github/workflows/` — CI: build and test on Linux, macOS and Windows.
 
@@ -102,7 +102,7 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
    - `test:` unit and integration tests
    - `docs:` documentation and ADRs
 3. **Mandatory Build & Test Gate:** Never complete a task with compiler errors, new warnings, or failing tests. Run `cmake --build build` and `ctest --test-dir build` after every C++ or CMake edit.
-4. **File Format Stability:** Maintain strict backward compatibility with `.moj` and `.xoj` XML stroke documents. Any schema extension must increment an explicit version attribute while preserving read compatibility with existing files.
+4. **File Format Stability:** Maintain strict backward compatibility with `.qink` (and the older `.moj`) and `.xoj` XML stroke documents. Any schema extension must increment an explicit version attribute while preserving read compatibility with existing files.
 5. **Architecture Decision Records (`docs/adr/`):** Document major architectural choices (such as external rendering libraries, undo-stack changes, or storage extensions) as numbered Markdown records (`0001-title.md`) capturing context, decision, and trade-offs.
 
 ---
@@ -110,6 +110,6 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
 ## 7. Explicit Confirmation Required
 Request confirmation before performing any of the following:
 - Adding external dependencies beyond core `Qt6` modules.
-- Modifying `.moj` or `.xoj` XML schemas or default file extensions.
+- Modifying `.qink` or `.xoj` XML schemas or default file extensions.
 - Replacing the overlay pixmap canvas rendering pipeline.
 - Removing legacy upstream modules or altering GPL-3.0 license headers.

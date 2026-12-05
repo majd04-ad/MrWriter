@@ -1,7 +1,7 @@
-# MrWriter
+# QInk
 
-MrWriter is a programm aimed at replacing pen and paper for note taking as well as blackboards in schools and universities.
-You can find the newest version at [MrWriter](https://github.com/majd04-ad/MrWriter)
+QInk is a programm aimed at replacing pen and paper for note taking as well as blackboards in schools and universities.
+You can find the newest version at [QInk](https://github.com/majd04-ad/qink)
 
 * [Users Guide](#users-guide)
   * [Tools](#tools)
@@ -24,7 +24,7 @@ You can find the newest version at [MrWriter](https://github.com/majd04-ad/MrWri
 
 ## Keyboard shortcuts
 
-MrWriter makes excessive use of keyboard shortcuts. The table [Shortcuts](#keyboard-shortcuts) shows a complete list of all shortcuts.
+QInk makes excessive use of keyboard shortcuts. The table [Shortcuts](#keyboard-shortcuts) shows a complete list of all shortcuts.
 
 **Shortcuts**
 

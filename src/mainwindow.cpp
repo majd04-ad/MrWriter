@@ -1230,7 +1230,7 @@ void MainWindow::white()
 
 void MainWindow::help()
 {
-    // Shows the manual bundled in the resources (docs/MrWriterDoc.html), so it matches this
+    // Shows the manual bundled in the resources (docs/QInkDoc.html), so it matches this
     // version and works offline. One window, kept open next to the document while drawing.
     if (!m_helpDialog) {
         m_helpDialog = new QDialog(this);
@@ -1238,7 +1238,7 @@ void MainWindow::help()
         m_helpDialog->setAttribute(Qt::WA_DeleteOnClose);
         auto browser = new QTextBrowser(m_helpDialog);
         browser->setOpenExternalLinks(true);
-        browser->setSource(QUrl("qrc:/documentation/MrWriterDoc.html"));
+        browser->setSource(QUrl("qrc:/documentation/QInkDoc.html"));
         auto buttons = new QDialogButtonBox(QDialogButtonBox::Close, m_helpDialog);
         connect(buttons, &QDialogButtonBox::rejected, m_helpDialog, &QDialog::close);
         auto layout = new QVBoxLayout(m_helpDialog);

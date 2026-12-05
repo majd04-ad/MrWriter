@@ -76,7 +76,7 @@
         <file>images/dotCursor.png</file>
         <file>images/gridIcon_48.png</file>
         <file>images/snapToGridIcon_48.png</file>
-        <file alias="documentation/MrWriterDoc.html">../docs/MrWriterDoc.html</file>
+        <file alias="documentation/QInkDoc.html">../docs/QInkDoc.html</file>
         <file alias="QInk.png">icons/QInk.png</file>
     </qresource>
 </RCC>
