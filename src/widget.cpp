@@ -28,7 +28,11 @@
 #include <QUndoCommand>
 #include <qmath.h>
 
+#include <algorithm>
+#include <array>
 #include <memory>
+#include <optional>
+#include <utility>
 
 #define PAGE_GAP 10.0
 #define ZOOM_STEP 1.2
@@ -37,6 +41,39 @@
 
 #include <QPainter>
 #include <QRectF>
+
+namespace
+{
+
+// The part of the line from `from` to `to` that lies in `rect`, given as the fractions t0 <= t1 of
+// the way from `from` to `to` where it enters and leaves the rectangle (Liang-Barsky clipping),
+// or nothing if the line misses the rectangle.
+std::optional<std::pair<qreal, qreal>> clipLine(QPointF from, QPointF to, const QRectF &rect)
+{
+    const qreal dx = to.x() - from.x();
+    const qreal dy = to.y() - from.y();
+    const std::array<qreal, 4> p = {-dx, dx, -dy, dy};
+    const std::array<qreal, 4> q = {from.x() - rect.left(), rect.right() - from.x(), from.y() - rect.top(), rect.bottom() - from.y()};
+    qreal t0 = 0.0;
+    qreal t1 = 1.0;
+    for (size_t i = 0; i < p.size(); ++i) {
+        if (p[i] == 0.0) {
+            if (q[i] < 0.0) {
+                return std::nullopt; // parallel to this edge and outside it
+            }
+        } else if (p[i] < 0.0) {
+            t0 = std::max(t0, q[i] / p[i]);
+        } else {
+            t1 = std::min(t1, q[i] / p[i]);
+        }
+    }
+    if (t0 > t1) {
+        return std::nullopt;
+    }
+    return std::pair{t0, t1};
+}
+
+}
 
 Widget::Widget(QWidget *parent)
     : QWidget(parent)
@@ -1285,6 +1322,26 @@ void Widget::startDrawing(QPointF mousePos, qreal pressure)
 
     m_currentDashOffset = 0.0;
 
+    m_currentState = State::DRAWING;
+    m_drawingOnPage = pageNum;
+    m_finishedStrokes.clear();
+    m_penOnDrawingPage = drawingPageRect().contains(pagePos);
+    if (m_penOnDrawingPage) {
+        startStrokePart(pagePos, pressure);
+    }
+
+    m_previousMousePos = mousePos;
+    m_previousPressure = pressure;
+}
+
+QRectF Widget::drawingPageRect() const
+{
+    const auto &page = m_currentDocument.pages.at(m_drawingOnPage);
+    return QRectF(0.0, 0.0, page.width(), page.height());
+}
+
+void Widget::startStrokePart(QPointF pagePos, qreal pressure)
+{
     MrDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
     newStroke.points.append(pagePos);
@@ -1292,43 +1349,82 @@ void Widget::startDrawing(QPointF mousePos, qreal pressure)
     newStroke.penWidth = m_currentPenWidth;
     newStroke.color = m_currentColor;
     m_currentStroke = newStroke;
-    m_currentState = State::DRAWING;
+    m_penOnDrawingPage = true;
+}
 
-    m_previousMousePos = mousePos;
-    m_drawingOnPage = pageNum;
+void Widget::finishStrokePart()
+{
+    m_currentStroke.finalize();
+    drawOnBuffer();
+    m_finishedStrokes.push_back(m_currentStroke);
+    m_penOnDrawingPage = false;
 }
 
 void Widget::continueDrawing(QPointF mousePos, qreal pressure)
 {
-    QPointF pagePos = getPagePosFromMousePos(mousePos, m_drawingOnPage);
+    // A stroke stays on the page it started on: only the part of this pen move that lies on that
+    // page is drawn. Leaving the page ends the current part of the stroke at the page edge, and
+    // coming back starts a new part at the edge.
+    const QPointF from = getPagePosFromMousePos(m_previousMousePos, m_drawingOnPage);
+    const QPointF to = getPagePosFromMousePos(mousePos, m_drawingOnPage);
+    const QRectF pageRect = drawingPageRect();
+    const auto onPage = clipLine(from, to, pageRect);
 
-    m_currentStroke.points.append(pagePos);
-    m_currentStroke.pressures.append(pressure);
-    drawOnBuffer(true);
+    // Coming back only counts if the move really crosses into the page, not just touches its edge.
+    if (onPage && (m_penOnDrawingPage || onPage->first < onPage->second)) {
+        const auto [t0, t1] = *onPage;
+        const auto pointAt = [&](qreal t) {
+            // Rounding could put an edge point a hair off the page.
+            const QPointF point = from + t * (to - from);
+            return QPointF(std::clamp(point.x(), pageRect.left(), pageRect.right()), std::clamp(point.y(), pageRect.top(), pageRect.bottom()));
+        };
+        const auto pressureAt = [&](qreal t) {
+            return m_previousPressure + t * (pressure - m_previousPressure);
+        };
 
-    QRect updateRect(m_previousMousePos.toPoint(), mousePos.toPoint());
-    int rad = static_cast<int>(m_currentPenWidth * m_zoom / 2.0) + 2;
-    updateRect = updateRect.normalized().adjusted(-rad, -rad, +rad, +rad);
+        if (!m_penOnDrawingPage) {
+            startStrokePart(pointAt(t0), pressureAt(t0));
+        }
+        m_currentStroke.points.append(pointAt(t1));
+        m_currentStroke.pressures.append(pressureAt(t1));
+        drawOnBuffer(true);
 
-    m_currentUpdateRect = m_currentUpdateRect.united(updateRect);
+        const QPointF drawnFrom = m_previousMousePos + t0 * (mousePos - m_previousMousePos);
+        const QPointF drawnTo = m_previousMousePos + t1 * (mousePos - m_previousMousePos);
+        QRect updateRect(drawnFrom.toPoint(), drawnTo.toPoint());
+        int rad = static_cast<int>(m_currentPenWidth * m_zoom / 2.0) + 2;
+        updateRect = updateRect.normalized().adjusted(-rad, -rad, +rad, +rad);
+        m_currentUpdateRect = m_currentUpdateRect.united(updateRect);
+
+        if (t1 < 1.0) {
+            finishStrokePart(); // the pen left the page
+        }
+    }
 
     m_previousMousePos = mousePos;
+    m_previousPressure = pressure;
 }
 
 void Widget::stopDrawing(QPointF mousePos, qreal pressure)
 {
     m_updateTimer->stop();
 
-    QPointF pagePos = getPagePosFromMousePos(mousePos, m_drawingOnPage);
+    continueDrawing(mousePos, pressure);
+    if (m_penOnDrawingPage) {
+        finishStrokePart();
+    }
 
-    m_currentStroke.points.append(pagePos);
-    m_currentStroke.pressures.append(pressure);
-    m_currentStroke.finalize();
-
-    drawOnBuffer();
-
-    AddElementCommand *addCommand = new AddElementCommand(this, m_drawingOnPage, m_currentStroke.clone(), true, 0, false, true);
-    m_undoStack.push(addCommand);
+    // All parts of one pen stroke are one undo step.
+    if (m_finishedStrokes.size() > 1) {
+        m_undoStack.beginMacro(tr("Add Element"));
+    }
+    for (const auto &stroke : m_finishedStrokes) {
+        m_undoStack.push(new AddElementCommand(this, m_drawingOnPage, stroke.clone(), true, 0, false, true));
+    }
+    if (m_finishedStrokes.size() > 1) {
+        m_undoStack.endMacro();
+    }
+    m_finishedStrokes.clear();
 
     setCurrentState(State::IDLE);
 

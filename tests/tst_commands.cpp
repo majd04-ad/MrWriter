@@ -113,6 +113,39 @@ struct Canvas {
         selection.setSelectionPolygon(QPolygonF({rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft()}));
         stack().push(new CreateSelectionCommand(widget, 0, selection));
     }
+
+    // Two A4 pages at zoom 1: page 0 covers y 0-842 on the canvas, the gap
+    // between the pages 842-852, page 1 starts at 852.
+    void twoPages()
+    {
+        stack().push(new AddPageCommand(widget, 1));
+        widget->zoomTo(1.0);
+        widget->setCurrentTool(Widget::Tool::PEN);
+    }
+
+    // Sends the mouse event the pen tool reacts to, at a canvas position.
+    void pen(QEvent::Type type, QPointF pos)
+    {
+        const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        const Qt::MouseButtons buttons = type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent event(type, pos, widget->mapToGlobal(pos), button, buttons, Qt::NoModifier);
+        QApplication::sendEvent(widget, &event);
+    }
+
+    // Draws a pen stroke through the given canvas positions.
+    void draw(const QList<QPointF> &path)
+    {
+        pen(QEvent::MouseButtonPress, path.first());
+        for (qsizetype i = 1; i < path.size(); ++i) {
+            pen(QEvent::MouseMove, path.at(i));
+        }
+        pen(QEvent::MouseButtonRelease, path.last());
+    }
+
+    const Stroke *stroke(size_t pageNum, size_t elementNum)
+    {
+        return dynamic_cast<const Stroke *>(page(pageNum).elements().at(elementNum).get());
+    }
 };
 
 }
@@ -136,6 +169,9 @@ private Q_SLOTS:
     void pasteCutDelete();
     void undoAllRestoresDocument();
     void textEditorShowsTextColors();
+    void penStopsAtPageEdge_data();
+    void penStopsAtPageEdge();
+    void penResumesOnReturnToPage();
 };
 
 void TestCommands::addElement()
@@ -467,6 +503,59 @@ void TestCommands::textEditorShowsTextColors()
     QApplication::setPalette(original);
     QCOMPARE(text, MrDoc::red);
     QCOMPARE(base, QColor(255, 250, 220));
+}
+
+// Not undo commands either: a pen stroke stays on the page it started on. When the pen leaves
+// the page, the line ends exactly at the page edge and the pen draws nothing until it comes back.
+void TestCommands::penStopsAtPageEdge_data()
+{
+    QTest::addColumn<QList<QPointF>>("path");
+    QTest::addColumn<QPointF>("edge");
+    QTest::newRow("down across the gap onto the next page") << QList<QPointF>({{100, 800}, {100, 830}, {100, 870}, {100, 900}}) << QPointF(100, 842);
+    QTest::newRow("out of the side of the page") << QList<QPointF>({{500, 100}, {550, 100}, {650, 100}, {700, 150}}) << QPointF(595, 100);
+}
+
+void TestCommands::penStopsAtPageEdge()
+{
+    QFETCH(QList<QPointF>, path);
+    QFETCH(QPointF, edge);
+
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    const int depth = canvas.stack().count();
+
+    canvas.draw(path);
+    QCOMPARE(canvas.widget->currentState(), State::IDLE);
+    QCOMPARE(canvas.page(0).elements().size(), size_t(1));
+    QVERIFY(canvas.page(1).elements().empty());
+    const QPolygonF points = canvas.stroke(0, 0)->points;
+    QCOMPARE(points.first(), path.first());
+    QCOMPARE(points.last(), edge);
+    for (const QPointF &point : points) {
+        QVERIFY2(QRectF(0, 0, 595, 842).contains(point), qPrintable(QStringLiteral("point %1,%2 is off the page").arg(point.x()).arg(point.y())));
+    }
+    QCOMPARE(canvas.stack().count(), depth + 1);
+}
+
+void TestCommands::penResumesOnReturnToPage()
+{
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    const QByteArray before = snapshot(canvas.document());
+    const int depth = canvas.stack().count();
+
+    // Off the bottom of page 0, along the next page, and back up onto page 0.
+    canvas.draw({{100, 800}, {100, 830}, {100, 870}, {200, 900}, {200, 830}, {200, 800}});
+    QCOMPARE(canvas.page(0).elements().size(), size_t(2));
+    QVERIFY(canvas.page(1).elements().empty());
+    QCOMPARE(canvas.stroke(0, 0)->points, QPolygonF({{100, 800}, {100, 830}, {100, 842}}));
+    QCOMPARE(canvas.stroke(0, 1)->points.first(), QPointF(200, 842));
+    QCOMPARE(canvas.stroke(0, 1)->points.last(), QPointF(200, 800));
+
+    // Both parts came from one pen stroke, so they are undone together.
+    QCOMPARE(canvas.stack().count(), depth + 1);
+    canvas.stack().undo();
+    QCOMPARE(snapshot(canvas.document()), before);
 }
 
 int main(int argc, char **argv)
