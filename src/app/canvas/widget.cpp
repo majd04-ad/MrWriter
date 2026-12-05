@@ -299,6 +299,12 @@ void Widget::documentModified()
     emit modified();
 }
 
+void Widget::setStatusText(const QString &text)
+{
+    m_statusText = text;
+    emit updateGUI();
+}
+
 QRect Widget::getWidgetGeometry() const
 {
     return QRect(QPoint(0, 0), pageLayout().canvasSize());
@@ -438,21 +444,11 @@ void Widget::handlePointer(const PointerEvent &event)
 
     if (m_currentState == State::SELECTED) {
         if (phase == Phase::Press) {
-            using GrabZone = QInkDoc::Selection::GrabZone;
-            GrabZone grabZone = m_editor.selection().grabZone(pagePos, m_zoom);
-            if (grabZone == GrabZone::None) {
+            if (m_selectionTransformTool.grabZoneAt(mousePos) == QInkDoc::Selection::GrabZone::None) {
                 letGoSelection();
                 update();
-            } else if (grabZone == GrabZone::Move) {
-                // move selection
-                startMovingSelection(mousePos);
-                return;
-            } else if (grabZone == GrabZone::Rotate) {
-                startRotatingSelection(mousePos);
-                return;
             } else {
-                // resize selection
-                startResizingSelection(mousePos, grabZone);
+                m_selectionTransformTool.press(toolEvent);
                 return;
             }
         }
@@ -463,44 +459,47 @@ void Widget::handlePointer(const PointerEvent &event)
 
     if (m_currentState == State::MOVING_SELECTION) {
         if (phase == Phase::Move) {
-            continueMovingSelection(mousePos);
+            m_selectionTransformTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            setCurrentState(State::SELECTED);
+            m_selectionTransformTool.release(toolEvent);
             setPreviousTool();
         }
     }
 
     if (m_currentState == State::ROTATING_SELECTION) {
         if (phase == Phase::Move) {
-            continueRotatingSelection(mousePos);
+            m_selectionTransformTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            stopRotatingSelection(mousePos);
+            m_selectionTransformTool.release(toolEvent);
             setPreviousTool();
         }
     }
 
     if (m_currentState == State::RESIZING_SELECTION) {
         if (phase == Phase::Move) {
-            continueResizingSelection(mousePos);
+            m_selectionTransformTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            stopResizingSelection(mousePos);
+            m_selectionTransformTool.release(toolEvent);
             setPreviousTool();
         }
     }
 
     if (m_currentState == State::SELECTING) {
+        // Only the one that started selecting goes on.
         if (phase == Phase::Move) {
-            continueSelecting(mousePos);
+            m_selectTool.move(toolEvent);
+            m_rectSelectTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            stopSelecting(mousePos);
+            m_selectTool.release(toolEvent);
+            m_rectSelectTool.release(toolEvent);
             emit updateGUI();
             setPreviousTool();
             return;
@@ -582,8 +581,12 @@ void Widget::handlePointer(const PointerEvent &event)
                     m_strokeEraserTool.press(toolEvent);
                     return;
                 }
-                if (m_currentTool == Tool::SELECT || m_currentTool == Tool::RECT_SELECT) {
-                    startSelecting(mousePos);
+                if (m_currentTool == Tool::SELECT) {
+                    m_selectTool.press(toolEvent);
+                    return;
+                }
+                if (m_currentTool == Tool::RECT_SELECT) {
+                    m_rectSelectTool.press(toolEvent);
                     return;
                 }
                 if (m_currentTool == Tool::HAND) {
@@ -698,87 +701,6 @@ void Widget::setPreviousTool()
     }
 
     m_previousTool = Tool::NONE;
-}
-
-void Widget::startSelecting(QPointF mousePos)
-{
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-
-    QInkDoc::Selection newSelection;
-
-    newSelection.setPageNum(pageNum);
-    newSelection.setWidth(m_editor.document().pages[pageNum].width());
-    newSelection.setHeight(m_editor.document().pages[pageNum].height());
-    newSelection.appendToSelectionPolygon(pagePos);
-
-    m_firstMousePos = mousePos;
-
-    m_editor.selection() = newSelection;
-
-    m_currentState = State::SELECTING;
-    m_selectingOnPage = pageNum;
-}
-
-void Widget::continueSelecting(QPointF mousePos)
-{
-    size_t pageNum = m_selectingOnPage;
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-    QPointF firstPagePos = pageLayout().toPage(m_firstMousePos, pageNum);
-
-    if (m_currentTool == Widget::Tool::SELECT) {
-        m_editor.selection().appendToSelectionPolygon(pagePos);
-    } else if (m_currentTool == Widget::Tool::RECT_SELECT) {
-        QPolygonF selectionPolygon;
-        if ((pagePos.x() > firstPagePos.x() && pagePos.y() > firstPagePos.y()) || (pagePos.x() < firstPagePos.x() && pagePos.y() > firstPagePos.y())) {
-            selectionPolygon.append(QPointF(firstPagePos.x(), firstPagePos.y()));
-            selectionPolygon.append(QPointF(firstPagePos.x(), pagePos.y()));
-            selectionPolygon.append(QPointF(pagePos.x(), pagePos.y()));
-            selectionPolygon.append(QPointF(pagePos.x(), firstPagePos.y()));
-        } else {
-            selectionPolygon.append(QPointF(firstPagePos.x(), firstPagePos.y()));
-            selectionPolygon.append(QPointF(pagePos.x(), firstPagePos.y()));
-            selectionPolygon.append(QPointF(pagePos.x(), pagePos.y()));
-            selectionPolygon.append(QPointF(firstPagePos.x(), pagePos.y()));
-        }
-        m_editor.selection().setSelectionPolygon(selectionPolygon);
-    }
-
-    update();
-
-    if (QInk::polygonIsClockwise(m_editor.selection().selectionPolygon())) {
-        m_statusText = "selecting all intersecting strokes";
-    } else {
-        m_statusText = "selecting all contained strokes";
-    }
-    updateGUI();
-}
-
-void Widget::stopSelecting(QPointF mousePos)
-{
-    size_t pageNum = m_selectingOnPage;
-
-    if (m_editor.selection().selectionPolygon().length() < 3) {
-        double s = 10.0;
-        QPolygonF selectionPolygon;
-        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(-s, -s), pageNum));
-        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(s, -s), pageNum));
-        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(s, s), pageNum));
-        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(-s, s), pageNum));
-        m_editor.selection().setSelectionPolygon(selectionPolygon);
-    }
-
-    if (!m_editor.document().pages[pageNum].getElements(m_editor.selection().selectionPolygon()).empty()) {
-        CreateSelectionCommand *createSelectionCommand = new CreateSelectionCommand(&m_editor, pageNum, m_editor.selection());
-        m_editor.undoStack().push(createSelectionCommand);
-
-        emit updateGUI();
-        update();
-    } else {
-        setCurrentState(State::IDLE);
-    }
-    m_statusText.clear();
-    updateGUI();
 }
 
 void Widget::letGoSelection()
@@ -904,192 +826,6 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     m_textEdit->setPlainText(m_currentText.m_text);
     m_textEdit->setFocus();
     m_textEdit->show();
-}
-
-void Widget::startMovingSelection(QPointF mousePos)
-{
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    m_previousPagePos = pageLayout().toPage(mousePos, pageNum);
-    if (m_snapToGrid) {
-        m_previousPagePos = pagePosToGrid(m_previousPagePos);
-    }
-
-    setCurrentState(State::MOVING_SELECTION);
-}
-
-void Widget::continueMovingSelection(QPointF mousePos)
-{
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-
-    if (m_snapToGrid) {
-        pagePos = pagePosToGrid(pagePos);
-    }
-
-    QPointF delta = (pagePos - m_previousPagePos);
-
-    QTransform transform;
-    transform.translate(delta.x(), delta.y());
-
-    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_editor, pageNum, transform);
-    m_editor.undoStack().push(transSelectCommand);
-
-    m_previousPagePos = pagePos;
-}
-
-void Widget::startRotatingSelection(QPointF mousePos)
-{
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-
-    m_currentAngle = 0.0;
-
-    size_t pageNum = m_editor.selection().pageNum();
-    m_previousPagePos = pageLayout().toPage(mousePos, pageNum);
-    setCurrentState(State::ROTATING_SELECTION);
-}
-
-void Widget::continueRotatingSelection(QPointF mousePos)
-{
-    size_t pageNum = m_editor.selection().pageNum();
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-
-    m_currentAngle =
-        QLineF(m_editor.selection().boundingRect().center(), pagePos).angleTo(QLineF(m_editor.selection().boundingRect().center(), m_previousPagePos));
-    if (m_snapToGrid) {
-        m_currentAngle = floor(m_currentAngle / 5.0) * 5.0;
-    }
-    m_editor.selection().setAngle(m_currentAngle);
-    m_statusText = QString("%1°").arg(m_currentAngle > 180.0 ? 360.0 - m_currentAngle : -m_currentAngle);
-    updateGUI();
-}
-
-void Widget::stopRotatingSelection(QPointF mousePos)
-{
-    continueRotatingSelection(mousePos);
-    size_t pageNum = m_editor.selection().pageNum();
-
-    QTransform transform;
-    transform.translate(m_editor.selection().boundingRect().center().x(), m_editor.selection().boundingRect().center().y());
-    transform.rotate(m_currentAngle);
-    transform.translate(-m_editor.selection().boundingRect().center().x(), -m_editor.selection().boundingRect().center().y());
-
-    m_editor.selection().setAngle(0.0);
-
-    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_editor, pageNum, transform);
-    m_editor.undoStack().push(transSelectCommand);
-
-    m_editor.selection().finalize();
-    m_editor.selection().updateBuffer(m_zoom);
-    setCurrentState(State::SELECTED);
-    m_statusText = "";
-    updateGUI();
-}
-
-void Widget::startResizingSelection(QPointF mousePos, QInkDoc::Selection::GrabZone grabZone)
-{
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-
-    m_grabZone = grabZone;
-
-    size_t pageNum = m_editor.selection().pageNum();
-    m_previousPagePos = pageLayout().toPage(mousePos, pageNum);
-    setCurrentState(State::RESIZING_SELECTION);
-}
-
-void Widget::continueResizingSelection(QPointF mousePos)
-{
-    size_t pageNum = m_editor.selection().pageNum();
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-    QPointF delta = (pagePos - m_previousPagePos);
-
-    QTransform transform;
-
-    qreal moveX = m_editor.selection().boundingRect().x();
-    qreal moveY = m_editor.selection().boundingRect().y();
-
-    qreal sx = 0.0;
-    qreal sy = 0.0;
-
-    qreal moveBackX = 0.0;
-    qreal moveBackY = 0.0;
-
-    using GrabZone = QInkDoc::Selection::GrabZone;
-    if (m_grabZone == GrabZone::Top) {
-        sx = 1.0;
-        sy = (m_editor.selection().boundingRect().height() - delta.y()) / m_editor.selection().boundingRect().height();
-        moveBackX = -moveX;
-        moveBackY = -moveY + delta.y() / sy;
-    } else if (m_grabZone == GrabZone::Bottom) {
-        sx = 1.0;
-        sy = (m_editor.selection().boundingRect().height() + delta.y()) / m_editor.selection().boundingRect().height();
-        moveBackX = -moveX;
-        moveBackY = -moveY;
-    } else if (m_grabZone == GrabZone::Left) {
-        sx = (m_editor.selection().boundingRect().width() - delta.x()) / m_editor.selection().boundingRect().width();
-        sy = 1.0;
-        moveBackX = -moveX + delta.x() / sx;
-        moveBackY = -moveY;
-    } else if (m_grabZone == GrabZone::Right) {
-        sx = (m_editor.selection().boundingRect().width() + delta.x()) / m_editor.selection().boundingRect().width();
-        sy = 1.0;
-        moveBackX = -moveX;
-        moveBackY = -moveY;
-    } else if (m_grabZone == GrabZone::TopLeft) {
-        sx = (m_editor.selection().boundingRect().width() - delta.x()) / m_editor.selection().boundingRect().width();
-        sy = (m_editor.selection().boundingRect().height() - delta.y()) / m_editor.selection().boundingRect().height();
-        moveBackX = -moveX + delta.x() / sx;
-        moveBackY = -moveY + delta.y() / sy;
-    } else if (m_grabZone == GrabZone::TopRight) {
-        sx = (m_editor.selection().boundingRect().width() + delta.x()) / m_editor.selection().boundingRect().width();
-        sy = (m_editor.selection().boundingRect().height() - delta.y()) / m_editor.selection().boundingRect().height();
-        moveBackX = -moveX;
-        moveBackY = -moveY + delta.y() / sy;
-    } else if (m_grabZone == GrabZone::BottomLeft) {
-        sx = (m_editor.selection().boundingRect().width() - delta.x()) / m_editor.selection().boundingRect().width();
-        sy = (m_editor.selection().boundingRect().height() + delta.y()) / m_editor.selection().boundingRect().height();
-        moveBackX = -moveX + delta.x() / sx;
-        moveBackY = -moveY;
-    } else if (m_grabZone == GrabZone::BottomRight) {
-        sx = (m_editor.selection().boundingRect().width() + delta.x()) / m_editor.selection().boundingRect().width();
-        sy = (m_editor.selection().boundingRect().height() + delta.y()) / m_editor.selection().boundingRect().height();
-        moveBackX = -moveX;
-        moveBackY = -moveY;
-    }
-
-    if (sx <= 0.01) {
-        sx = 1.0;
-        moveX = 0.0;
-        moveBackX = 0.0;
-    }
-
-    if (sy <= 0.01) {
-        sy = 1.0;
-        moveY = 0.0;
-        moveBackY = 0.0;
-    }
-
-    transform.translate(moveX, moveY);
-    transform.scale(sx, sy);
-    transform.translate(moveBackX, moveBackY);
-
-    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_editor, pageNum, transform);
-    m_editor.undoStack().push(transSelectCommand);
-
-    m_previousPagePos = pagePos;
-}
-
-void Widget::stopResizingSelection(QPointF mousePos)
-{
-    continueResizingSelection(mousePos);
-
-    m_editor.selection().finalize();
-    m_editor.selection().updateBuffer(m_zoom);
-    setCurrentState(State::SELECTED);
 }
 
 size_t Widget::currentPage() const

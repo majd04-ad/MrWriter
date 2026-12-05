@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 Majd Abu Diab
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef SELECTTOOL_H
+#define SELECTTOOL_H
+
+#include "app/canvas/tools/canvastool.h"
+#include "core/model/selection.h"
+
+// Selects the elements of a page inside a lasso or a rectangle. Drawn clockwise, the selection
+// takes every element it touches; counterclockwise, only those wholly inside.
+class SelectTool : public CanvasTool
+{
+public:
+    enum class Shape {
+        Lasso,
+        Rectangle
+    };
+
+    SelectTool(ToolHost &host, Shape shape);
+
+    void press(const ToolEvent &event) override;
+    void move(const ToolEvent &event) override;
+    void release(const ToolEvent &event) override;
+
+private:
+    ToolHost &m_host;
+    Shape m_shape;
+    bool m_selecting = false;
+    size_t m_pageNum = 0;
+    QPointF m_firstMousePos;
+};
+
+// Moves, rotates or resizes the selection shown, by the part of it the pen goes down on: its
+// middle, its rotate handle, or an edge or corner.
+class SelectionTransformTool : public CanvasTool
+{
+public:
+    explicit SelectionTransformTool(ToolHost &host);
+
+    // The part of the selection at a canvas position.
+    QInkDoc::Selection::GrabZone grabZoneAt(QPointF mousePos) const;
+
+    void press(const ToolEvent &event) override;
+    void move(const ToolEvent &event) override;
+    void release(const ToolEvent &event) override;
+
+private:
+    enum class Transform {
+        None,
+        Move,
+        Rotate,
+        Resize
+    };
+
+    void moveTo(QPointF mousePos);
+    void rotateTo(QPointF mousePos);
+    void resizeTo(QPointF mousePos);
+    QPointF snapped(QPointF pagePos) const;
+
+    ToolHost &m_host;
+    Transform m_transform = Transform::None;
+    QInkDoc::Selection::GrabZone m_grabZone = QInkDoc::Selection::GrabZone::None;
+    QPointF m_previousPagePos;
+    qreal m_angle = 0.0;
+};
+
+#endif // SELECTTOOL_H

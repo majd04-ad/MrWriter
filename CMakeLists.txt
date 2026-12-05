@@ -139,6 +139,8 @@ add_library(QInkApp STATIC
     src/app/canvas/tools/handtool.h
     src/app/canvas/tools/pentool.cpp
     src/app/canvas/tools/pentool.h
+    src/app/canvas/tools/selecttool.cpp
+    src/app/canvas/tools/selecttool.h
     src/app/canvas/tools/shapetool.cpp
     src/app/canvas/tools/shapetool.h
     src/app/canvas/widget.cpp

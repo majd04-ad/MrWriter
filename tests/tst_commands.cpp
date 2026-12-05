@@ -193,6 +193,7 @@ private Q_SLOTS:
     void otherPagesStayVisibleWhileDrawing();
     void pagesFillTheirPlace();
     void shapePreviewFollowsThePen();
+    void dragTheSelection();
     void eraserGrowsWithZoom_data();
     void eraserGrowsWithZoom();
     void quickMenuIsPopupAtPen_data();
@@ -842,6 +843,55 @@ void TestCommands::otherPagesStayVisibleWhileDrawing()
     const qreal scale = image.devicePixelRatio(); // the image has device pixels
     QCOMPARE(image.pixelColor((QPointF(100, 900) * scale).toPoint()), QInkDoc::yellow); // under the pen
     QCOMPARE(image.pixelColor((QPointF(300, 1050) * scale).toPoint()), QInkDoc::yellow); // away from the pen
+}
+
+void TestCommands::dragTheSelection()
+{
+    // The pen moves the selection by its middle, stretches it by an edge and turns it by its
+    // rotate handle, whatever the tool; each drag ends with the selection still shown.
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.draw({{100, 200}, {150, 200}, {200, 200}});
+    canvas.select(QRectF(90, 190, 120, 20));
+    QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+    QInkDoc::Selection &selection = canvas.widget->editor().selection();
+    const auto line = [&]() {
+        return dynamic_cast<const Stroke *>(selection.elements().at(0).get())->points.boundingRect();
+    };
+    const auto drag = [&](QPointF from, QPointF to) {
+        canvas.pen(QEvent::MouseButtonPress, from);
+        canvas.pen(QEvent::MouseMove, (from + to) / 2);
+        canvas.pen(QEvent::MouseMove, to);
+        canvas.pen(QEvent::MouseButtonRelease, to);
+    };
+    using GrabZone = QInkDoc::Selection::GrabZone;
+
+    // By the middle, 50 right and 30 down.
+    QRectF box = selection.boundingRect();
+    QCOMPARE(selection.grabZone(box.center(), 1.0), GrabZone::Move);
+    drag(box.center(), box.center() + QPointF(50, 30));
+    QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+    QCOMPARE(line(), QRectF(150, 230, 100, 0));
+
+    // By the right edge, 100 further right: the selection's box, and the line in it, stretch from
+    // the box's left side.
+    box = selection.boundingRect();
+    const qreal stretch = (box.width() + 100) / box.width();
+    const QPointF rightEdge(box.right() + 5, box.center().y());
+    QCOMPARE(selection.grabZone(rightEdge, 1.0), GrabZone::Right);
+    drag(rightEdge, rightEdge + QPointF(100, 0));
+    QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+    QCOMPARE(line().left(), box.left() + (150 - box.left()) * stretch);
+    QCOMPARE(line().width(), 100 * stretch);
+
+    // By the rotate handle above the middle, a quarter turn: the line stands upright.
+    box = selection.boundingRect();
+    const QPointF handle(box.center().x(), box.top() - 30);
+    QCOMPARE(selection.grabZone(handle, 1.0), GrabZone::Rotate);
+    drag(handle, box.center() + QPointF(100, 0));
+    QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+    QVERIFY(canvas.widget->statusText().isEmpty());
+    QVERIFY2(line().width() < 1 && qAbs(line().height() - 100 * stretch) < 1, qPrintable(QStringLiteral("%1 x %2").arg(line().width()).arg(line().height())));
 }
 
 void TestCommands::shapePreviewFollowsThePen()

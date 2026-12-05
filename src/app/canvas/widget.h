@@ -20,6 +20,7 @@
 #include "app/canvas/tools/erasertool.h"
 #include "app/canvas/tools/handtool.h"
 #include "app/canvas/tools/pentool.h"
+#include "app/canvas/tools/selecttool.h"
 #include "app/canvas/tools/shapetool.h"
 #include "app/input/pointerinput.h"
 #include "core/editing/editor.h"
@@ -253,6 +254,7 @@ private:
     void renderDirtyPages() override;
     void scrollBy(QPoint delta) override;
     void documentModified() override;
+    void setStatusText(const QString &text) override;
 
     void setPenCursor(const QString &p_resourceName);
     void setCurrentPenWidth(qreal p_penWidth);
@@ -270,21 +272,6 @@ private:
     // The text editor's font for a text in font, at the current zoom.
     QFont textEditFont(const QFont &font) const;
     void styleTextEdit(size_t pageNum);
-
-    void startSelecting(QPointF mousePos);
-    void continueSelecting(QPointF mousePos);
-    void stopSelecting(QPointF mousePos);
-
-    void startMovingSelection(QPointF mousePos);
-    void continueMovingSelection(QPointF mousePos);
-
-    void startRotatingSelection(QPointF mousePos);
-    void continueRotatingSelection(QPointF mousePos);
-    void stopRotatingSelection(QPointF mousePos);
-
-    void startResizingSelection(QPointF mousePos, QInkDoc::Selection::GrabZone grabZone);
-    void continueResizingSelection(QPointF mousePos);
-    void stopResizingSelection(QPointF mousePos);
 
     void setPreviousTool();
 
@@ -304,12 +291,9 @@ private:
     QColor m_currentColor;
     qreal m_currentPenWidth;
     Widget::Cursor m_currentPenCursor;
-    qreal m_currentAngle;
     QFont m_currentFont;
 
     QInkDoc::Selection &m_clipboard = clipboard();
-
-    size_t m_selectingOnPage;
 
     QScrollArea *m_scrollArea;
 
@@ -347,8 +331,6 @@ private:
 
     QPointF m_currentCOSPos;
     QPointF m_firstMousePos;
-    QPointF m_previousPagePos;
-    QInkDoc::Selection::GrabZone m_grabZone = QInkDoc::Selection::GrabZone::None;
 
     QPlainTextEdit *m_textEdit;
 
@@ -359,6 +341,9 @@ private:
     ShapeTool m_rulerTool{*this, ShapeTool::Shape::Line};
     ShapeTool m_circleTool{*this, ShapeTool::Shape::Circle};
     ShapeTool m_rectTool{*this, ShapeTool::Shape::Rectangle};
+    SelectTool m_selectTool{*this, SelectTool::Shape::Lasso};
+    SelectTool m_rectSelectTool{*this, SelectTool::Shape::Rectangle};
+    SelectionTransformTool m_selectionTransformTool{*this};
 };
 
 #endif // WIDGET_H

@@ -1,0 +1,310 @@
+// SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
+// SPDX-FileCopyrightText: 2026 Majd Abu Diab
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "app/canvas/tools/selecttool.h"
+#include "core/editing/commands.h"
+#include "core/geometry.h"
+
+#include <QLineF>
+#include <QPolygonF>
+#include <QTransform>
+#include <qmath.h>
+
+SelectTool::SelectTool(ToolHost &host, Shape shape)
+    : m_host(host)
+    , m_shape(shape)
+{
+}
+
+void SelectTool::press(const ToolEvent &event)
+{
+    const QInkDoc::PageLayout layout = m_host.pageLayout();
+    const size_t pageNum = layout.pageAt(event.pos.y());
+    const QPointF pagePos = layout.toPage(event.pos, pageNum);
+    const auto &page = m_host.editor().document().pages[pageNum];
+
+    QInkDoc::Selection newSelection;
+    newSelection.setPageNum(pageNum);
+    newSelection.setWidth(page.width());
+    newSelection.setHeight(page.height());
+    newSelection.appendToSelectionPolygon(pagePos);
+    m_host.editor().selection() = newSelection;
+
+    m_firstMousePos = event.pos;
+    m_pageNum = pageNum;
+    m_selecting = true;
+    m_host.setCurrentState(CanvasState::SELECTING);
+}
+
+void SelectTool::move(const ToolEvent &event)
+{
+    if (!m_selecting) {
+        return;
+    }
+    const QInkDoc::PageLayout layout = m_host.pageLayout();
+    const QPointF pagePos = layout.toPage(event.pos, m_pageNum);
+    const QPointF firstPagePos = layout.toPage(m_firstMousePos, m_pageNum);
+    QInkDoc::Selection &selection = m_host.editor().selection();
+
+    if (m_shape == Shape::Lasso) {
+        selection.appendToSelectionPolygon(pagePos);
+    } else {
+        // Clockwise when dragged down, counterclockwise when dragged up.
+        QPolygonF selectionPolygon;
+        if ((pagePos.x() > firstPagePos.x() && pagePos.y() > firstPagePos.y()) || (pagePos.x() < firstPagePos.x() && pagePos.y() > firstPagePos.y())) {
+            selectionPolygon.append(QPointF(firstPagePos.x(), firstPagePos.y()));
+            selectionPolygon.append(QPointF(firstPagePos.x(), pagePos.y()));
+            selectionPolygon.append(QPointF(pagePos.x(), pagePos.y()));
+            selectionPolygon.append(QPointF(pagePos.x(), firstPagePos.y()));
+        } else {
+            selectionPolygon.append(QPointF(firstPagePos.x(), firstPagePos.y()));
+            selectionPolygon.append(QPointF(pagePos.x(), firstPagePos.y()));
+            selectionPolygon.append(QPointF(pagePos.x(), pagePos.y()));
+            selectionPolygon.append(QPointF(firstPagePos.x(), pagePos.y()));
+        }
+        selection.setSelectionPolygon(selectionPolygon);
+    }
+
+    m_host.updateCanvas();
+    m_host.setStatusText(QInk::polygonIsClockwise(selection.selectionPolygon()) ? "selecting all intersecting strokes" : "selecting all contained strokes");
+}
+
+void SelectTool::release(const ToolEvent &event)
+{
+    if (!m_selecting) {
+        return;
+    }
+    m_selecting = false;
+    QInkDoc::Editor &editor = m_host.editor();
+    const QInkDoc::PageLayout layout = m_host.pageLayout();
+
+    // A tap selects what is under a small square around it.
+    if (editor.selection().selectionPolygon().length() < 3) {
+        const double s = 10.0;
+        QPolygonF selectionPolygon;
+        selectionPolygon.append(layout.toPage(event.pos + QPointF(-s, -s), m_pageNum));
+        selectionPolygon.append(layout.toPage(event.pos + QPointF(s, -s), m_pageNum));
+        selectionPolygon.append(layout.toPage(event.pos + QPointF(s, s), m_pageNum));
+        selectionPolygon.append(layout.toPage(event.pos + QPointF(-s, s), m_pageNum));
+        editor.selection().setSelectionPolygon(selectionPolygon);
+    }
+
+    if (!editor.document().pages[m_pageNum].getElements(editor.selection().selectionPolygon()).empty()) {
+        // Shows the selection, which makes the canvas's state SELECTED.
+        editor.undoStack().push(new CreateSelectionCommand(&editor, m_pageNum, editor.selection()));
+        m_host.updateCanvas();
+    } else {
+        m_host.setCurrentState(CanvasState::IDLE);
+    }
+    m_host.setStatusText(QString());
+}
+
+SelectionTransformTool::SelectionTransformTool(ToolHost &host)
+    : m_host(host)
+{
+}
+
+QInkDoc::Selection::GrabZone SelectionTransformTool::grabZoneAt(QPointF mousePos) const
+{
+    const QInkDoc::PageLayout layout = m_host.pageLayout();
+    const QPointF pagePos = layout.toPage(mousePos, layout.pageAt(mousePos.y()));
+    return m_host.editor().selection().grabZone(pagePos, m_host.zoom());
+}
+
+QPointF SelectionTransformTool::snapped(QPointF pagePos) const
+{
+    return m_host.snappingToGrid() ? m_host.pagePosToGrid(pagePos) : pagePos;
+}
+
+void SelectionTransformTool::press(const ToolEvent &event)
+{
+    using GrabZone = QInkDoc::Selection::GrabZone;
+    const GrabZone grabZone = grabZoneAt(event.pos);
+    if (grabZone == GrabZone::None) {
+        return;
+    }
+    m_host.documentModified();
+    const QInkDoc::PageLayout layout = m_host.pageLayout();
+
+    if (grabZone == GrabZone::Move) {
+        m_transform = Transform::Move;
+        m_previousPagePos = snapped(layout.toPage(event.pos, layout.pageAt(event.pos.y())));
+        m_host.setCurrentState(CanvasState::MOVING_SELECTION);
+        return;
+    }
+
+    m_previousPagePos = layout.toPage(event.pos, m_host.editor().selection().pageNum());
+    if (grabZone == GrabZone::Rotate) {
+        m_transform = Transform::Rotate;
+        m_angle = 0.0;
+        m_host.setCurrentState(CanvasState::ROTATING_SELECTION);
+    } else {
+        m_transform = Transform::Resize;
+        m_grabZone = grabZone;
+        m_host.setCurrentState(CanvasState::RESIZING_SELECTION);
+    }
+}
+
+void SelectionTransformTool::move(const ToolEvent &event)
+{
+    switch (m_transform) {
+    case Transform::None:
+        break;
+    case Transform::Move:
+        moveTo(event.pos);
+        break;
+    case Transform::Rotate:
+        rotateTo(event.pos);
+        break;
+    case Transform::Resize:
+        resizeTo(event.pos);
+        break;
+    }
+}
+
+void SelectionTransformTool::release(const ToolEvent &event)
+{
+    QInkDoc::Selection &selection = m_host.editor().selection();
+    switch (m_transform) {
+    case Transform::None:
+        return;
+    case Transform::Move:
+        break;
+    case Transform::Rotate: {
+        rotateTo(event.pos);
+        // The rotation shown so far becomes one transform of the elements.
+        const QPointF center = selection.boundingRect().center();
+        QTransform transform;
+        transform.translate(center.x(), center.y());
+        transform.rotate(m_angle);
+        transform.translate(-center.x(), -center.y());
+        selection.setAngle(0.0);
+        m_host.editor().undoStack().push(new TransformSelectionCommand(&m_host.editor(), selection.pageNum(), transform));
+        selection.finalize();
+        selection.updateBuffer(m_host.zoom());
+        m_transform = Transform::None;
+        m_host.setCurrentState(CanvasState::SELECTED);
+        m_host.setStatusText(QString()); // after the state, which the main window shows with it
+        return;
+    }
+    case Transform::Resize:
+        resizeTo(event.pos);
+        selection.finalize();
+        selection.updateBuffer(m_host.zoom());
+        break;
+    }
+    m_transform = Transform::None;
+    m_host.setCurrentState(CanvasState::SELECTED);
+}
+
+void SelectionTransformTool::moveTo(QPointF mousePos)
+{
+    const QInkDoc::PageLayout layout = m_host.pageLayout();
+    const size_t pageNum = layout.pageAt(mousePos.y());
+    const QPointF pagePos = snapped(layout.toPage(mousePos, pageNum));
+    const QPointF delta = pagePos - m_previousPagePos;
+
+    QTransform transform;
+    transform.translate(delta.x(), delta.y());
+    m_host.editor().undoStack().push(new TransformSelectionCommand(&m_host.editor(), pageNum, transform));
+
+    m_previousPagePos = pagePos;
+}
+
+void SelectionTransformTool::rotateTo(QPointF mousePos)
+{
+    QInkDoc::Selection &selection = m_host.editor().selection();
+    const QPointF pagePos = m_host.pageLayout().toPage(mousePos, selection.pageNum());
+    const QPointF center = selection.boundingRect().center();
+
+    m_angle = QLineF(center, pagePos).angleTo(QLineF(center, m_previousPagePos));
+    if (m_host.snappingToGrid()) {
+        m_angle = floor(m_angle / 5.0) * 5.0;
+    }
+    selection.setAngle(m_angle);
+    m_host.setStatusText(QString("%1°").arg(m_angle > 180.0 ? 360.0 - m_angle : -m_angle));
+}
+
+void SelectionTransformTool::resizeTo(QPointF mousePos)
+{
+    QInkDoc::Selection &selection = m_host.editor().selection();
+    size_t pageNum = selection.pageNum();
+    QPointF pagePos = m_host.pageLayout().toPage(mousePos, pageNum);
+    QPointF delta = (pagePos - m_previousPagePos);
+
+    QTransform transform;
+
+    qreal moveX = selection.boundingRect().x();
+    qreal moveY = selection.boundingRect().y();
+
+    qreal sx = 0.0;
+    qreal sy = 0.0;
+
+    qreal moveBackX = 0.0;
+    qreal moveBackY = 0.0;
+
+    using GrabZone = QInkDoc::Selection::GrabZone;
+    if (m_grabZone == GrabZone::Top) {
+        sx = 1.0;
+        sy = (selection.boundingRect().height() - delta.y()) / selection.boundingRect().height();
+        moveBackX = -moveX;
+        moveBackY = -moveY + delta.y() / sy;
+    } else if (m_grabZone == GrabZone::Bottom) {
+        sx = 1.0;
+        sy = (selection.boundingRect().height() + delta.y()) / selection.boundingRect().height();
+        moveBackX = -moveX;
+        moveBackY = -moveY;
+    } else if (m_grabZone == GrabZone::Left) {
+        sx = (selection.boundingRect().width() - delta.x()) / selection.boundingRect().width();
+        sy = 1.0;
+        moveBackX = -moveX + delta.x() / sx;
+        moveBackY = -moveY;
+    } else if (m_grabZone == GrabZone::Right) {
+        sx = (selection.boundingRect().width() + delta.x()) / selection.boundingRect().width();
+        sy = 1.0;
+        moveBackX = -moveX;
+        moveBackY = -moveY;
+    } else if (m_grabZone == GrabZone::TopLeft) {
+        sx = (selection.boundingRect().width() - delta.x()) / selection.boundingRect().width();
+        sy = (selection.boundingRect().height() - delta.y()) / selection.boundingRect().height();
+        moveBackX = -moveX + delta.x() / sx;
+        moveBackY = -moveY + delta.y() / sy;
+    } else if (m_grabZone == GrabZone::TopRight) {
+        sx = (selection.boundingRect().width() + delta.x()) / selection.boundingRect().width();
+        sy = (selection.boundingRect().height() - delta.y()) / selection.boundingRect().height();
+        moveBackX = -moveX;
+        moveBackY = -moveY + delta.y() / sy;
+    } else if (m_grabZone == GrabZone::BottomLeft) {
+        sx = (selection.boundingRect().width() - delta.x()) / selection.boundingRect().width();
+        sy = (selection.boundingRect().height() + delta.y()) / selection.boundingRect().height();
+        moveBackX = -moveX + delta.x() / sx;
+        moveBackY = -moveY;
+    } else if (m_grabZone == GrabZone::BottomRight) {
+        sx = (selection.boundingRect().width() + delta.x()) / selection.boundingRect().width();
+        sy = (selection.boundingRect().height() + delta.y()) / selection.boundingRect().height();
+        moveBackX = -moveX;
+        moveBackY = -moveY;
+    }
+
+    if (sx <= 0.01) {
+        sx = 1.0;
+        moveX = 0.0;
+        moveBackX = 0.0;
+    }
+
+    if (sy <= 0.01) {
+        sy = 1.0;
+        moveY = 0.0;
+        moveBackY = 0.0;
+    }
+
+    transform.translate(moveX, moveY);
+    transform.scale(sx, sy);
+    transform.translate(moveBackX, moveBackY);
+
+    TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_host.editor(), pageNum, transform);
+    m_host.editor().undoStack().push(transSelectCommand);
+
+    m_previousPagePos = pagePos;
+}
