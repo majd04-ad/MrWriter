@@ -177,6 +177,7 @@ void MainWindow::createActions()
     m_exportPDFAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_E));
     m_exportPDFAct->setStatusTip(tr("Export PDF"));
     connect(m_exportPDFAct, &QAction::triggered, this, &MainWindow::exportPDF);
+    this->addAction(m_exportPDFAct); // add to make shortcut work if menubar is hidden
 
     m_importXournalAct = new QAction(tr("Import Xournal++ or Xournal File"), this);
     m_importXournalAct->setStatusTip(tr("Import a Xournal++ (.xopp) or Xournal (.xoj) file"));
@@ -475,6 +476,7 @@ void MainWindow::createActions()
     m_helpAct = new QAction(tr("&Help"), this);
     m_helpAct->setShortcut(QKeySequence(Qt::Key_F1));
     connect(m_helpAct, &QAction::triggered, this, &MainWindow::help);
+    this->addAction(m_helpAct); // add to make shortcut work if menubar is hidden
 
     m_aboutAct = new QAction(tr("&About"), this);
     connect(m_aboutAct, &QAction::triggered, this, &MainWindow::about);

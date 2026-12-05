@@ -236,6 +236,7 @@ private slots:
     void penActionsSetThePen();
     void penActionsChangeTheSelection();
     void shortcutsWorkWithoutMenuBarAndToolBars();
+    void windowHoldsEveryShortcut();
     void editActionsFollowTheSelection();
     void statusBarFollowsTheCanvas();
     void quickMenuChoosesTools();
@@ -893,6 +894,21 @@ void TestInput::statusBarFollowsTheCanvas()
     QVERIFY(w.statusShows(QStringLiteral("1 / 2")));
     w.canvas->undo();
     QVERIFY(w.statusShows(QStringLiteral("1 / 1")));
+}
+
+void TestInput::windowHoldsEveryShortcut()
+{
+    // A shortcut works while the menu bar and the toolbars are hidden if the window holds its
+    // action, as the test above shows for the tools, colours and pen widths. Every action with a
+    // shortcut is held by the window.
+    Window w;
+    QStringList notHeld;
+    for (QAction *action : w.window.findChildren<QAction *>()) {
+        if (!action->shortcut().isEmpty() && !w.window.actions().contains(action)) {
+            notHeld.append(action->text() + QStringLiteral(" (") + action->shortcut().toString() + QLatin1Char(')'));
+        }
+    }
+    QCOMPARE(notHeld, QStringList());
 }
 
 void TestInput::quickMenuChoosesTools()
