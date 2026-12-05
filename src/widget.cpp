@@ -769,7 +769,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
 void Widget::tabletEvent(QTabletEvent *event)
 {
     event->accept();
-    QPointF mousePos = event->globalPosition() - mapToGlobal(QPoint(0, 0));
+    QPointF mousePos = event->position();
     qreal pressure = event->pressure();
 
     QEvent::Type eventType;
