@@ -65,7 +65,7 @@ struct Window {
 
     const auto &elements(size_t pageNum = 0)
     {
-        return canvas->m_editor.document().pages.at(pageNum).elements();
+        return canvas->editor().document().pages.at(pageNum).elements();
     }
 
     const Stroke *stroke(size_t index)
@@ -134,7 +134,7 @@ struct Window {
 
     QScrollBar *verticalScrollBar()
     {
-        return canvas->m_scrollArea->verticalScrollBar();
+        return canvas->scrollArea()->verticalScrollBar();
     }
 };
 
@@ -180,7 +180,7 @@ void TestInput::penDrawsWithPressure()
     QCOMPARE(stroke->pressures.size(), stroke->points.size());
     QCOMPARE(stroke->pressures.first(), 0.2 * 1.25);
     QCOMPARE(stroke->pressures.at(1), 0.6 * 1.25);
-    QCOMPARE(w.canvas->m_editor.undoStack().count(), 1);
+    QCOMPARE(w.canvas->editor().undoStack().count(), 1);
 }
 
 void TestInput::mouseDrawsAtFullPressure()
@@ -204,7 +204,7 @@ void TestInput::eraserEndErasesAndGivesThePenBack()
     Window w;
     w.tabletStroke({{100, 200}, {300, 200}}, {1.0, 1.0});
     QCOMPARE(w.elements().size(), size_t(1));
-    const int depth = w.canvas->m_editor.undoStack().count();
+    const int depth = w.canvas->editor().undoStack().count();
 
     // Down across the line, in steps a pen reports (the eraser takes a 10-point square off each
     // position it reports).
@@ -223,8 +223,8 @@ void TestInput::eraserEndErasesAndGivesThePenBack()
         const QRectF piece = w.stroke(i)->points.boundingRect();
         QVERIFY2(piece.right() <= 195 || piece.left() >= 205, qPrintable(QStringLiteral("a piece spans %1 to %2").arg(piece.left()).arg(piece.right())));
     }
-    QCOMPARE(w.canvas->m_editor.undoStack().count(), depth + 1);
-    w.canvas->m_editor.undoStack().undo();
+    QCOMPARE(w.canvas->editor().undoStack().count(), depth + 1);
+    w.canvas->editor().undoStack().undo();
     QCOMPARE(w.elements().size(), size_t(1));
 }
 
@@ -361,7 +361,7 @@ void TestInput::textToolEditsTextItTouches()
     text.m_text = QStringLiteral("Hello");
     text.m_font.setPointSizeF(20);
     text.m_transform = QTransform::fromTranslate(100, 100);
-    w.canvas->m_editor.document().pages.at(0).appendElement(text.clone());
+    w.canvas->editor().document().pages.at(0).appendElement(text.clone());
     w.canvas->setCurrentTool(Tool::TEXT);
 
     w.tablet(QEvent::TabletPress, {110, 110}, 1.0);

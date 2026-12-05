@@ -100,17 +100,17 @@ struct Canvas {
 
     QInkDoc::Document &document()
     {
-        return widget->m_editor.document();
+        return widget->editor().document();
     }
 
     QInkDoc::Page &page(size_t pageNum = 0)
     {
-        return widget->m_editor.document().pages.at(pageNum);
+        return widget->editor().document().pages.at(pageNum);
     }
 
     QUndoStack &stack()
     {
-        return widget->m_editor.undoStack();
+        return widget->editor().undoStack();
     }
 
     // Lassoes the given rectangle of page 0 (clockwise, so touched elements are selected).
@@ -118,14 +118,14 @@ struct Canvas {
     {
         QInkDoc::Selection selection;
         selection.setSelectionPolygon(QPolygonF({rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft()}));
-        stack().push(new CreateSelectionCommand(&widget->m_editor, 0, selection));
+        stack().push(new CreateSelectionCommand(&widget->editor(), 0, selection));
     }
 
     // Two A4 pages at zoom 1: page 0 covers y 0-842 on the canvas, the gap
     // between the pages 842-852, page 1 starts at 852.
     void twoPages()
     {
-        stack().push(new AddPageCommand(&widget->m_editor, 1));
+        stack().push(new AddPageCommand(&widget->editor(), 1));
         widget->zoomTo(1.0);
         widget->setCurrentTool(Widget::Tool::PEN);
     }
@@ -199,6 +199,7 @@ private Q_SLOTS:
     void windowClosesWithQuickMenuOpen();
     void widgetLivesInItsScrollArea();
     void clipboardIsSharedBetweenWindows();
+    void cloneShowsTheSameDocument();
     void windowCloses();
     void windowClosesWithUndoHistory();
     void windowOpensFilesByExtension_data();
@@ -217,7 +218,7 @@ void TestCommands::addElement()
     const QByteArray before = snapshot(canvas.document());
     const size_t count = canvas.page().elements().size();
 
-    canvas.stack().push(new AddElementCommand(&canvas.widget->m_editor, 0, strokeAt(300, 300)));
+    canvas.stack().push(new AddElementCommand(&canvas.widget->editor(), 0, strokeAt(300, 300)));
     QCOMPARE(canvas.page().elements().size(), count + 1);
     QCOMPARE(dynamic_cast<const Stroke *>(canvas.page().elements().back().get())->points.first(), QPointF(300, 300));
     const QByteArray after = snapshot(canvas.document());
@@ -234,7 +235,7 @@ void TestCommands::insertElement()
     Canvas canvas;
     const QByteArray before = snapshot(canvas.document());
 
-    canvas.stack().push(new AddElementCommand(&canvas.widget->m_editor, 0, strokeAt(300, 300), false, 2));
+    canvas.stack().push(new AddElementCommand(&canvas.widget->editor(), 0, strokeAt(300, 300), false, 2));
     QCOMPARE(dynamic_cast<const Stroke *>(canvas.page().elements().at(2).get())->points.first(), QPointF(300, 300));
 
     canvas.stack().undo();
@@ -250,7 +251,7 @@ void TestCommands::removeElement()
     const QRectF removedRect = canvas.page().elements().at(3)->boundingRect();
     const QRectF nextRect = canvas.page().elements().at(4)->boundingRect();
 
-    canvas.stack().push(new RemoveElementCommand(&canvas.widget->m_editor, 0, 3));
+    canvas.stack().push(new RemoveElementCommand(&canvas.widget->editor(), 0, 3));
     QCOMPARE(canvas.page().elements().size(), count - 1);
     QCOMPARE(canvas.page().elements().at(3)->boundingRect(), nextRect);
     QVERIFY(removedRect != nextRect);
@@ -270,11 +271,11 @@ void TestCommands::createSelection()
     canvas.select(QRectF(0, 0, 100, 100));
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
     QCOMPARE(canvas.page().elements().size(), size_t(1));
-    QCOMPARE(canvas.widget->m_editor.selection().elements().size(), size_t(2));
+    QCOMPARE(canvas.widget->editor().selection().elements().size(), size_t(2));
     // The selection keeps the page order and is wrapped by the elements' bounding box.
-    QCOMPARE(dynamic_cast<const Stroke *>(canvas.widget->m_editor.selection().elements().at(0).get())->points.first(), QPointF(10, 10));
-    QCOMPARE(dynamic_cast<const Stroke *>(canvas.widget->m_editor.selection().elements().at(1).get())->points.first(), QPointF(20, 30));
-    QCOMPARE(canvas.widget->m_editor.selection().boundingRect(), QRectF(10, 10, 20, 25).adjusted(-1.41, -1.41, 1.41, 1.41));
+    QCOMPARE(dynamic_cast<const Stroke *>(canvas.widget->editor().selection().elements().at(0).get())->points.first(), QPointF(10, 10));
+    QCOMPARE(dynamic_cast<const Stroke *>(canvas.widget->editor().selection().elements().at(1).get())->points.first(), QPointF(20, 30));
+    QCOMPARE(canvas.widget->editor().selection().boundingRect(), QRectF(10, 10, 20, 25).adjusted(-1.41, -1.41, 1.41, 1.41));
     const QByteArray selected = snapshot(canvas.document());
 
     canvas.stack().undo();
@@ -306,7 +307,7 @@ void TestCommands::releaseSelection()
     canvas.select(QRectF(0, 0, 100, 100));
     const QByteArray selected = snapshot(canvas.document());
 
-    canvas.stack().push(new ReleaseSelectionCommand(&canvas.widget->m_editor, 0, toTheBack));
+    canvas.stack().push(new ReleaseSelectionCommand(&canvas.widget->editor(), 0, toTheBack));
     QCOMPARE(canvas.widget->currentState(), State::IDLE);
     QList<qreal> xs;
     for (const auto &element : canvas.page().elements()) {
@@ -317,7 +318,7 @@ void TestCommands::releaseSelection()
     canvas.stack().undo();
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
     QCOMPARE(snapshot(canvas.document()), selected);
-    QCOMPARE(canvas.widget->m_editor.selection().elements().size(), size_t(2));
+    QCOMPARE(canvas.widget->editor().selection().elements().size(), size_t(2));
 }
 
 void TestCommands::transformSelectionMerges()
@@ -325,23 +326,23 @@ void TestCommands::transformSelectionMerges()
     Canvas canvas{QString()};
     canvas.page().appendElement(strokeAt(10, 10));
     canvas.select(QRectF(0, 0, 100, 100));
-    const QByteArray original = snapshot(canvas.widget->m_editor.selection());
+    const QByteArray original = snapshot(canvas.widget->editor().selection());
     const int depth = canvas.stack().count();
 
     // Consecutive transforms (as while dragging) merge into one undo step.
-    canvas.stack().push(new TransformSelectionCommand(&canvas.widget->m_editor, 0, QTransform::fromTranslate(5, 0)));
-    canvas.stack().push(new TransformSelectionCommand(&canvas.widget->m_editor, 0, QTransform::fromTranslate(0, 7)));
+    canvas.stack().push(new TransformSelectionCommand(&canvas.widget->editor(), 0, QTransform::fromTranslate(5, 0)));
+    canvas.stack().push(new TransformSelectionCommand(&canvas.widget->editor(), 0, QTransform::fromTranslate(0, 7)));
     QCOMPARE(canvas.stack().count(), depth + 1);
     const auto stroke = [&canvas]() {
-        return dynamic_cast<const Stroke *>(canvas.widget->m_editor.selection().elements().at(0).get());
+        return dynamic_cast<const Stroke *>(canvas.widget->editor().selection().elements().at(0).get());
     };
     QCOMPARE(stroke()->points.first(), QPointF(15, 17));
-    const QByteArray moved = snapshot(canvas.widget->m_editor.selection());
+    const QByteArray moved = snapshot(canvas.widget->editor().selection());
 
     canvas.stack().undo();
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), original);
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), original);
     canvas.stack().redo();
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), moved);
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), moved);
 }
 
 void TestCommands::changeSelectionProperties()
@@ -355,32 +356,32 @@ void TestCommands::changeSelectionProperties()
     text.m_transform = QTransform::fromTranslate(30, 30);
     canvas.page().appendElement(text.clone());
     canvas.select(QRectF(0, 0, 100, 100));
-    QCOMPARE(canvas.widget->m_editor.selection().elements().size(), size_t(2));
-    const QByteArray original = snapshot(canvas.widget->m_editor.selection());
+    QCOMPARE(canvas.widget->editor().selection().elements().size(), size_t(2));
+    const QByteArray original = snapshot(canvas.widget->editor().selection());
 
     const QFont font(QStringLiteral("Serif"), 20);
-    canvas.stack().push(new ChangeColorOfSelectionCommand(&canvas.widget->m_editor, QInkDoc::red));
-    canvas.stack().push(new ChangePatternOfSelectionCommand(&canvas.widget->m_editor, QInkDoc::dashLinePattern));
-    canvas.stack().push(new ChangePenWidthOfSelectionCommand(&canvas.widget->m_editor, 4.0));
-    canvas.stack().push(new ChangeFontOfSelectionCommand(&canvas.widget->m_editor, font));
+    canvas.stack().push(new ChangeColorOfSelectionCommand(&canvas.widget->editor(), QInkDoc::red));
+    canvas.stack().push(new ChangePatternOfSelectionCommand(&canvas.widget->editor(), QInkDoc::dashLinePattern));
+    canvas.stack().push(new ChangePenWidthOfSelectionCommand(&canvas.widget->editor(), 4.0));
+    canvas.stack().push(new ChangeFontOfSelectionCommand(&canvas.widget->editor(), font));
 
-    auto stroke = dynamic_cast<const Stroke *>(canvas.widget->m_editor.selection().elements().at(0).get());
+    auto stroke = dynamic_cast<const Stroke *>(canvas.widget->editor().selection().elements().at(0).get());
     QCOMPARE(stroke->color, QInkDoc::red);
     QCOMPARE(stroke->pattern, QInkDoc::dashLinePattern);
     QCOMPARE(stroke->penWidth, 4.0);
-    auto changedText = dynamic_cast<const QInkDoc::Text *>(canvas.widget->m_editor.selection().elements().at(1).get());
+    auto changedText = dynamic_cast<const QInkDoc::Text *>(canvas.widget->editor().selection().elements().at(1).get());
     QCOMPARE(changedText->m_color, QInkDoc::red);
     QCOMPARE(changedText->m_font, font);
-    const QByteArray changed = snapshot(canvas.widget->m_editor.selection());
+    const QByteArray changed = snapshot(canvas.widget->editor().selection());
 
     for (int i = 0; i < 4; ++i) {
         canvas.stack().undo();
     }
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), original);
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), original);
     for (int i = 0; i < 4; ++i) {
         canvas.stack().redo();
     }
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), changed);
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), changed);
 }
 
 void TestCommands::addPage()
@@ -391,13 +392,13 @@ void TestCommands::addPage()
     canvas.page().setWidth(400);
     canvas.page().setBackgroundColor(QInkDoc::yellow);
     canvas.widget->updateAllPageBuffers(true);
-    QCOMPARE(canvas.widget->m_pageBuffer.size(), size_t(1));
+    QCOMPARE(canvas.widget->pageBuffers().size(), size_t(1));
     const QByteArray before = snapshot(canvas.document());
 
-    canvas.stack().push(new AddPageCommand(&canvas.widget->m_editor, 1));
-    canvas.stack().push(new AddPageCommand(&canvas.widget->m_editor, 0));
+    canvas.stack().push(new AddPageCommand(&canvas.widget->editor(), 1));
+    canvas.stack().push(new AddPageCommand(&canvas.widget->editor(), 0));
     QCOMPARE(canvas.document().pages.size(), size_t(3));
-    QCOMPARE(canvas.widget->m_pageBuffer.size(), size_t(3));
+    QCOMPARE(canvas.widget->pageBuffers().size(), size_t(3));
     for (size_t pageNum : {size_t(0), size_t(2)}) {
         QCOMPARE(canvas.page(pageNum).width(), 400.0);
         QCOMPARE(canvas.page(pageNum).height(), 842.0);
@@ -408,26 +409,26 @@ void TestCommands::addPage()
 
     canvas.stack().undo();
     canvas.stack().undo();
-    QCOMPARE(canvas.widget->m_pageBuffer.size(), size_t(1));
+    QCOMPARE(canvas.widget->pageBuffers().size(), size_t(1));
     QCOMPARE(snapshot(canvas.document()), before);
 }
 
 void TestCommands::removePage()
 {
     Canvas canvas;
-    canvas.stack().push(new AddPageCommand(&canvas.widget->m_editor, 1));
+    canvas.stack().push(new AddPageCommand(&canvas.widget->editor(), 1));
     canvas.page(1).appendElement(strokeAt(1, 2));
     const QByteArray before = snapshot(canvas.document());
 
-    canvas.stack().push(new RemovePageCommand(&canvas.widget->m_editor, 0));
+    canvas.stack().push(new RemovePageCommand(&canvas.widget->editor(), 0));
     QCOMPARE(canvas.document().pages.size(), size_t(1));
-    QCOMPARE(canvas.widget->m_pageBuffer.size(), size_t(1));
+    QCOMPARE(canvas.widget->pageBuffers().size(), size_t(1));
     // The page left is the former second page.
     QCOMPARE(canvas.page(0).elements().size(), size_t(1));
     QCOMPARE(canvas.page(0).elements().at(0)->boundingRect(), strokeAt(1, 2)->boundingRect());
 
     canvas.stack().undo();
-    QCOMPARE(canvas.widget->m_pageBuffer.size(), size_t(2));
+    QCOMPARE(canvas.widget->pageBuffers().size(), size_t(2));
     QCOMPARE(snapshot(canvas.document()), before);
 }
 
@@ -436,7 +437,7 @@ void TestCommands::removedPageIsReplacedInView()
     // Removing the page in view shows the next page in its place right away. That page was
     // off-screen before, so it had no page buffer drawn yet.
     Canvas canvas{QString()};
-    canvas.stack().push(new AddPageCommand(&canvas.widget->m_editor, 1));
+    canvas.stack().push(new AddPageCommand(&canvas.widget->editor(), 1));
     canvas.widget->zoomTo(1.0); // page 0 is 842 high, so the 600 high view shows only page 0
     canvas.page(1).setBackgroundColor(QInkDoc::yellow);
     canvas.widget->updateAllPageBuffers(true);
@@ -448,7 +449,7 @@ void TestCommands::removedPageIsReplacedInView()
     QCOMPARE(image.pixelColor(300, 300), QInkDoc::yellow);
 
     // The same when undoing an added page brings the next page into view.
-    canvas.stack().push(new AddPageCommand(&canvas.widget->m_editor, 0));
+    canvas.stack().push(new AddPageCommand(&canvas.widget->editor(), 0));
     canvas.page(0).setBackgroundColor(QInkDoc::white);
     canvas.widget->updateAllPageBuffers(true); // as after scrolling: the hidden yellow page loses its buffer
     QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), QInkDoc::white);
@@ -540,7 +541,7 @@ void TestCommands::changePageSettings()
     const QByteArray before = snapshot(canvas.document());
     const QRect geometry = canvas.widget->geometry();
 
-    canvas.stack().push(new ChangePageSettingsCommand(&canvas.widget->m_editor, 0, QSizeF(842, 595), QInkDoc::lightblue));
+    canvas.stack().push(new ChangePageSettingsCommand(&canvas.widget->editor(), 0, QSizeF(842, 595), QInkDoc::lightblue));
     QCOMPARE(canvas.page().width(), 842.0);
     QCOMPARE(canvas.page().height(), 595.0);
     QCOMPARE(canvas.page().backgroundColor(), QInkDoc::lightblue);
@@ -564,7 +565,7 @@ void TestCommands::pageSettingsKeepCanvasInPlace()
     const QPoint centered = canvas.widget->pos();
     QVERIFY(centered.x() > 0);
 
-    canvas.stack().push(new ChangePageSettingsCommand(&canvas.widget->m_editor, 0, QSizeF(595, 842), QInkDoc::lightblue));
+    canvas.stack().push(new ChangePageSettingsCommand(&canvas.widget->editor(), 0, QSizeF(595, 842), QInkDoc::lightblue));
     QCOMPARE(canvas.page(0).backgroundColor(), QInkDoc::lightblue);
     QCOMPARE(canvas.widget->pos(), centered);
     QCOMPARE(canvas.area.verticalScrollBar()->value(), 300);
@@ -578,35 +579,35 @@ void TestCommands::pasteCutDelete()
     Canvas canvas{QString()};
     canvas.page().appendElement(strokeAt(10, 10));
     canvas.select(QRectF(0, 0, 100, 100));
-    const QByteArray selected = snapshot(canvas.widget->m_editor.selection());
+    const QByteArray selected = snapshot(canvas.widget->editor().selection());
 
     // Cut moves the selection to the clipboard.
-    canvas.stack().push(new CutCommand(&canvas.widget->m_editor, Widget::clipboard()));
+    canvas.stack().push(new CutCommand(&canvas.widget->editor(), Widget::clipboard()));
     QCOMPARE(canvas.widget->currentState(), State::IDLE);
-    QVERIFY(canvas.widget->m_editor.selection().empty());
+    QVERIFY(canvas.widget->editor().selection().empty());
     QCOMPARE(snapshot(Widget::clipboard()), selected);
     canvas.stack().undo();
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), selected);
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), selected);
 
     // Delete drops the selection.
-    canvas.stack().push(new DeleteCommand(&canvas.widget->m_editor));
+    canvas.stack().push(new DeleteCommand(&canvas.widget->editor()));
     QCOMPARE(canvas.widget->currentState(), State::IDLE);
-    QVERIFY(canvas.widget->m_editor.selection().empty());
+    QVERIFY(canvas.widget->editor().selection().empty());
     canvas.stack().undo();
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), selected);
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), selected);
 
     // Paste replaces the current selection and selects the pasted elements.
     QInkDoc::Selection pasted;
     pasted.appendElement(strokeAt(200, 200));
     pasted.finalize();
-    canvas.stack().push(new PasteCommand(&canvas.widget->m_editor, pasted));
+    canvas.stack().push(new PasteCommand(&canvas.widget->editor(), pasted));
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), snapshot(pasted));
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), snapshot(pasted));
     canvas.stack().undo();
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
-    QCOMPARE(snapshot(canvas.widget->m_editor.selection()), selected);
+    QCOMPARE(snapshot(canvas.widget->editor().selection()), selected);
 }
 
 void TestCommands::undoAllRestoresDocument()
@@ -615,14 +616,14 @@ void TestCommands::undoAllRestoresDocument()
     Canvas canvas(QStringLiteral("pen_button_menu.moj"));
     const QByteArray original = snapshot(canvas.document());
 
-    canvas.stack().push(new AddElementCommand(&canvas.widget->m_editor, 0, strokeAt(50, 700)));
+    canvas.stack().push(new AddElementCommand(&canvas.widget->editor(), 0, strokeAt(50, 700)));
     canvas.select(QRectF(0, 0, 300, 300));
-    canvas.stack().push(new TransformSelectionCommand(&canvas.widget->m_editor, 0, QTransform::fromTranslate(100, 50)));
-    canvas.stack().push(new ChangeColorOfSelectionCommand(&canvas.widget->m_editor, QInkDoc::green));
-    canvas.stack().push(new ReleaseSelectionCommand(&canvas.widget->m_editor, 0));
-    canvas.stack().push(new AddPageCommand(&canvas.widget->m_editor, 1));
-    canvas.stack().push(new RemoveElementCommand(&canvas.widget->m_editor, 0, 0));
-    canvas.stack().push(new ChangePageSettingsCommand(&canvas.widget->m_editor, 1, QSizeF(300, 200), QInkDoc::gray));
+    canvas.stack().push(new TransformSelectionCommand(&canvas.widget->editor(), 0, QTransform::fromTranslate(100, 50)));
+    canvas.stack().push(new ChangeColorOfSelectionCommand(&canvas.widget->editor(), QInkDoc::green));
+    canvas.stack().push(new ReleaseSelectionCommand(&canvas.widget->editor(), 0));
+    canvas.stack().push(new AddPageCommand(&canvas.widget->editor(), 1));
+    canvas.stack().push(new RemoveElementCommand(&canvas.widget->editor(), 0, 0));
+    canvas.stack().push(new ChangePageSettingsCommand(&canvas.widget->editor(), 1, QSizeF(300, 200), QInkDoc::gray));
     const QByteArray edited = snapshot(canvas.document());
     QVERIFY(edited != original);
 
@@ -630,13 +631,13 @@ void TestCommands::undoAllRestoresDocument()
         canvas.stack().undo();
     }
     QCOMPARE(snapshot(canvas.document()), original);
-    QCOMPARE(canvas.widget->m_pageBuffer.size(), canvas.document().pages.size());
+    QCOMPARE(canvas.widget->pageBuffers().size(), canvas.document().pages.size());
 
     while (canvas.stack().canRedo()) {
         canvas.stack().redo();
     }
     QCOMPARE(snapshot(canvas.document()), edited);
-    QCOMPARE(canvas.widget->m_pageBuffer.size(), canvas.document().pages.size());
+    QCOMPARE(canvas.widget->pageBuffers().size(), canvas.document().pages.size());
 }
 
 // Not an undo command, but this file has the real Widget: the text tool's editor shows the text in
@@ -680,7 +681,7 @@ void TestCommands::pagePositionsWithMixedPageSizes()
     document.pages.push_back(tall);
     document.pages.push_back(shortPage);
     canvas.widget->setDocument(document);
-    canvas.widget->m_zoom = 1.0;
+    canvas.widget->zoomTo(1.0);
 
     const QPointF onLastPage(30, 1460); // 400 + 10 + 1000 + 10 + 40
     QCOMPARE(canvas.widget->getPageFromMousePos(onLastPage), size_t(2));
@@ -881,7 +882,7 @@ void TestCommands::eraserGrowsWithZoom()
         stroke.points = QPolygonF({QPointF(x, 50), QPointF(x, 150)});
         stroke.pressures = {1.0, 1.0};
         stroke.penWidth = 1.0;
-        canvas.stack().push(new AddElementCommand(&canvas.widget->m_editor, 0, stroke.clone()));
+        canvas.stack().push(new AddElementCommand(&canvas.widget->editor(), 0, stroke.clone()));
     }
 
     canvas.widget->setCurrentTool(Widget::Tool::STROKE_ERASER);
@@ -970,7 +971,7 @@ void TestCommands::widgetLivesInItsScrollArea()
     Canvas canvas;
     QCOMPARE(canvas.area.widget(), canvas.widget);
     QCOMPARE(canvas.widget->parentWidget(), canvas.area.viewport());
-    QCOMPARE(canvas.widget->m_scrollArea, &canvas.area);
+    QCOMPARE(canvas.widget->scrollArea(), &canvas.area);
 }
 
 // Elements copied in one window can be pasted in another.
@@ -979,11 +980,36 @@ void TestCommands::clipboardIsSharedBetweenWindows()
     Canvas first{QString()};
     first.page().appendElement(strokeAt(10, 10));
     first.select(QRectF(0, 0, 100, 100));
-    const QByteArray selected = snapshot(first.widget->m_editor.selection());
+    const QByteArray selected = snapshot(first.widget->editor().selection());
     first.widget->copy();
 
     Canvas second{QString()};
-    QCOMPARE(snapshot(second.widget->m_clipboard), selected);
+    QCOMPARE(snapshot(Widget::clipboard()), selected);
+}
+
+// A cloned window shows a copy of the document, without its name, at the same zoom and with the
+// same selection.
+void TestCommands::cloneShowsTheSameDocument()
+{
+    Canvas first;
+    first.document().setDocName(QStringLiteral("notes"));
+    first.widget->zoomTo(1.5);
+    first.select(QRectF(0, 0, 600, 800));
+    QVERIFY(first.widget->editor().isSelectionShown());
+    first.widget->setCurrentState(Widget::State::SELECTED);
+
+    Canvas second{QString()};
+    second.widget->cloneFrom(*first.widget);
+
+    QCOMPARE(second.document().pages.size(), first.document().pages.size());
+    QCOMPARE(second.page().elements().size(), first.page().elements().size());
+    QVERIFY(second.document().docName().isEmpty());
+    QCOMPARE(first.document().docName(), QStringLiteral("notes"));
+    QCOMPARE(second.widget->zoom(), 1.5);
+    QCOMPARE(second.widget->pageBuffers().size(), first.widget->pageBuffers().size());
+    QCOMPARE(snapshot(second.widget->editor().selection()), snapshot(first.widget->editor().selection()));
+    QVERIFY(second.widget->editor().isSelectionShown());
+    QCOMPARE(second.widget->currentState(), Widget::State::SELECTED);
 }
 
 // A window closes under any QApplication, not only QInk's TabletApplication.
@@ -1002,7 +1028,7 @@ void TestCommands::windowClosesWithUndoHistory()
 {
     auto window = new MainWindow;
     window->findChild<Widget *>()->pageAddEnd();
-    QCOMPARE(window->findChild<Widget *>()->m_editor.undoStack().count(), 1);
+    QCOMPARE(window->findChild<Widget *>()->editor().undoStack().count(), 1);
     delete window;
 }
 
@@ -1070,7 +1096,7 @@ void TestCommands::windowOpensFilesByExtension()
     MainWindow window;
     QCOMPARE(window.loadFile(fileName), opens);
     if (opens) {
-        QVERIFY(!window.findChild<Widget *>()->m_editor.document().pages.empty());
+        QVERIFY(!window.findChild<Widget *>()->editor().document().pages.empty());
     }
 }
 
@@ -1144,7 +1170,7 @@ void TestCommands::textEditorMatchesThePage()
     canvas.widget->zoomTo(zoom);
     QFont font(QStringLiteral("Sans Serif"));
     font.setPointSizeF(24);
-    canvas.widget->m_currentFont = font;
+    canvas.widget->setCurrentFont(font);
     canvas.widget->setCurrentTool(Widget::Tool::TEXT);
     QTest::mouseClick(canvas.widget, Qt::LeftButton, {}, QPoint(120, 120));
 

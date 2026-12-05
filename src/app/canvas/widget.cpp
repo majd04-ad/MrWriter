@@ -188,6 +188,52 @@ Widget::Widget(QScrollArea *scrollArea)
     m_scrollArea->setWidget(this);
 }
 
+QInkDoc::Editor &Widget::editor()
+{
+    return m_editor;
+}
+
+const QInkDoc::Editor &Widget::editor() const
+{
+    return m_editor;
+}
+
+QScrollArea *Widget::scrollArea() const
+{
+    return m_scrollArea;
+}
+
+void Widget::cloneFrom(const Widget &other)
+{
+    m_editor.document() = other.m_editor.document();
+    m_editor.document().setDocName("");
+    m_pageBuffer = other.m_pageBuffer;
+    m_editor.selection() = other.m_editor.selection();
+    m_zoom = other.m_zoom;
+    m_editor.setSelectionShown(other.m_editor.isSelectionShown()); // at the zoom above
+    setCurrentState(other.m_currentState);
+}
+
+const std::vector<QPixmap> &Widget::pageBuffers() const
+{
+    return m_pageBuffer;
+}
+
+QString Widget::statusText() const
+{
+    return m_statusText;
+}
+
+QFont Widget::currentFont() const
+{
+    return m_currentFont;
+}
+
+qreal Widget::zoom() const
+{
+    return m_zoom;
+}
+
 QInkDoc::Selection &Widget::clipboard()
 {
     if (!sharedClipboard) {

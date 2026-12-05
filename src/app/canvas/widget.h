@@ -68,17 +68,31 @@ public:
     // Makes the canvas and puts it into the scroll area, which shows it from then on.
     explicit Widget(QScrollArea *scrollArea);
 
+    // The document, the selection and their undo history.
+    QInkDoc::Editor &editor();
+    const QInkDoc::Editor &editor() const;
+    QScrollArea *scrollArea() const;
+
+    // Shows what another canvas shows: a copy of its document (without a name), its selection,
+    // zoom, page buffers and state. For a cloned window.
+    void cloneFrom(const Widget &other);
+
+    // The rendered pages, one per page of the document.
+    const std::vector<QPixmap> &pageBuffers() const;
+
+    // The elements copied or cut, shared by all windows so that they can be pasted in any.
+    static QInkDoc::Selection &clipboard();
+
+    QString statusText() const;
+
     bool inputEnabled();
 
     void setCurrentTool(Tool p_tool);
-    void setPenCursor(const QString &p_resourceName);
 
     inline Tool currentTool()
     {
         return m_currentTool;
     }
-
-    void setCurrentPenWidth(qreal p_penWidth);
 
     qreal currentPenWidth()
     {
@@ -92,26 +106,9 @@ public:
         return m_currentPenCursor;
     }
 
-    void mouseAndTabletEvent(QPointF mousePos,
-                             Qt::MouseButton button,
-                             Qt::MouseButtons buttons,
-                             Qt::KeyboardModifiers keyboardModifiers,
-                             QPointingDevice::PointerType pointerType,
-                             QEvent::Type eventType,
-                             qreal pressure,
-                             bool tabletEvent);
-
     bool pageVisible(size_t buffNum) const;
-    size_t firstVisiblePage() const;
-    size_t lastVisiblePage() const;
 
     void updateAllPageBuffers(bool force = false);
-    void updateBuffer(size_t i);
-    void updateBufferRegion(size_t buffNum, QRectF const &clipRect);
-    void drawGrid(QPainter &painter, size_t buffNum);
-    void drawOnBuffer(bool last = false);
-    // A transparent overlay for the page being drawn on, the size of its buffer.
-    QPixmap emptyOverlay() const;
     size_t getPageFromMousePos(QPointF mousePos) const;
     QPointF getPagePosFromMousePos(QPointF mousePos, size_t pageNum) const;
     QPointF getMousePosFromPagePos(QPointF pagePos, size_t pageNum) const;
@@ -122,6 +119,7 @@ public:
     State currentState();
 
     void setCurrentFont(QFont font);
+    QFont currentFont() const;
     void setCurrentColor(QColor newColor);
     QColor currentColor();
 
@@ -132,6 +130,7 @@ public:
     void zoomIn();
     void zoomOut();
     void zoomTo(qreal newZoom);
+    qreal zoom() const;
     void zoomFitWidth();
     void zoomFitHeight();
 
@@ -143,7 +142,6 @@ public:
 
     void rotateSelection(qreal angle);
 
-    void setCurrentPattern(QVector<qreal> newPattern);
     QVector<qreal> currentPattern();
 
     /*##############################################################################
@@ -211,7 +209,7 @@ signals:
     void quickmenu(QPointF pos); // pos: where the pen is, on the canvas
 
     /*##############################################################################
-    # PUBLIC MEMBERS
+    # PUBLIC CONSTANTS
     ##############################################################################*/
 public:
     static constexpr qreal m_veryFinePenWidth = 0.42;
@@ -219,32 +217,6 @@ public:
     static constexpr qreal m_mediumPenWidth = 1.41;
     static constexpr qreal m_thickPenWidth = 2.26;
     static constexpr qreal m_veryThickPenWidth = 5.67;
-
-    // The document, the selection and their undo history.
-    QInkDoc::Editor m_editor;
-    std::vector<QPixmap> m_pageBuffer;
-    QPixmap m_currentPageOverlay;
-
-    QColor m_currentColor;
-    qreal m_currentPenWidth;
-
-    Widget::Cursor m_currentPenCursor;
-
-    qreal m_currentAngle;
-
-    QFont m_currentFont;
-
-    // The elements copied or cut, shared by all windows so that they can be pasted in any.
-    static QInkDoc::Selection &clipboard();
-    QInkDoc::Selection &m_clipboard = clipboard();
-
-    size_t m_selectingOnPage;
-
-    QScrollArea *m_scrollArea;
-
-    qreal m_zoom;
-
-    QString m_statusText;
 
     /*******************************************************************************
      * PROTECTED FUNCTIONS
@@ -271,6 +243,28 @@ protected:
     | PRIVATE FUNCTIONS
     ------------------------------------------------------------------------------*/
 private:
+    void mouseAndTabletEvent(QPointF mousePos,
+                             Qt::MouseButton button,
+                             Qt::MouseButtons buttons,
+                             Qt::KeyboardModifiers keyboardModifiers,
+                             QPointingDevice::PointerType pointerType,
+                             QEvent::Type eventType,
+                             qreal pressure,
+                             bool tabletEvent);
+
+    size_t firstVisiblePage() const;
+    size_t lastVisiblePage() const;
+    void updateBuffer(size_t i);
+    void updateBufferRegion(size_t buffNum, QRectF const &clipRect);
+    void drawGrid(QPainter &painter, size_t buffNum);
+    void drawOnBuffer(bool last = false);
+    // A transparent overlay for the page being drawn on, the size of its buffer.
+    QPixmap emptyOverlay() const;
+
+    void setPenCursor(const QString &p_resourceName);
+    void setCurrentPenWidth(qreal p_penWidth);
+    void setCurrentPattern(QVector<qreal> newPattern);
+
     void scrollDocumentToPageNum(size_t pageNum);
 
     QPointF pagePosToGrid(QPointF pagePos);
@@ -338,6 +332,26 @@ private slots:
     | PRIVATE MEMBERS
     ------------------------------------------------------------------------------*/
 private:
+    QInkDoc::Editor m_editor;
+    std::vector<QPixmap> m_pageBuffer;
+    QPixmap m_currentPageOverlay;
+
+    QColor m_currentColor;
+    qreal m_currentPenWidth;
+    Widget::Cursor m_currentPenCursor;
+    qreal m_currentAngle;
+    QFont m_currentFont;
+
+    QInkDoc::Selection &m_clipboard = clipboard();
+
+    size_t m_selectingOnPage;
+
+    QScrollArea *m_scrollArea;
+
+    qreal m_zoom;
+
+    QString m_statusText;
+
     QTimer *m_updateTimer;
     QTimer *m_updateDirtyTimer;
 
