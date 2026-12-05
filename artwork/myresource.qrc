@@ -1,19 +1,8 @@
 <RCC>
     <qresource prefix="/">
-        <file>images/zoom_in.png</file>
-        <file>images/zoom_out.png</file>
-        <file>images/zoom_fit.png</file>
-        <file>images/new.png</file>
-        <file>images/open.png</file>
-        <file>images/newGray.png</file>
-        <file>images/penCursor.png</file>
-        <file>images/penCursorMask.png</file>
         <file>images/eraserCursor.png</file>
         <file>images/eraserCursorMask.png</file>
-        <file>images/penCursor2.png</file>
-        <file>images/penCursor2Mask.png</file>
         <file>images/penCursor3.png</file>
-        <file>images/penCursor3Mask.png</file>
         <file>images/openIcon.png</file>
         <file>images/newIcon.png</file>
         <file>images/pageAddIcon.png</file>
