@@ -11,6 +11,7 @@
 #include <QApplication>
 #include <QBitmap>
 #include <QClipboard>
+#include <QCursor>
 #include <QDebug>
 #include <QFileInfo>
 #include <QImage>
@@ -25,6 +26,8 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
+#include <utility>
 
 #define ZOOM_STEP 1.2
 
@@ -103,7 +106,6 @@ Widget::Widget(QScrollArea *scrollArea)
     });
 
     m_currentTool = Tool::PEN;
-    m_previousTool = Tool::NONE;
     setCursor(QCursor(penCursorBitmap));
 
     m_editor.document() = QInkDoc::Document();
@@ -116,8 +118,6 @@ Widget::Widget(QScrollArea *scrollArea)
     m_snapToGrid = false;
     m_gridWidth = 14.1732;
 
-    m_currentCOSPos.setX(0.0);
-    m_currentCOSPos.setY(0.0);
     setGeometry(getWidgetGeometry());
 
     m_updateDirtyTimer = new QTimer(this);
@@ -350,8 +350,8 @@ void Widget::paintEvent(QPaintEvent *event)
 
         painter.drawPixmap(rectTarget, buffers.at(i), rectSource);
 
-        for (const ShapeTool *shapeTool : {&m_rulerTool, &m_circleTool, &m_rectTool}) {
-            shapeTool->paintOverPage(painter, i, rectTarget, rectSource);
+        if (m_gestureTool) {
+            m_gestureTool->paintOverPage(painter, i, rectTarget, rectSource);
         }
 
         if ((m_currentState == State::SELECTING || m_currentState == State::SELECTED || m_currentState == State::MOVING_SELECTION
@@ -369,237 +369,144 @@ void Widget::paintEvent(QPaintEvent *event)
 void Widget::handlePointer(const PointerEvent &event)
 {
     using Phase = PointerEvent::Phase;
-    const Phase phase = event.phase;
-    QPointF mousePos = event.pos;
-    qreal pressure = event.pressure;
-    const Qt::MouseButton button = event.button;
-    const Qt::MouseButtons buttons = event.buttons;
-    const QPointingDevice::PointerType pointerType = event.pointerType;
-
-    // Under Linux the keyboard modifiers are not reported to tabletevent. this should work
-    // everywhere.
-
-    qCDebug(lcInput) << (event.fromTablet ? "Tablet" : "Mouse") << static_cast<int>(phase) << "at" << mousePos << "pressure" << pressure << "button" << button
-                     << "buttons" << buttons << "pointer" << pointerType;
-
-    const Qt::KeyboardModifiers keyboardModifiers = qApp->queryKeyboardModifiers();
+    qCDebug(lcInput) << (event.fromTablet ? "Tablet" : "Mouse") << static_cast<int>(event.phase) << "at" << event.pos << "pressure" << event.pressure
+                     << "button" << event.button << "buttons" << event.buttons << "pointer" << event.pointerType;
 
     if (!inputEnabled()) {
-        if (m_currentState == State::TEXTING && phase == Phase::Release) {
-            m_textTool.finish(mousePos);
+        // The text editor is open: lifting the pen ends editing.
+        if (m_currentState == State::TEXTING && event.phase == Phase::Release) {
+            m_textTool.finish(event.pos);
         }
         return;
     }
 
+    qreal pressure = event.pressure;
     if (event.fromTablet) {
         pressure = m_minWidthMultiplier + pressure * (m_maxWidthMultiplier - m_minWidthMultiplier);
     }
-    const ToolEvent toolEvent{mousePos, pressure, keyboardModifiers};
+    // Under Linux the keyboard modifiers are not reported to tablet events; this works everywhere.
+    const ToolEvent toolEvent{event.pos, pressure, qApp->queryKeyboardModifiers()};
 
-    if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && button & Qt::LeftButton && phase == Phase::Release
-        && pointerType == QPointingDevice::PointerType::Pen && m_currentTool == Tool::TEXT) {
-        m_textTool.release(toolEvent);
+    // A gesture goes to the tool that got its press, until the button that started it is released.
+    // Other buttons pressed and released meanwhile change nothing.
+    if (m_gestureTool) {
+        if (event.phase == Phase::Move) {
+            m_gestureTool->move(toolEvent);
+        } else if (event.phase == Phase::Release && (event.button == m_gestureButton || event.buttons == Qt::NoButton)) {
+            std::exchange(m_gestureTool, nullptr)->release(toolEvent);
+            stopLendingTool();
+        }
         return;
     }
 
-    if (phase == Phase::Release) {
-        m_eraserTool.release(toolEvent);
-        m_strokeEraserTool.release(toolEvent);
-        setPreviousTool();
-    }
-
-    if ((phase == Phase::Press || phase == Phase::Release) && button == Qt::RightButton) {
+    if (event.button == Qt::RightButton && event.phase != Phase::Move) {
         disableInput();
-        emit quickmenu(mousePos);
+        emit quickmenu(event.pos);
         return;
     }
-    if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && buttons & Qt::MiddleButton
-        && pointerType == QPointingDevice::PointerType::Pen) {
-        if (phase == Phase::Press && button == Qt::MiddleButton) {
-            if (m_currentTool != Tool::HAND) {
-                m_previousTool = m_currentTool;
-            }
-            m_handTool.press(toolEvent);
-            emit hand();
-            return;
-        }
-        if (phase == Phase::Move) {
-            m_handTool.move(toolEvent);
-        }
+    if (event.phase == Phase::Press) {
+        m_gestureButton = event.button;
+        startGesture(event, toolEvent);
+    }
+}
+
+void Widget::startGesture(const PointerEvent &event, const ToolEvent &toolEvent)
+{
+    // The eraser end and the pen's middle button lend a tool for as long as they are down.
+    std::optional<Tool> lent;
+    if (event.pointerType == QPointingDevice::PointerType::Eraser) {
+        lent = Tool::ERASER;
+    } else if (event.pointerType == QPointingDevice::PointerType::Pen && event.button == Qt::MiddleButton) {
+        lent = Tool::HAND;
+    } else if (event.pointerType != QPointingDevice::PointerType::Pen) {
         return;
     }
+    const Tool tool = lent.value_or(m_currentTool);
 
-    if (m_currentState == State::SELECTED) {
-        if (phase == Phase::Press) {
-            if (m_selectionTransformTool.grabZoneAt(mousePos) == QInkDoc::Selection::GrabZone::None) {
-                letGoSelection();
-                update();
-            } else {
-                m_selectionTransformTool.press(toolEvent);
-                return;
-            }
+    // With any tool but the hand, the selection shown is moved, rotated or resized by the part the
+    // pen goes down on, and let go when the pen goes down elsewhere.
+    if (m_currentState == State::SELECTED && tool != Tool::HAND) {
+        if (m_selectionTransformTool.grabZoneAt(toolEvent.pos) != QInkDoc::Selection::GrabZone::None) {
+            m_gestureTool = &m_selectionTransformTool;
+            m_gestureTool->press(toolEvent);
+            return;
         }
-        if (phase == Phase::Release) {
-            setPreviousTool();
-        }
+        letGoSelection();
+        update();
     }
 
-    if (m_currentState == State::MOVING_SELECTION) {
-        if (phase == Phase::Move) {
-            m_selectionTransformTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_selectionTransformTool.release(toolEvent);
-            setPreviousTool();
-        }
+    if (lent) {
+        lendTool(*lent);
     }
+    m_gestureTool = canvasTool(tool);
+    m_gestureTool->press(toolEvent);
+}
 
-    if (m_currentState == State::ROTATING_SELECTION) {
-        if (phase == Phase::Move) {
-            m_selectionTransformTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_selectionTransformTool.release(toolEvent);
-            setPreviousTool();
-        }
+CanvasTool *Widget::canvasTool(Tool tool)
+{
+    switch (tool) {
+    case Tool::PEN:
+        return &m_penTool;
+    case Tool::RULER:
+        return &m_rulerTool;
+    case Tool::CIRCLE:
+        return &m_circleTool;
+    case Tool::RECT:
+        return &m_rectTool;
+    case Tool::TEXT:
+        return &m_textTool;
+    case Tool::ERASER:
+        return &m_eraserTool;
+    case Tool::STROKE_ERASER:
+        return &m_strokeEraserTool;
+    case Tool::SELECT:
+        return &m_selectTool;
+    case Tool::RECT_SELECT:
+        return &m_rectSelectTool;
+    case Tool::HAND:
+        return &m_handTool;
     }
+    return &m_penTool;
+}
 
-    if (m_currentState == State::RESIZING_SELECTION) {
-        if (phase == Phase::Move) {
-            m_selectionTransformTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_selectionTransformTool.release(toolEvent);
-            setPreviousTool();
-        }
+QCursor Widget::toolCursor(Tool tool) const
+{
+    switch (tool) {
+    case Tool::PEN:
+    case Tool::RECT: // todo: a rectangle cursor
+        return m_penCursor;
+    case Tool::RULER:
+        return m_rulerCursor;
+    case Tool::CIRCLE:
+        return m_circleCursor;
+    case Tool::TEXT:
+        return Qt::IBeamCursor;
+    case Tool::ERASER:
+        return m_eraserCursor;
+    case Tool::STROKE_ERASER:
+        return m_strokeEraserCursor;
+    case Tool::SELECT:
+    case Tool::RECT_SELECT:
+        return Qt::CrossCursor;
+    case Tool::HAND:
+        return Qt::OpenHandCursor;
     }
+    return m_penCursor;
+}
 
-    if (m_currentState == State::SELECTING) {
-        // Only the one that started selecting goes on.
-        if (phase == Phase::Move) {
-            m_selectTool.move(toolEvent);
-            m_rectSelectTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_selectTool.release(toolEvent);
-            m_rectSelectTool.release(toolEvent);
-            emit updateGUI();
-            setPreviousTool();
-            return;
-        }
-    }
+void Widget::lendTool(Tool tool)
+{
+    m_lentTool = tool;
+    setCursor(toolCursor(tool));
+    emit updateGUI();
+}
 
-    if (m_currentState == State::DRAWING) {
-        if (phase == Phase::Move) {
-            m_penTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_penTool.release(toolEvent);
-            setPreviousTool();
-            return;
-        }
-    }
-
-    if (m_currentState == State::RULING) {
-        if (phase == Phase::Move) {
-            m_rulerTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_rulerTool.release(toolEvent);
-            setPreviousTool();
-            return;
-        }
-    }
-
-    if (m_currentState == State::CIRCLING) {
-        if (phase == Phase::Move) {
-            m_circleTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_circleTool.release(toolEvent);
-            setPreviousTool();
-            return;
-        }
-    }
-
-    if (m_currentState == State::RECTING) {
-        if (phase == Phase::Move) {
-            m_rectTool.move(toolEvent);
-            return;
-        }
-        if (phase == Phase::Release) {
-            m_rectTool.release(toolEvent);
-            setPreviousTool();
-            return;
-        }
-    }
-
-    if (m_currentState == State::IDLE) {
-        if (phase == Phase::Press) {
-            if (pointerType == QPointingDevice::PointerType::Pen) {
-                if (m_currentTool == Tool::PEN) {
-                    m_penTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::RULER) {
-                    m_rulerTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::CIRCLE) {
-                    m_circleTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::RECT) {
-                    m_rectTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::ERASER) {
-                    m_eraserTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::STROKE_ERASER) {
-                    m_strokeEraserTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::SELECT) {
-                    m_selectTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::RECT_SELECT) {
-                    m_rectSelectTool.press(toolEvent);
-                    return;
-                }
-                if (m_currentTool == Tool::HAND) {
-                    m_handTool.press(toolEvent);
-                }
-            }
-            if (pointerType == QPointingDevice::PointerType::Eraser) {
-                m_previousTool = m_currentTool;
-                emit eraser();
-                m_eraserTool.press(toolEvent);
-            }
-        }
-        if (phase == Phase::Move) {
-            if (pointerType == QPointingDevice::PointerType::Eraser || m_currentTool == Tool::ERASER) {
-                m_eraserTool.move(toolEvent);
-            }
-            if (m_currentTool == Tool::STROKE_ERASER) {
-                m_strokeEraserTool.move(toolEvent);
-            }
-            if (m_currentTool == Tool::HAND) {
-                m_handTool.move(toolEvent);
-            }
-        }
-        if (phase == Phase::Release) {
-            setPreviousTool();
-        }
+void Widget::stopLendingTool()
+{
+    if (m_lentTool) {
+        m_lentTool.reset();
+        setCursor(toolCursor(m_currentTool));
+        emit updateGUI();
     }
 }
 
@@ -655,39 +562,6 @@ bool Widget::event(QEvent *p_event)
     } else {
         return QWidget::event(p_event);
     }
-}
-
-void Widget::setPreviousTool()
-{
-    if (m_previousTool == Tool::PEN) {
-        emit pen();
-    }
-    if (m_previousTool == Tool::RULER) {
-        emit ruler();
-    }
-    if (m_previousTool == Tool::CIRCLE) {
-        emit circle();
-    }
-    if (m_previousTool == Tool::RECT) {
-        emit rect();
-    }
-    if (m_previousTool == Tool::ERASER) {
-        emit eraser();
-    }
-    if (m_previousTool == Tool::STROKE_ERASER) {
-        emit strokeEraser();
-    }
-    if (m_previousTool == Tool::SELECT) {
-        emit select();
-    }
-    if (m_previousTool == Tool::RECT_SELECT) {
-        emit rectSelect();
-    }
-    if (m_previousTool == Tool::HAND) {
-        emit hand();
-    }
-
-    m_previousTool = Tool::NONE;
 }
 
 void Widget::letGoSelection()
@@ -944,36 +818,21 @@ void Widget::setCurrentTool(Tool p_tool)
             letGoSelection();
         }
         m_currentTool = p_tool;
-        if (p_tool == Tool::PEN)
-            setCursor(m_penCursor);
-        if (p_tool == Tool::RULER)
-            setCursor(m_rulerCursor);
-        if (p_tool == Tool::CIRCLE)
-            setCursor(m_circleCursor);
-        if (p_tool == Tool::RECT)
-            setCursor(m_penCursor); // todo rect cursor
-        if (p_tool == Tool::TEXT)
-            setCursor(Qt::CursorShape::IBeamCursor); // todo rect cursor
-        if (p_tool == Tool::ERASER)
-            setCursor(m_eraserCursor);
-        if (p_tool == Tool::STROKE_ERASER)
-            setCursor(m_strokeEraserCursor);
-        if (p_tool == Tool::SELECT)
-            setCursor(Qt::CrossCursor);
-        if (p_tool == Tool::HAND)
-            setCursor(Qt::OpenHandCursor);
+        setCursor(toolCursor(currentTool()));
     }
+}
+
+Widget::Tool Widget::currentTool() const
+{
+    return m_lentTool.value_or(m_currentTool);
 }
 
 void Widget::setPenCursor(const QString &p_resourceName)
 {
-    if (m_currentState == State::IDLE || m_currentState == State::SELECTED) {
-        // setup cursor
-        QPixmap penCursorBitmap = QPixmap(p_resourceName);
-        penCursorBitmap.setMask(penCursorBitmap.mask());
-        m_penCursor = QCursor(penCursorBitmap, -1, -1);
-        setCursor(m_penCursor);
-    }
+    QPixmap penCursorBitmap = QPixmap(p_resourceName);
+    penCursorBitmap.setMask(penCursorBitmap.mask());
+    m_penCursor = QCursor(penCursorBitmap, -1, -1);
+    setCursor(toolCursor(currentTool()));
 }
 
 void Widget::setDocument(const QInkDoc::Document &newDocument)

@@ -21,6 +21,7 @@
 #include <QStandardPaths>
 #include <QTabletEvent>
 #include <QTest>
+#include <QToolButton>
 
 #include <memory>
 
@@ -137,6 +138,42 @@ struct Window {
     {
         return canvas->scrollArea()->verticalScrollBar();
     }
+
+    // The window's action with this text, such as the toolbar's "Eraser".
+    QAction *action(const QString &text)
+    {
+        for (QAction *action : window.findChildren<QAction *>()) {
+            if (action->text() == text) {
+                return action;
+            }
+        }
+        return nullptr;
+    }
+
+    // The toolbar button that holds an action in its menu, such as the eraser button.
+    QToolButton *menuButton(QAction *action)
+    {
+        for (QToolButton *button : window.findChildren<QToolButton *>()) {
+            if (button->popupMode() == QToolButton::MenuButtonPopup && button->actions().contains(action)) {
+                return button;
+            }
+        }
+        return nullptr;
+    }
+
+    // The tool the toolbar shows as chosen: the text of its one checked tool action.
+    QString checkedTool()
+    {
+        QStringList checked;
+        for (const QString &tool :
+             QStringList{"Pen", "Ruler", "Circle", "Rectangle", "Text", "Eraser", "Stroke Eraser", "Select", "Rectangular Select", "Hand"}) {
+            QAction *toolAction = action(tool);
+            if (toolAction && toolAction->isChecked()) {
+                checked.append(tool);
+            }
+        }
+        return checked.join(QStringLiteral(", "));
+    }
 };
 
 }
@@ -161,6 +198,12 @@ private slots:
     void oneFingerScrolls();
     void twoFingersScroll();
     void textToolEditsTextItTouches();
+    void temporaryToolsShowAndGiveTheToolBack_data();
+    void temporaryToolsShowAndGiveTheToolBack();
+    void temporaryEraserShowsOnTheEraserButton();
+    void panningKeepsTheSelection_data();
+    void panningKeepsTheSelection();
+    void otherButtonsDuringAStrokeChangeNothing();
 };
 
 void TestInput::initTestCase()
@@ -375,6 +418,142 @@ void TestInput::textToolEditsTextItTouches()
     QVERIFY(edit->isVisible());
     QCOMPARE(edit->toPlainText(), QStringLiteral("Hello"));
     QVERIFY(w.elements().empty());
+}
+
+void TestInput::temporaryToolsShowAndGiveTheToolBack_data()
+{
+    QTest::addColumn<Tool>("chosen");
+    QTest::addColumn<QPointingDevice::PointerType>("end");
+    QTest::addColumn<Qt::MouseButton>("button");
+    QTest::addColumn<Tool>("temporary");
+
+    const auto pen = QPointingDevice::PointerType::Pen;
+    const auto eraser = QPointingDevice::PointerType::Eraser;
+    QTest::newRow("eraser end, pen") << Tool::PEN << eraser << Qt::LeftButton << Tool::ERASER;
+    QTest::newRow("eraser end, text") << Tool::TEXT << eraser << Qt::LeftButton << Tool::ERASER;
+    QTest::newRow("eraser end, select") << Tool::SELECT << eraser << Qt::LeftButton << Tool::ERASER;
+    QTest::newRow("eraser end, stroke eraser") << Tool::STROKE_ERASER << eraser << Qt::LeftButton << Tool::ERASER;
+    QTest::newRow("middle button, pen") << Tool::PEN << pen << Qt::MiddleButton << Tool::HAND;
+    QTest::newRow("middle button, text") << Tool::TEXT << pen << Qt::MiddleButton << Tool::HAND;
+    QTest::newRow("middle button, rectangular select") << Tool::RECT_SELECT << pen << Qt::MiddleButton << Tool::HAND;
+}
+
+void TestInput::temporaryToolsShowAndGiveTheToolBack()
+{
+    // The eraser end and the pen's middle button lend a tool for as long as they are down: the
+    // toolbar and the cursor show it, and lifting gives back the tool chosen before, whichever it is.
+    QFETCH(Tool, chosen);
+    QFETCH(QPointingDevice::PointerType, end);
+    QFETCH(Qt::MouseButton, button);
+    QFETCH(Tool, temporary);
+
+    Window w;
+    w.canvas->setCurrentTool(chosen);
+    w.window.updateGUI();
+    const QString chosenName = w.checkedTool();
+    const Qt::CursorShape chosenCursor = w.canvas->cursor().shape();
+    QVERIFY(!chosenName.isEmpty());
+
+    w.tablet(QEvent::TabletPress, {300, 300}, 1.0, end, button);
+    QCOMPARE(w.canvas->currentTool(), temporary);
+    QCOMPARE(w.checkedTool(), temporary == Tool::ERASER ? QStringLiteral("Eraser") : QStringLiteral("Hand"));
+    if (temporary == Tool::HAND) {
+        QCOMPARE(w.canvas->cursor().shape(), Qt::OpenHandCursor);
+    } else {
+        QCOMPARE(w.canvas->cursor().shape(), Qt::BitmapCursor); // the eraser's image
+    }
+    w.tablet(QEvent::TabletMove, {300, 320}, 1.0, end, button);
+    w.tablet(QEvent::TabletRelease, {300, 320}, 0.0, end, button);
+
+    QCOMPARE(w.canvas->currentTool(), chosen);
+    QCOMPARE(w.checkedTool(), chosenName);
+    QCOMPARE(w.canvas->cursor().shape(), chosenCursor);
+    QVERIFY(w.elements().empty());
+    auto edit = w.canvas->findChild<QPlainTextEdit *>();
+    QVERIFY(!edit || !edit->isVisible()); // the text tool did not start text
+}
+
+void TestInput::temporaryEraserShowsOnTheEraserButton()
+{
+    // The eraser button shows the eraser or the stroke eraser, whichever was chosen last. While the
+    // eraser end is down it shows the eraser, and afterwards the one it showed before.
+    Window w;
+    QAction *eraser = w.action(QStringLiteral("Eraser"));
+    QAction *strokeEraser = w.action(QStringLiteral("Stroke Eraser"));
+    QToolButton *button = w.menuButton(eraser);
+    QVERIFY(eraser && strokeEraser && button);
+    strokeEraser->trigger();
+    w.action(QStringLiteral("Pen"))->trigger();
+    QCOMPARE(button->defaultAction(), strokeEraser);
+
+    const auto end = QPointingDevice::PointerType::Eraser;
+    w.tablet(QEvent::TabletPress, {300, 300}, 1.0, end);
+    QCOMPARE(button->defaultAction(), eraser);
+    QVERIFY(eraser->isChecked());
+    w.tablet(QEvent::TabletRelease, {300, 300}, 0.0, end);
+
+    QCOMPARE(button->defaultAction(), strokeEraser);
+    QVERIFY(!strokeEraser->isChecked());
+    QCOMPARE(w.checkedTool(), QStringLiteral("Pen"));
+}
+
+void TestInput::panningKeepsTheSelection_data()
+{
+    QTest::addColumn<Tool>("chosen");
+    QTest::addColumn<Qt::MouseButton>("button");
+
+    QTest::newRow("middle button, select") << Tool::SELECT << Qt::MiddleButton;
+    QTest::newRow("middle button, pen") << Tool::PEN << Qt::MiddleButton;
+    QTest::newRow("hand tool") << Tool::HAND << Qt::LeftButton;
+}
+
+void TestInput::panningKeepsTheSelection()
+{
+    // Dragging the view, with the hand tool or the pen's middle button, leaves the selection as it
+    // is, also where the drag starts away from it.
+    QFETCH(Tool, chosen);
+    QFETCH(Qt::MouseButton, button);
+
+    Window w;
+    w.tabletStroke({{100, 200}, {200, 200}}, {1.0, 1.0});
+    w.canvas->setCurrentTool(chosen);
+    w.canvas->selectAll();
+    QCOMPARE(w.canvas->currentState(), Widget::State::SELECTED);
+    QCOMPARE(w.canvas->editor().selection().elements().size(), size_t(1));
+
+    w.tablet(QEvent::TabletPress, {400, 500}, 1.0, QPointingDevice::PointerType::Pen, button);
+    w.tablet(QEvent::TabletMove, {400, 480}, 1.0, QPointingDevice::PointerType::Pen, button);
+    w.tablet(QEvent::TabletRelease, {400, 480}, 0.0, QPointingDevice::PointerType::Pen, button);
+
+    QCOMPARE(w.canvas->currentTool(), chosen);
+    QCOMPARE(w.canvas->currentState(), Widget::State::SELECTED);
+    QCOMPARE(w.canvas->editor().selection().elements().size(), size_t(1));
+    QVERIFY(w.elements().empty());
+}
+
+void TestInput::otherButtonsDuringAStrokeChangeNothing()
+{
+    // A right click while the mouse draws opens no quick menu and does not end the stroke, which
+    // goes on until the button that started it is released.
+    Window w;
+    QSignalSpy quickMenu(w.canvas, &Widget::quickmenu);
+    w.mouse(QEvent::MouseButtonPress, {100, 100});
+    w.mouse(QEvent::MouseMove, {150, 100});
+    QMouseEvent rightPress(QEvent::MouseButtonPress,
+                           {150, 100},
+                           w.canvas->mapToGlobal(QPointF(150, 100)),
+                           Qt::RightButton,
+                           Qt::LeftButton | Qt::RightButton,
+                           Qt::NoModifier);
+    QApplication::sendEvent(w.canvas, &rightPress);
+    QMouseEvent rightRelease(QEvent::MouseButtonRelease, {150, 100}, w.canvas->mapToGlobal(QPointF(150, 100)), Qt::RightButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(w.canvas, &rightRelease);
+    w.mouse(QEvent::MouseMove, {200, 100});
+    w.mouse(QEvent::MouseButtonRelease, {200, 100});
+
+    QCOMPARE(quickMenu.size(), 0);
+    QCOMPARE(w.elements().size(), size_t(1));
+    QCOMPARE(w.stroke(0)->points.last(), QPointF(200, 100));
 }
 
 // PointerInput on its own, without a canvas.

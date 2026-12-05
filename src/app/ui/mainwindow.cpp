@@ -38,15 +38,6 @@ MainWindow::MainWindow(QWidget *parent)
 {
     scrollArea = new QScrollArea(this);
     mainWidget = new Widget(scrollArea);
-    connect(mainWidget, &Widget::select, this, &MainWindow::select);
-    connect(mainWidget, &Widget::rectSelect, this, &MainWindow::rectSelect);
-    connect(mainWidget, &Widget::pen, this, &MainWindow::pen);
-    connect(mainWidget, &Widget::ruler, this, &MainWindow::ruler);
-    connect(mainWidget, &Widget::circle, this, &MainWindow::circle);
-    connect(mainWidget, &Widget::rect, this, &MainWindow::rect);
-    connect(mainWidget, &Widget::eraser, this, &MainWindow::eraser);
-    connect(mainWidget, &Widget::strokeEraser, this, &MainWindow::strokeEraser);
-    connect(mainWidget, &Widget::hand, this, &MainWindow::hand);
 
     connect(mainWidget, &Widget::updateGUI, this, &MainWindow::updateGUI);
     // Page adds and removals, and their undo and redo, all go through the undo stack.
@@ -757,6 +748,7 @@ void MainWindow::createToolBars()
     eraserToolButton->addAction(eraserAct);
     eraserToolButton->addAction(strokeEraserAct);
     eraserToolButton->setDefaultAction(eraserAct);
+    m_chosenEraserAct = eraserAct;
     toolsToolBar->addWidget(eraserToolButton);
     selectToolButton = new QToolButton();
     selectToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
@@ -1134,14 +1126,14 @@ void MainWindow::font()
 void MainWindow::eraser()
 {
     mainWidget->setCurrentTool(Widget::Tool::ERASER);
-    eraserToolButton->setDefaultAction(eraserAct);
+    m_chosenEraserAct = eraserAct;
     updateGUI();
 }
 
 void MainWindow::strokeEraser()
 {
     mainWidget->setCurrentTool(Widget::Tool::STROKE_ERASER);
-    eraserToolButton->setDefaultAction(strokeEraserAct);
+    m_chosenEraserAct = strokeEraserAct;
     updateGUI();
 }
 
@@ -1469,6 +1461,12 @@ void MainWindow::updateGUI()
     selectAct->setChecked(currentTool == Widget::Tool::SELECT);
     rectSelectAct->setChecked(currentTool == Widget::Tool::RECT_SELECT);
     handAct->setChecked(currentTool == Widget::Tool::HAND);
+    QAction *shownEraserAct = currentTool == Widget::Tool::ERASER ? eraserAct
+        : currentTool == Widget::Tool::STROKE_ERASER              ? strokeEraserAct
+                                                                  : m_chosenEraserAct;
+    if (eraserToolButton->defaultAction() != shownEraserAct) {
+        eraserToolButton->setDefaultAction(shownEraserAct);
+    }
 
     qreal currentPenWidth = mainWidget->currentPenWidth();
 

@@ -262,6 +262,8 @@ private:
 
     QToolButton *patternToolButton;
     QToolButton *eraserToolButton;
+    // The eraser button shows the eraser in use, or else the one chosen last.
+    QAction *m_chosenEraserAct = nullptr;
     QToolButton *selectToolButton;
     QToolButton *pageAddToolButton;
 

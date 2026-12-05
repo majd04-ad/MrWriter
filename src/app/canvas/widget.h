@@ -7,12 +7,15 @@
 #define MIN_ZOOM 0.1
 #define MAX_ZOOM 10.0
 
+#include <QCursor>
 #include <QPainter>
 #include <QScrollArea>
 #include <QTabletEvent>
 #include <QTimer>
 #include <QVector>
 #include <QWidget>
+
+#include <optional>
 
 #include "app/canvas/pagerenderer.h"
 #include "app/canvas/tools/canvastool.h"
@@ -40,7 +43,6 @@ class Widget : public QWidget, private ToolHost
     ##############################################################################*/
 public:
     enum class Tool {
-        NONE,
         PEN,
         RULER,
         CIRCLE,
@@ -84,12 +86,11 @@ public:
 
     bool inputEnabled();
 
+    // The tool chosen in the main window.
     void setCurrentTool(Tool p_tool);
-
-    inline Tool currentTool()
-    {
-        return m_currentTool;
-    }
+    // The tool in use: the one chosen, or the one the eraser end or the pen's middle button lends
+    // while it is down.
+    Tool currentTool() const;
 
     qreal currentPenWidth()
     {
@@ -187,16 +188,7 @@ public slots:
     ##############################################################################*/
 signals:
 
-    void pen();
-    void ruler();
-    void circle();
-    void rect();
-    void eraser();
-    void strokeEraser();
-    void select();
-    void rectSelect();
-    void hand();
-
+    // The canvas's tool, state or status text changed.
     void updateGUI();
 
     void modified();
@@ -240,6 +232,14 @@ protected:
 private:
     // What the pen, its eraser end or the mouse does on the canvas: the current tool's work.
     void handlePointer(const PointerEvent &event);
+    // A press with no gesture going on: picks the tool for the gesture and presses it.
+    void startGesture(const PointerEvent &event, const ToolEvent &toolEvent);
+    CanvasTool *canvasTool(Tool tool);
+    QCursor toolCursor(Tool tool) const;
+    // The eraser end or the pen's middle button lends a tool: the canvas and the main window show
+    // it until the gesture ends, and then the chosen tool again.
+    void lendTool(Tool tool);
+    void stopLendingTool();
 
     bool pageVisible(size_t buffNum) const;
     size_t firstVisiblePage() const;
@@ -267,8 +267,6 @@ private:
     void pasteSelection(const QInkDoc::Selection &elements);
 
     QPointF pagePosToGrid(QPointF pagePos) const override;
-
-    void setPreviousTool();
 
     /*------------------------------------------------------------------------------
     | PRIVATE SLOTS
@@ -313,7 +311,10 @@ private:
     PointerInput m_input;
 
     Tool m_currentTool;
-    Tool m_previousTool;
+    std::optional<Tool> m_lentTool;
+    // The tool the gesture going on (pen down to pen up) goes to.
+    CanvasTool *m_gestureTool = nullptr;
+    Qt::MouseButton m_gestureButton = Qt::NoButton;
 
     bool m_showGrid;
     bool m_snapToGrid;
@@ -321,8 +322,6 @@ private:
 
     qreal m_minWidthMultiplier = 0.0;
     qreal m_maxWidthMultiplier = 1.25;
-
-    QPointF m_currentCOSPos;
 
     PenTool m_penTool{*this};
     HandTool m_handTool{*this};
