@@ -23,6 +23,8 @@ public:
     explicit PageSettingsDialog(const QSizeF &newPageSize, const QColor &newBackgroundColor, QWidget *parent = nullptr);
     QSizeF currentPageSize;
     QColor backgroundColor;
+    // Whether the size and background are for every page, not just the current one.
+    bool applyToAllPages() const;
 
 signals:
 
@@ -41,7 +43,6 @@ private:
     QLineEdit *heightLineEdit;
     QPushButton *swapWidthHeightButton;
     ColorButton *colorButton;
-    QCheckBox *scaleContentCheckBox;
     QCheckBox *applyToAllCheckBox;
 
     QPushButton *okButton;

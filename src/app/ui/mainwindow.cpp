@@ -1389,10 +1389,18 @@ void MainWindow::pageSettings()
     pageDialog.setWindowModality(Qt::WindowModal);
     if (pageDialog.exec() == QDialog::Accepted) {
         if (pageDialog.currentPageSize.isValid()) {
-            qCDebug(lcUi) << "Page settings accepted: size" << pageDialog.currentPageSize << "background" << pageDialog.backgroundColor;
-            ChangePageSettingsCommand *cpsCommand =
-                new ChangePageSettingsCommand(&m_mainWidget->editor(), pageNum, pageDialog.currentPageSize, pageDialog.backgroundColor);
-            m_mainWidget->editor().undoStack().push(cpsCommand);
+            qCDebug(lcUi) << "Page settings accepted: size" << pageDialog.currentPageSize << "background" << pageDialog.backgroundColor << "all pages"
+                          << pageDialog.applyToAllPages();
+            QInkDoc::Editor &editor = m_mainWidget->editor();
+            // All pages change in one undo step.
+            editor.undoStack().beginMacro(tr("Page Settings"));
+            const size_t pageCount = editor.document().pages.size();
+            for (size_t i = 0; i < pageCount; ++i) {
+                if (pageDialog.applyToAllPages() || i == pageNum) {
+                    editor.undoStack().push(new ChangePageSettingsCommand(&editor, i, pageDialog.currentPageSize, pageDialog.backgroundColor));
+                }
+            }
+            editor.undoStack().endMacro();
         }
     }
 }

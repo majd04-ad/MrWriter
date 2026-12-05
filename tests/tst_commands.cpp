@@ -9,6 +9,7 @@
 #include "app/canvas/pagerenderer.h"
 #include "app/canvas/widget.h"
 #include "app/ui/mainwindow.h"
+#include "app/ui/pagesettingsdialog.h"
 #include "app/ui/quickmenu.h"
 #include "core/editing/commands.h"
 #include "core/formats/qinkdoc.h"
@@ -18,6 +19,7 @@
 #include "core/model/text.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QMimeData>
@@ -29,6 +31,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QToolBar>
 #include <QXmlStreamWriter>
 
@@ -181,6 +184,8 @@ private Q_SLOTS:
     void eraserStrokeIsOneUndoStep();
     void eraserThatErasesNothingIsNoUndoStep();
     void changePageSettings();
+    void pageSettingsDialogChecksTheSize();
+    void pageSettingsApplyToAllPages();
     void pageSettingsKeepCanvasInPlace();
     void pasteCutDelete();
     void undoAllRestoresDocument();
@@ -594,6 +599,61 @@ void TestCommands::changePageSettings()
     canvas.stack().undo();
     QCOMPARE(snapshot(canvas.document()), before);
     QCOMPARE(canvas.widget->geometry(), geometry);
+}
+
+// The page size fields take sizes from 1 point to 14400 points (200 inches, the largest page a PDF
+// can have), in both directions, written with a dot whatever the language.
+void TestCommands::pageSettingsDialogChecksTheSize()
+{
+    PageSettingsDialog dialog(QSizeF(595, 842), Qt::white);
+    for (const char *name : {"width", "height"}) {
+        auto field = dialog.findChild<QLineEdit *>(QString::fromLatin1(name));
+        QVERIFY2(field && field->validator(), name);
+        for (const auto &[text, acceptable] : {std::pair{"500", true}, {"0.5", false}, {"0", false}, {"14400", true}, {"14401", false}, {"595.5", true}}) {
+            QString input = QString::fromLatin1(text);
+            int pos = 0;
+            QCOMPARE(field->validator()->validate(input, pos) == QValidator::Acceptable, acceptable);
+        }
+    }
+    QVERIFY(!dialog.findChild<QCheckBox *>(QStringLiteral("scaleContent")));
+}
+
+// "Apply to all pages" gives every page the size and background, as one undo step.
+void TestCommands::pageSettingsApplyToAllPages()
+{
+    MainWindow window;
+    auto widget = window.findChild<Widget *>();
+    widget->pageAddEnd();
+    widget->pageAddEnd();
+    QInkDoc::Document &document = widget->editor().document();
+    QCOMPARE(document.pages.size(), size_t(3));
+    const int steps = widget->editor().undoStack().count();
+
+    QTimer::singleShot(0, &window, [&] {
+        auto dialog = window.findChild<PageSettingsDialog *>();
+        QVERIFY(dialog);
+        dialog->findChild<QLineEdit *>(QStringLiteral("width"))->setText(QStringLiteral("400"));
+        dialog->findChild<QLineEdit *>(QStringLiteral("height"))->setText(QStringLiteral("300"));
+        dialog->findChild<QCheckBox *>(QStringLiteral("applyToAll"))->setChecked(true);
+        dialog->accept();
+    });
+    QAction *pageSettings = nullptr;
+    for (QAction *action : window.findChildren<QAction *>()) {
+        if (action->text() == u"Page Settings") {
+            pageSettings = action;
+        }
+    }
+    QVERIFY(pageSettings);
+    pageSettings->trigger();
+
+    for (const QInkDoc::Page &page : document.pages) {
+        QCOMPARE(QSizeF(page.width(), page.height()), QSizeF(400, 300));
+    }
+    QCOMPARE(widget->editor().undoStack().count(), steps + 1);
+    widget->undo();
+    for (const QInkDoc::Page &page : document.pages) {
+        QCOMPARE(QSizeF(page.width(), page.height()), QSizeF(595, 842));
+    }
 }
 
 void TestCommands::pageSettingsKeepCanvasInPlace()

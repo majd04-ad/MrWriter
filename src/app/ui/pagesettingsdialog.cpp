@@ -4,7 +4,9 @@
 #include "app/ui/pagesettingsdialog.h"
 
 #include <QColorDialog>
+#include <QDoubleValidator>
 #include <QFormLayout>
+#include <QLocale>
 #include <QPageSize>
 
 PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &newBackgroundColor, QWidget *parent)
@@ -39,15 +41,20 @@ PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &
     }
     connect(standardPaperSizesComboBox, &QComboBox::currentIndexChanged, this, &PageSettingsDialog::standardPaperSizesComboChanged);
 
-    QDoubleValidator *validator = new QDoubleValidator;
-    validator->setBottom(1.0);
+    // From 1 point to the largest page a PDF can have, 200 inches, written with a dot as the sizes
+    // are shown and read.
+    auto validator = new QDoubleValidator(1.0, 14400.0, 3, this);
+    validator->setNotation(QDoubleValidator::StandardNotation);
+    validator->setLocale(QLocale::c());
 
     widthLineEdit = new QLineEdit(this);
+    widthLineEdit->setObjectName(QStringLiteral("width"));
     widthLineEdit->setValidator(validator);
     connect(widthLineEdit, &QLineEdit::textChanged, this, &PageSettingsDialog::textChanged);
 
     heightLineEdit = new QLineEdit(this);
-    widthLineEdit->setValidator(validator);
+    heightLineEdit->setObjectName(QStringLiteral("height"));
+    heightLineEdit->setValidator(validator);
     connect(heightLineEdit, &QLineEdit::textChanged, this, &PageSettingsDialog::textChanged);
 
     swapWidthHeightButton = new QPushButton(tr("Swap width and height"), this);
@@ -61,10 +68,8 @@ PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &
     okButton->setDefault(true);
     cancelButton = new QPushButton(tr("Cancel"), this);
 
-    scaleContentCheckBox = new QCheckBox(tr("Scale Content"), this);
-    scaleContentCheckBox->setChecked(false);
-
     applyToAllCheckBox = new QCheckBox(tr("Apply to all pages"), this);
+    applyToAllCheckBox->setObjectName(QStringLiteral("applyToAll"));
     applyToAllCheckBox->setChecked(false);
 
     QFormLayout *formLayout = new QFormLayout;
@@ -73,7 +78,6 @@ PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &
     formLayout->addRow(tr("&Height (pt):"), heightLineEdit);
     formLayout->addRow(tr("Orientation:"), swapWidthHeightButton);
     formLayout->addRow(tr("Background Color:"), colorButton);
-    formLayout->addWidget(scaleContentCheckBox);
     formLayout->addWidget(applyToAllCheckBox);
     formLayout->addRow(okButton, cancelButton);
 
@@ -86,6 +90,11 @@ PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &
 
     connect(cancelButton, &QAbstractButton::clicked, this, &PageSettingsDialog::reject);
     connect(okButton, &QAbstractButton::clicked, this, &PageSettingsDialog::accept);
+}
+
+bool PageSettingsDialog::applyToAllPages() const
+{
+    return applyToAllCheckBox->isChecked();
 }
 
 void PageSettingsDialog::textChanged()
