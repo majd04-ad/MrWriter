@@ -209,7 +209,7 @@ signals:
 
     void modified();
 
-    void quickmenu();
+    void quickmenu(QPointF pos); // pos: where the pen is, on the canvas
 
     /*##############################################################################
     # PUBLIC MEMBERS

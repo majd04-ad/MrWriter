@@ -93,7 +93,7 @@ private slots:
     void font();
 
     void modified();
-    void quickmenu();
+    void quickmenu(QPointF pos);
 
     void toolbar();
     void statusbar();

@@ -9,7 +9,7 @@
 #include <QtDebug>
 
 QuickMenu::QuickMenu(QWidget *parent)
-    : QWidget(parent, Qt::Widget)
+    : QWidget(parent, Qt::Popup)
     , ui(new Ui::QuickMenu)
 {
     qCDebug(lcUi) << "Quick menu created";

@@ -480,7 +480,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
 
     if ((eventType == QEvent::MouseButtonPress || eventType == QEvent::MouseButtonRelease) && button == Qt::RightButton) {
         disableInput();
-        emit quickmenu();
+        emit quickmenu(mousePos);
         return;
     }
     if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && buttons & Qt::MiddleButton

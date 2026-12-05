@@ -7,7 +7,9 @@
 // pushes commands onto the widget's own undo stack.
 
 #include "commands.h"
+#include "mainwindow.h"
 #include "mrdoc.h"
+#include "quickmenu.h"
 #include "selection.h"
 #include "stroke.h"
 #include "tabletapplication.h"
@@ -175,6 +177,7 @@ private Q_SLOTS:
     void penStopsAtPageEdge();
     void penResumesOnReturnToPage();
     void otherPagesStayVisibleWhileDrawing();
+    void quickMenuIsPopupAtPen();
 };
 
 void TestCommands::addElement()
@@ -606,6 +609,35 @@ void TestCommands::otherPagesStayVisibleWhileDrawing()
 
     QCOMPARE(image.pixelColor(100, 900), MrDoc::yellow); // under the pen
     QCOMPARE(image.pixelColor(300, 1050), MrDoc::yellow); // away from the pen
+}
+
+// Not an undo command either: the quick menu (right click, or the pen's side button) is a popup of
+// its window, centered where the pen is, so that Wayland compositors can place it.
+void TestCommands::quickMenuIsPopupAtPen()
+{
+    MainWindow window;
+    window.resize(1000, 800);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto canvas = window.findChild<Widget *>();
+    QVERIFY(canvas);
+
+    const QPoint pen(200, 150);
+    QTest::mousePress(canvas, Qt::RightButton, {}, pen);
+    auto menu = window.findChild<QuickMenu *>();
+    QVERIFY(menu);
+    QVERIFY(menu->isVisible());
+    QCOMPARE(menu->windowType(), Qt::Popup);
+    QCOMPARE(menu->parentWidget(), &window);
+    // Centered on the pen. The test platform puts windows up to 2 pixels off where they were moved.
+    const QPointF offset = QRectF(menu->geometry()).center() - QPointF(canvas->mapToGlobal(pen));
+    QVERIFY2(qAbs(offset.x()) <= 2 && qAbs(offset.y()) <= 2, qPrintable(QStringLiteral("menu is %1,%2 off the pen").arg(offset.x()).arg(offset.y())));
+    QVERIFY(!canvas->inputEnabled());
+
+    // Closing it (here with Esc) gives the canvas its input back.
+    QTest::keyClick(menu, Qt::Key_Escape);
+    QTRY_VERIFY(!window.findChild<QuickMenu *>());
+    QVERIFY(canvas->inputEnabled());
 }
 
 int main(int argc, char **argv)

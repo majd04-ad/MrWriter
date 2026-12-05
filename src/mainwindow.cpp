@@ -1151,14 +1151,16 @@ void MainWindow::updatePageActions()
     pageRemoveAct->setEnabled(mainWidget->m_currentDocument.pages.size() > 1);
 }
 
-void MainWindow::quickmenu()
+void MainWindow::quickmenu(QPointF pos)
 {
     mainWidget->disableInput();
+    // A popup of this window (an xdg_popup on Wayland), centered on the pen. Its position is
+    // given relative to the canvas, which Wayland compositors can place exactly, unlike the
+    // global cursor position.
     auto quickMenu = new QuickMenu(this);
     quickMenu->setupSignalsAndSlots(this);
-    quickMenu->move(mapFromGlobal(QCursor::pos()) - QPoint(quickMenu->width() / 2, quickMenu->height() / 2));
     quickMenu->setAttribute(Qt::WA_DeleteOnClose);
-    quickMenu->raise();
+    quickMenu->move(mainWidget->mapToGlobal(pos.toPoint()) - QPoint(quickMenu->width() / 2, quickMenu->height() / 2));
     quickMenu->show();
 }
 
