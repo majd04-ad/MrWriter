@@ -498,7 +498,7 @@ void ChangePageSettingsCommand::undo()
     widget->m_currentDocument.pages[pageNum].setHeight(height);
     widget->m_currentDocument.pages[pageNum].setBackgroundColor(prevBackgroundColor);
     widget->updateBuffer(pageNum);
-    widget->setGeometry(widget->getWidgetGeometry());
+    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
 }
 
 void ChangePageSettingsCommand::redo()
@@ -509,5 +509,5 @@ void ChangePageSettingsCommand::redo()
     widget->m_currentDocument.pages[pageNum].setHeight(height);
     widget->m_currentDocument.pages[pageNum].setBackgroundColor(backgroundColor);
     widget->updateBuffer(pageNum);
-    widget->setGeometry(widget->getWidgetGeometry());
+    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
 }

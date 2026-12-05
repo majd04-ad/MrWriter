@@ -176,6 +176,7 @@ private Q_SLOTS:
     void undoingPageChangesResizesCanvas();
     void pageChangesKeepCanvasInPlace();
     void changePageSettings();
+    void pageSettingsKeepCanvasInPlace();
     void pasteCutDelete();
     void undoAllRestoresDocument();
     void textEditorShowsTextColors();
@@ -526,6 +527,27 @@ void TestCommands::changePageSettings()
     canvas.stack().undo();
     QCOMPARE(snapshot(canvas.document()), before);
     QCOMPARE(canvas.widget->geometry(), geometry);
+}
+
+void TestCommands::pageSettingsKeepCanvasInPlace()
+{
+    // Changing only a page's background color, and undoing that, keeps the pages centered in the
+    // view and the view where it was scrolled to.
+    Canvas canvas{QString()};
+    canvas.area.setAlignment(Qt::AlignHCenter);
+    canvas.widget->zoomTo(1.0); // pages are 595 wide, narrower than the 800 wide view
+    canvas.widget->pageAddEnd();
+    canvas.area.verticalScrollBar()->setValue(300);
+    const QPoint centered = canvas.widget->pos();
+    QVERIFY(centered.x() > 0);
+
+    canvas.stack().push(new ChangePageSettingsCommand(canvas.widget, 0, QSizeF(595, 842), QInkDoc::lightblue));
+    QCOMPARE(canvas.page(0).backgroundColor(), QInkDoc::lightblue);
+    QCOMPARE(canvas.widget->pos(), centered);
+    QCOMPARE(canvas.area.verticalScrollBar()->value(), 300);
+    canvas.stack().undo();
+    QCOMPARE(canvas.widget->pos(), centered);
+    QCOMPARE(canvas.area.verticalScrollBar()->value(), 300);
 }
 
 void TestCommands::pasteCutDelete()
