@@ -251,7 +251,8 @@ void TestXopp::importIgnoresPressuresThatDoNotFit()
 
 void TestXopp::importReadsLineStyles_data()
 {
-    // Xournal++'s dash patterns are QInk's, in multiples of the pen width.
+    // Xournal++'s named dash styles become QInk's named patterns. Its custom styles are lengths in
+    // points; QInk's patterns are in multiples of the pen width, here 1.41.
     QTest::addColumn<QByteArray>("style");
     QTest::addColumn<QVector<qreal>>("pattern");
     QTest::newRow("none") << QByteArray() << QInkDoc::solidLinePattern;
@@ -259,7 +260,8 @@ void TestXopp::importReadsLineStyles_data()
     QTest::newRow("dash") << QByteArray(R"( style="dash")") << QInkDoc::dashLinePattern;
     QTest::newRow("dashdot") << QByteArray(R"( style="dashdot")") << QInkDoc::dashDotLinePattern;
     QTest::newRow("dot") << QByteArray(R"( style="dot")") << QInkDoc::dotLinePattern;
-    QTest::newRow("custom") << QByteArray(R"( style="cust: 2.00 1.50 0.25 1.00")") << QVector<qreal>({2.0, 1.5, 0.25, 1.0});
+    QTest::newRow("custom") << QByteArray(R"( style="cust: 2.82 2.115 0.3525 1.41")") << QVector<qreal>({2.0, 1.5, 0.25, 1.0});
+    QTest::newRow("custom, as QInk exports its dashes") << QByteArray(R"( style="cust: 8.46 4.23")") << QInkDoc::dashLinePattern;
     QTest::newRow("unknown") << QByteArray(R"( style="wavy")") << QInkDoc::solidLinePattern;
 }
 
@@ -478,6 +480,7 @@ void TestXopp::exportWritesXournalFormat()
                                   QInkDoc::solidLinePattern)
                            .clone());
     page.appendElement(makeStroke(QPolygonF({QPointF(0, 0), QPointF(10, 10)}), {1.0, 1.0}, QColor(0, 0, 0), 1.41, QInkDoc::dashLinePattern).clone());
+    page.appendElement(makeStroke(QPolygonF({QPointF(0, 20), QPointF(10, 20)}), {1.0, 1.0}, QColor(0, 0, 0), 1.0, QInkDoc::dotLinePattern).clone());
     page.appendElement(makeStroke(QPolygonF({QPointF(30, 40)}), {1.0}, QColor(255, 0, 0), 2.0, QInkDoc::solidLinePattern).clone());
     page.appendElement(
         makeStroke(QPolygonF({QPointF(0, 50), QPointF(100, 50)}), {1.0, 1.0}, QColor(255, 255, 0, 0x7f), 8.5, QInkDoc::solidLinePattern).clone());
@@ -499,7 +502,10 @@ void TestXopp::exportWritesXournalFormat()
     QCOMPARE(xml.count(QStringLiteral("<layer>")), 1);
     QVERIFY(xml.contains(
         QStringLiteral(R"(<stroke tool="pen" color="#008000ff" width="2.26 2.26 1.808 1.356" capStyle="round">1 2 3.5 4.25 10 12 20 5</stroke>)")));
-    QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="pen" color="#000000ff" width="1.41" capStyle="round" style="dash">0 0 10 10</stroke>)")));
+    // Xournal++'s dash lengths are in points, QInk's grow with the pen width: dashes keep their
+    // length as a custom style, or, with a pen of 1 point, as Xournal++'s style of that length.
+    QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="pen" color="#000000ff" width="1.41" capStyle="round" style="cust: 8.46 4.23">0 0 10 10</stroke>)")));
+    QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="pen" color="#000000ff" width="1" capStyle="round" style="dot">0 20 10 20</stroke>)")));
     QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="pen" color="#ff0000ff" width="2" capStyle="round">30 40 30 40</stroke>)")));
     QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="highlighter" color="#ffff007f" width="8.5" capStyle="round">0 50 100 50</stroke>)")));
 }

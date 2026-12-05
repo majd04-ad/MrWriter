@@ -90,8 +90,10 @@ QColor backgroundColor(QStringView text)
     return paperColors.value(text.toString(), color(text));
 }
 
-// Xournal++'s dash patterns are QInk's, in multiples of the pen width.
-QVector<qreal> linePattern(QStringView style)
+// Xournal++'s named dash styles become QInk's named patterns. Its custom styles are lengths in
+// points, while QInk's patterns are multiples of the pen width: they are divided by it, rounded to
+// millionths so that QInk's own patterns, as saveXopp writes them, come back exactly.
+QVector<qreal> linePattern(QStringView style, qreal penWidth)
 {
     if (style == u"dash") {
         return dashLinePattern;
@@ -102,10 +104,13 @@ QVector<qreal> linePattern(QStringView style)
     if (style == u"dot") {
         return dotLinePattern;
     }
-    if (style.startsWith(u"cust:")) {
-        const QList<qreal> dashes = numbers(style.mid(5));
-        if (!dashes.isEmpty()) {
-            return QVector<qreal>(dashes.begin(), dashes.end());
+    if (style.startsWith(u"cust:") && penWidth > 0) {
+        QVector<qreal> pattern;
+        for (const qreal length : numbers(style.mid(5))) {
+            pattern.append(std::round(length / penWidth * 1e6) / 1e6);
+        }
+        if (!pattern.isEmpty()) {
+            return pattern;
         }
     }
     return solidLinePattern;
@@ -165,7 +170,7 @@ void readStroke(QXmlStreamReader &reader, Page &page, XoppLosses &losses)
     if (highlighter) {
         stroke.color.setAlpha(highlighterAlpha);
     }
-    stroke.pattern = linePattern(attributes.value(u"style"));
+    stroke.pattern = linePattern(attributes.value(u"style"), stroke.penWidth);
 
     // With pressure, the pen width is followed by the width at every point but the last. QInk
     // keeps pressures relative to the pen width; the last point keeps the one before it. Xournal++
@@ -294,20 +299,27 @@ QString colorName(const QColor &color, int alpha)
     return color.name(QColor::HexRgb) + QStringLiteral("%1").arg(alpha, 2, 16, QLatin1Char('0'));
 }
 
-QString styleName(const QVector<qreal> &pattern)
+// QInk's patterns are multiples of the pen width, Xournal++'s dash lengths are in points: a pattern
+// keeps its look as a custom style of its lengths, or as Xournal++'s named style of those lengths
+// (QInk's named patterns with a pen of 1 point).
+QString styleName(const QVector<qreal> &pattern, qreal penWidth)
 {
-    if (pattern == dashLinePattern) {
+    QVector<qreal> lengths;
+    for (const qreal dash : pattern) {
+        lengths.append(dash * penWidth);
+    }
+    if (lengths == dashLinePattern) {
         return QStringLiteral("dash");
     }
-    if (pattern == dashDotLinePattern) {
+    if (lengths == dashDotLinePattern) {
         return QStringLiteral("dashdot");
     }
-    if (pattern == dotLinePattern) {
+    if (lengths == dotLinePattern) {
         return QStringLiteral("dot");
     }
     QStringList dashes;
-    for (qreal dash : pattern) {
-        dashes.append(QString::number(dash, 'f', 2));
+    for (const qreal length : lengths) {
+        dashes.append(decimal(length));
     }
     return QStringLiteral("cust: ") + dashes.join(u' ');
 }
@@ -348,7 +360,7 @@ void writeStroke(QXmlStreamWriter &writer, const Stroke &stroke)
     writer.writeAttribute(QStringLiteral("width"), widths.join(u' '));
     writer.writeAttribute(QStringLiteral("capStyle"), QStringLiteral("round"));
     if (!stroke.pattern.isEmpty() && stroke.pattern != solidLinePattern) {
-        writer.writeAttribute(QStringLiteral("style"), styleName(stroke.pattern));
+        writer.writeAttribute(QStringLiteral("style"), styleName(stroke.pattern, stroke.penWidth));
     }
     QStringList coordinates;
     for (const QPointF &point : points) {
