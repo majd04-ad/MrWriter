@@ -25,15 +25,6 @@ TabletApplication::TabletApplication(int &argc, char **argv)
 
 bool TabletApplication::event(QEvent *event)
 {
-    if (event->type() == QEvent::TabletEnterProximity) {
-        usingTablet = true;
-        qCDebug(lcInput) << "Tablet pen entered proximity";
-    }
-    if (event->type() == QEvent::TabletLeaveProximity) {
-        usingTablet = false;
-        qCDebug(lcInput) << "Tablet pen left proximity";
-    }
-
     if (event->type() == QEvent::FileOpen) {
         QString fileName = static_cast<QFileOpenEvent *>(event)->file();
         MainWindow *newWindow = new MainWindow();
@@ -50,11 +41,6 @@ bool TabletApplication::event(QEvent *event)
     }
 
     return QApplication::event(event);
-}
-
-bool TabletApplication::isUsingTablet()
-{
-    return usingTablet;
 }
 
 void TabletApplication::exit()

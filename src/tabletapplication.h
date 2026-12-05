@@ -14,8 +14,6 @@ class TabletApplication : public QApplication
 public:
     TabletApplication(int &argc, char **argv);
 
-    bool isUsingTablet();
-
     QVector<QMainWindow *> mainWindows;
 
 public slots:
@@ -23,9 +21,6 @@ public slots:
 
 protected:
     bool event(QEvent *event) Q_DECL_OVERRIDE;
-
-private:
-    bool usingTablet = false;
 };
 
 #endif // TABLETAPPLICATION_H

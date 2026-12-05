@@ -134,6 +134,8 @@ add_library(QInkApp STATIC
     src/mainwindow.h
     src/pagesettingsdialog.cpp
     src/pagesettingsdialog.h
+    src/penproximity.cpp
+    src/penproximity.h
     src/quickmenu.cpp
     src/quickmenu.h
     src/quickmenu.ui

@@ -6,10 +6,11 @@
 #include "image.h"
 #include "keypresseater.h"
 #include "logging.h"
-#include "tabletapplication.h"
+#include "penproximity.h"
 #include "text.h"
 #include "tools.h"
 
+#include <QApplication>
 #include <QBitmap>
 #include <QClipboard>
 #include <QDebug>
@@ -74,11 +75,10 @@ std::optional<std::pair<qreal, qreal>> clipLine(QPointF from, QPointF to, const 
 }
 
 // Whether the pen of a tablet is near the screen, so that the mouse events it also causes are to
-// be ignored. Without a TabletApplication (as in the tests) there is no tablet.
+// be ignored.
 bool tabletInUse()
 {
-    auto app = dynamic_cast<TabletApplication *>(qApp);
-    return app && app->isUsingTablet();
+    return PenProximity::isNear();
 }
 
 // The clipboard of all windows, deleted along with the application object.
@@ -94,6 +94,7 @@ void deleteSharedClipboard()
 Widget::Widget(QScrollArea *scrollArea)
     : m_scrollArea(scrollArea)
 {
+    PenProximity::watch();
     m_currentState = State::IDLE;
 
     setAcceptDrops(true);
