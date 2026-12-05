@@ -33,7 +33,7 @@ once, before the first beta release and before packaging.
 - Settings move to `QInk.conf` in QInk's configuration folder. On first start
   QInk takes over this project's earlier `MrWriter.conf`, or else upstream
   MrWriter's settings, and removes the old file.
-- The app icon is `artwork/sources/qink-dark.svg`; every platform's icon file
+- The app icon is `artwork/sources/qink.svg`; every platform's icon file
   is rendered from it by `artwork/sources/make_app_icons.py`.
 
 ## Consequences

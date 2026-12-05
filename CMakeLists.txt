@@ -226,7 +226,7 @@ if (UNIX AND NOT APPLE)
   set(app_id io.github.majd04_ad.QInk)
   install(FILES artwork/${app_id}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
   install(FILES artwork/${app_id}.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages)
-  install(FILES artwork/sources/qink-dark.svg
+  install(FILES artwork/sources/qink.svg
       DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
       RENAME ${app_id}.svg)
   install(FILES artwork/icons/QInk128.png

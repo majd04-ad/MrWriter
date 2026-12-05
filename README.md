@@ -1,4 +1,4 @@
-<p align="center"><img src="artwork/sources/qink-dark.svg" alt="QInk's icon" width="128"></p>
+<p align="center"><img src="artwork/sources/qink.svg" alt="QInk's icon" width="128"></p>
 
 # QInk
 

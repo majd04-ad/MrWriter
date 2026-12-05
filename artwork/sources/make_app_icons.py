@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Majd Abu Diab
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Makes QInk's application icons from artwork/sources/qink-dark.svg: the window icon in the
+"""Makes QInk's application icons from artwork/sources/qink.svg: the window icon in the
 resources (artwork/icons/QInk.png), the 128 px icon installed on Linux next to the SVG itself
 (artwork/icons/QInk128.png), the Windows icon (artwork/windows/QInk.ico) and the macOS icon
 (artwork/macos/QInk.icns). Each size is rendered from the SVG, not scaled from another size.
@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 ARTWORK = Path(__file__).resolve().parent.parent
-SOURCE = ARTWORK / "sources" / "qink-dark.svg"
+SOURCE = ARTWORK / "sources" / "qink.svg"
 
 
 def render(size):
