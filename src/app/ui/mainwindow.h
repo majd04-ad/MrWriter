@@ -41,6 +41,21 @@ public:
     void setTool(Widget::Tool tool);
     void setPenColor(const QColor &color);
 
+    // The actions the quick menu has buttons for, which show their icons.
+    QAction *toolAction(Widget::Tool tool) const;
+    struct QuickMenuActions {
+        QAction *undo;
+        QAction *redo;
+        QAction *cut;
+        QAction *copy;
+        QAction *paste;
+        QAction *deleteSelection;
+        QAction *showGrid;
+        QAction *snapToGrid;
+        QAction *fullscreen;
+    };
+    QuickMenuActions quickMenuActions() const;
+
     bool showingGrid();
     bool snappingToGrid();
 
@@ -135,7 +150,6 @@ private:
     void createActions();
     void createToolBars();
     void createMenus();
-    QAction *toolAction(Widget::Tool tool) const;
 
     QString askForFileName();
     void warnAboutNewerVersion();

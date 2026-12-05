@@ -15,37 +15,32 @@ QuickMenu::QuickMenu(QWidget *parent)
 {
     qCDebug(lcUi) << "Quick menu created";
     ui->setupUi(this);
-    setIcons();
     elapsedTimer.start();
 }
 
 // Here, where Ui::QuickMenu is complete.
 QuickMenu::~QuickMenu() = default;
 
-// The main window's icons for the same actions.
-void QuickMenu::setIcons()
+// The icons of the main window's actions the buttons stand for, and the colours.
+void QuickMenu::setIcons(const MainWindow &mainWindow)
 {
-    ui->penButton->setIcon(Icons::themed("draw-freehand"));
-    ui->rulerButton->setIcon(Icons::themed("draw-line"));
-    ui->circleButton->setIcon(Icons::themed("draw-circle"));
-    ui->rectButton->setIcon(Icons::themed("draw-rectangle"));
-    ui->textButton->setIcon(Icons::themed("draw-text"));
-    ui->eraserButton->setIcon(Icons::themed("draw-eraser"));
-    ui->strokeEraserButton->setIcon(Icons::themed("draw-eraser-delete-objects"));
-    ui->selectButton->setIcon(Icons::themed("edit-select-lasso"));
-    ui->rectSelectButton->setIcon(Icons::themed("select-rectangular"));
-    ui->handButton->setIcon(Icons::themed("transform-browse"));
+    for (const auto &[button, tool] : toolButtons()) {
+        button->setIcon(mainWindow.toolAction(tool)->icon());
+    }
 
-    ui->undoButton->setIcon(Icons::themed("edit-undo"));
-    ui->redoButton->setIcon(Icons::themed("edit-redo"));
-    ui->cutButton->setIcon(Icons::themed("edit-cut"));
-    ui->copyButton->setIcon(Icons::themed("edit-copy"));
-    ui->pasteButton->setIcon(Icons::themed("edit-paste"));
-    ui->deleteButton->setIcon(Icons::themed("edit-delete"));
-
-    ui->showGridButton->setIcon(Icons::themed("show-grid"));
-    ui->snapToGridButton->setIcon(Icons::themed("snap-grid-guide-intersections"));
-    ui->fullscreenButton->setIcon(Icons::themed("view-fullscreen"));
+    const MainWindow::QuickMenuActions actions = mainWindow.quickMenuActions();
+    const std::pair<QToolButton *, QAction *> actionButtons[] = {{ui->undoButton, actions.undo},
+                                                                 {ui->redoButton, actions.redo},
+                                                                 {ui->cutButton, actions.cut},
+                                                                 {ui->copyButton, actions.copy},
+                                                                 {ui->pasteButton, actions.paste},
+                                                                 {ui->deleteButton, actions.deleteSelection},
+                                                                 {ui->showGridButton, actions.showGrid},
+                                                                 {ui->snapToGridButton, actions.snapToGrid},
+                                                                 {ui->fullscreenButton, actions.fullscreen}};
+    for (const auto &[button, action] : actionButtons) {
+        button->setIcon(action->icon());
+    }
 
     for (const auto &[button, color] : colorButtons()) {
         button->setIcon(Icons::colorSwatch(color));
@@ -79,6 +74,8 @@ std::vector<std::pair<QToolButton *, QColor>> QuickMenu::colorButtons() const
 void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
 {
     if (mainWindow) {
+        setIcons(*mainWindow);
+
         for (const auto &[button, tool] : toolButtons()) {
             connect(button, &QAbstractButton::clicked, mainWindow, [mainWindow, tool] {
                 mainWindow->setTool(tool);

@@ -27,10 +27,11 @@ public:
     explicit QuickMenu(QWidget *parent = nullptr);
     ~QuickMenu() override;
 
+    // Connects the buttons to the window, and shows the icons of the window's actions on them.
     void setupSignalsAndSlots(MainWindow *mainWindow);
 
 private:
-    void setIcons();
+    void setIcons(const MainWindow &mainWindow);
     // The tool and colour buttons and the tools and colours they choose.
     std::vector<std::pair<QToolButton *, Widget::Tool>> toolButtons() const;
     std::vector<std::pair<QToolButton *, QColor>> colorButtons() const;

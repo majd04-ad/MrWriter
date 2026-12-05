@@ -1006,6 +1006,11 @@ QAction *MainWindow::toolAction(Widget::Tool tool) const
     return actionOf(m_toolActions, tool);
 }
 
+MainWindow::QuickMenuActions MainWindow::quickMenuActions() const
+{
+    return {m_undoAct, m_redoAct, m_cutAct, m_copyAct, m_pasteAct, m_deleteAct, m_showGridAct, m_snapToGridAct, m_fullscreenAct};
+}
+
 void MainWindow::font()
 {
     bool ok;

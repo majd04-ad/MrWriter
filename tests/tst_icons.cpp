@@ -104,6 +104,7 @@ private slots:
 
     void everyMainWindowIconIsDrawn();
     void everyQuickMenuIconIsDrawn();
+    void quickMenuShowsTheWindowsIcons();
 };
 
 void TestIcons::initTestCase()
@@ -270,11 +271,34 @@ void TestIcons::everyQuickMenuIconIsDrawn()
 {
     MainWindow window;
     QuickMenu menu(&window);
+    menu.setupSignalsAndSlots(&window);
     const QList<QToolButton *> buttons = menu.findChildren<QToolButton *>();
     QCOMPARE(buttons.size(), 25);
     for (QToolButton *button : buttons) {
         QVERIFY2(opaquePixels(imageOf(button->icon())) > 0, qPrintable(button->objectName()));
     }
+}
+
+void TestIcons::quickMenuShowsTheWindowsIcons()
+{
+    // The quick menu's buttons, but for its colours, show the icons of the window's actions they
+    // stand for: the same icons, not ones of the same name.
+    MainWindow window;
+    QuickMenu menu(&window);
+    menu.setupSignalsAndSlots(&window);
+    QSet<qint64> windowIcons;
+    for (QAction *action : window.findChildren<QAction *>()) {
+        windowIcons.insert(action->icon().cacheKey());
+    }
+    int buttons = 0;
+    for (QToolButton *button : menu.findChildren<QToolButton *>()) {
+        if (QInkDoc::standardColorNames.contains(button->objectName().chopped(QStringLiteral("Button").size()))) {
+            continue;
+        }
+        ++buttons;
+        QVERIFY2(windowIcons.contains(button->icon().cacheKey()), qPrintable(button->objectName()));
+    }
+    QCOMPARE(buttons, 19);
 }
 
 QTEST_MAIN(TestIcons)
