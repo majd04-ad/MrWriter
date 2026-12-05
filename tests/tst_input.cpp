@@ -12,6 +12,7 @@
 #include "core/model/stroke.h"
 #include "core/model/text.h"
 #include <QApplication>
+#include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QPointingDevice>
 #include <QScopeGuard>
@@ -21,6 +22,7 @@
 #include <QStandardPaths>
 #include <QTabletEvent>
 #include <QTest>
+#include <QToolBar>
 #include <QToolButton>
 
 #include <memory>
@@ -220,6 +222,7 @@ private slots:
     void toolActionsChooseTheTool();
     void penActionsSetThePen();
     void penActionsChangeTheSelection();
+    void shortcutsWorkWithoutMenuBarAndToolBars();
     void quickMenuChoosesTools();
     void quickMenuChoosesColors();
 };
@@ -772,6 +775,34 @@ void TestInput::penActionsChangeTheSelection()
     QCOMPARE(stroke->color, QInkDoc::red);
     QCOMPARE(stroke->penWidth, 2.26);
     QCOMPARE(stroke->pattern, QInkDoc::dashLinePattern);
+}
+
+void TestInput::shortcutsWorkWithoutMenuBarAndToolBars()
+{
+    // Every tool, colour and pen width shortcut works while the menu bar and the toolbars are
+    // hidden, as in full screen.
+    Window w;
+    w.window.menuBar()->hide();
+    for (QToolBar *toolBar : w.window.findChildren<QToolBar *>()) {
+        toolBar->hide();
+    }
+    w.window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&w.window));
+
+    const QStringList toolTexts = {"Pen", "Ruler", "Circle", "Rectangle", "Text", "Eraser", "Stroke Eraser", "Select", "Rectangular Select", "Hand"};
+    int shortcuts = 0;
+    for (const QString &text : toolTexts + colorTexts + widthTexts) {
+        QAction *textAction = w.action(text);
+        QVERIFY2(textAction, qPrintable(text));
+        if (textAction->shortcut().isEmpty()) {
+            continue;
+        }
+        ++shortcuts;
+        QSignalSpy triggered(textAction, &QAction::triggered);
+        QTest::keySequence(&w.window, textAction->shortcut());
+        QVERIFY2(triggered.size() == 1, qPrintable(text + QStringLiteral(" (") + textAction->shortcut().toString() + QLatin1Char(')')));
+    }
+    QCOMPARE(shortcuts, 18);
 }
 
 void TestInput::quickMenuChoosesTools()

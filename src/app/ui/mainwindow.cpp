@@ -322,36 +322,32 @@ void MainWindow::createActions()
     m_settingsAct->setStatusTip(tr("Settings"));
     connect(m_settingsAct, &QAction::triggered, this, &MainWindow::settings);
 
-    // In the order of the Tools menu. Their shortcuts work while the menu bar is hidden as well,
-    // the Stroke Eraser's where the toolbar is shown.
+    // In the order of the Tools menu.
     const struct {
         Widget::Tool tool;
         const char *icon;
         const char *name;
         const char *statusTip;
         QKeySequence shortcut;
-        bool windowShortcut;
     } tools[] = {
-        {Widget::Tool::PEN, "draw-freehand", QT_TR_NOOP("Pen"), QT_TR_NOOP("Pen Tool"), QKeySequence(Qt::Key_1), true},
-        {Widget::Tool::RULER, "draw-line", QT_TR_NOOP("Ruler"), QT_TR_NOOP("Ruler Tool"), QKeySequence(Qt::Key_2), true},
-        {Widget::Tool::CIRCLE, "draw-circle", QT_TR_NOOP("Circle"), QT_TR_NOOP("Circle Tool"), QKeySequence(Qt::Key_3), true},
-        {Widget::Tool::RECT, "draw-rectangle", QT_TR_NOOP("Rectangle"), QT_TR_NOOP("Rectangle Tool"), QKeySequence(Qt::Key_4), true},
-        {Widget::Tool::TEXT, "draw-text", QT_TR_NOOP("Text"), QT_TR_NOOP("Text Tool"), {}, false},
-        {Widget::Tool::ERASER, "draw-eraser", QT_TR_NOOP("Eraser"), QT_TR_NOOP("Eraser Tool"), QKeySequence(Qt::Key_5), true},
+        {Widget::Tool::PEN, "draw-freehand", QT_TR_NOOP("Pen"), QT_TR_NOOP("Pen Tool"), QKeySequence(Qt::Key_1)},
+        {Widget::Tool::RULER, "draw-line", QT_TR_NOOP("Ruler"), QT_TR_NOOP("Ruler Tool"), QKeySequence(Qt::Key_2)},
+        {Widget::Tool::CIRCLE, "draw-circle", QT_TR_NOOP("Circle"), QT_TR_NOOP("Circle Tool"), QKeySequence(Qt::Key_3)},
+        {Widget::Tool::RECT, "draw-rectangle", QT_TR_NOOP("Rectangle"), QT_TR_NOOP("Rectangle Tool"), QKeySequence(Qt::Key_4)},
+        {Widget::Tool::TEXT, "draw-text", QT_TR_NOOP("Text"), QT_TR_NOOP("Text Tool"), {}},
+        {Widget::Tool::ERASER, "draw-eraser", QT_TR_NOOP("Eraser"), QT_TR_NOOP("Eraser Tool"), QKeySequence(Qt::Key_5)},
         {Widget::Tool::STROKE_ERASER,
          "draw-eraser-delete-objects",
          QT_TR_NOOP("Stroke Eraser"),
          QT_TR_NOOP("Stroke Eraser Tool"),
-         QKeySequence(Qt::SHIFT | Qt::Key_5),
-         false},
-        {Widget::Tool::SELECT, "edit-select-lasso", QT_TR_NOOP("Select"), QT_TR_NOOP("Select Tool"), QKeySequence(Qt::Key_6), true},
+         QKeySequence(Qt::SHIFT | Qt::Key_5)},
+        {Widget::Tool::SELECT, "edit-select-lasso", QT_TR_NOOP("Select"), QT_TR_NOOP("Select Tool"), QKeySequence(Qt::Key_6)},
         {Widget::Tool::RECT_SELECT,
          "select-rectangular",
          QT_TR_NOOP("Rectangular Select"),
          QT_TR_NOOP("Rectangular Select Tool"),
-         QKeySequence(Qt::SHIFT | Qt::Key_6),
-         true},
-        {Widget::Tool::HAND, "transform-browse", QT_TR_NOOP("Hand"), QT_TR_NOOP("Hand Tool"), QKeySequence(Qt::Key_7), true},
+         QKeySequence(Qt::SHIFT | Qt::Key_6)},
+        {Widget::Tool::HAND, "transform-browse", QT_TR_NOOP("Hand"), QT_TR_NOOP("Hand Tool"), QKeySequence(Qt::Key_7)},
     };
     for (const auto &preset : tools) {
         auto action = new QAction(Icons::themed(preset.icon), tr(preset.name), this);
@@ -362,9 +358,7 @@ void MainWindow::createActions()
         connect(action, &QAction::triggered, this, [this, tool] {
             setTool(tool);
         });
-        if (preset.windowShortcut) {
-            this->addAction(action); // add to make shortcut work if menubar is hidden
-        }
+        this->addAction(action); // so that its shortcut works while the menu bar and toolbars are hidden
         m_toolActions.emplace_back(tool, action);
     }
 
@@ -383,7 +377,6 @@ void MainWindow::createActions()
         m_patternActions.emplace_back(pattern, action);
     }
 
-    // Their shortcuts work where the Pen Width menu or the toolbar is shown.
     for (const PenPresets::Width &preset : PenPresets::widths()) {
         auto action = new QAction(Icons::penWidth(preset.width), tr(preset.name), this);
         action->setStatusTip(tr(preset.statusTip));
@@ -393,6 +386,7 @@ void MainWindow::createActions()
         connect(action, &QAction::triggered, m_mainWidget, [this, width] {
             m_mainWidget->setPenWidth(width);
         });
+        this->addAction(action); // so that its shortcut works while the menu bar and toolbars are hidden
         m_widthActions.emplace_back(width, action);
     }
 
@@ -463,9 +457,7 @@ void MainWindow::createActions()
         connect(action, &QAction::triggered, this, [this, color] {
             setPenColor(color);
         });
-        if (!preset.shortcut.isEmpty()) {
-            this->addAction(action); // add to make shortcut work if menubar is hidden
-        }
+        this->addAction(action); // so that its shortcut works while the menu bar and toolbars are hidden
         m_colorActions.emplace_back(color, action);
     }
 
