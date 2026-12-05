@@ -3,10 +3,8 @@
 
 #include "app/canvas/widget.h"
 #include "core/editing/commands.h"
-#include "core/geometry.h"
 #include "core/logging.h"
 #include "core/model/image.h"
-#include "core/model/text.h"
 
 #include <QApplication>
 #include <QBitmap>
@@ -22,9 +20,8 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTimer>
-#include <qmath.h>
 
-#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <optional>
 #include <utility>

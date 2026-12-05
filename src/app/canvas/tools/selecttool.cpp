@@ -9,7 +9,8 @@
 #include <QLineF>
 #include <QPolygonF>
 #include <QTransform>
-#include <qmath.h>
+
+#include <cmath>
 
 SelectTool::SelectTool(ToolHost &host, Shape shape)
     : m_host(host)
