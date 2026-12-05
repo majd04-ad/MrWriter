@@ -1147,6 +1147,10 @@ void MainWindow::quickmenu(QPointF pos)
     auto quickMenu = new QuickMenu(this);
     quickMenu->setupSignalsAndSlots(this);
     quickMenu->setAttribute(Qt::WA_DeleteOnClose);
+    // Lay it out now, as showing it would, so that it is centered at its final size: the style can
+    // make it larger than designed (on Windows it is).
+    quickMenu->ensurePolished();
+    quickMenu->layout()->activate();
     quickMenu->move(mainWidget->mapToGlobal(pos.toPoint()) - QPoint(quickMenu->width() / 2, quickMenu->height() / 2));
     quickMenu->show();
 }

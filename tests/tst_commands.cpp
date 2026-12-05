@@ -17,6 +17,7 @@
 
 #include <QApplication>
 #include <QPlainTextEdit>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardPaths>
@@ -182,6 +183,7 @@ private Q_SLOTS:
     void shapesStayOnPage_data();
     void shapesStayOnPage();
     void otherPagesStayVisibleWhileDrawing();
+    void quickMenuIsPopupAtPen_data();
     void quickMenuIsPopupAtPen();
     void windowClosesWithQuickMenuOpen();
     void widgetLivesInItsScrollArea();
@@ -776,8 +778,23 @@ void TestCommands::otherPagesStayVisibleWhileDrawing()
 
 // Not an undo command either: the quick menu (right click, or the pen's side button) is a popup of
 // its window, centered where the pen is, so that Wayland compositors can place it.
+void TestCommands::quickMenuIsPopupAtPen_data()
+{
+    // The menu's size depends on the style: on Windows its buttons need more room than the menu's
+    // designed size, so it grows when shown. A style sheet with wide buttons does that everywhere.
+    QTest::addColumn<QString>("styleSheet");
+    QTest::newRow("default style") << QString();
+    QTest::newRow("buttons wider than designed") << QStringLiteral("QToolButton { padding-left: 20px; padding-right: 20px; }");
+}
+
 void TestCommands::quickMenuIsPopupAtPen()
 {
+    QFETCH(QString, styleSheet);
+    qApp->setStyleSheet(styleSheet);
+    const auto resetStyle = qScopeGuard([] {
+        qApp->setStyleSheet(QString());
+    });
+
     MainWindow window;
     window.resize(1000, 800);
     window.show();
@@ -792,9 +809,10 @@ void TestCommands::quickMenuIsPopupAtPen()
     QVERIFY(menu->isVisible());
     QCOMPARE(menu->windowType(), Qt::Popup);
     QCOMPARE(menu->parentWidget(), &window);
-    // Centered on the pen. The test platform puts windows up to 2 pixels off where they were moved.
+    // Centered on the pen. The test platform puts windows up to 2 pixels off where they were moved,
+    // and a menu of odd width or height has its center on a half pixel.
     const QPointF offset = QRectF(menu->geometry()).center() - QPointF(canvas->mapToGlobal(pen));
-    QVERIFY2(qAbs(offset.x()) <= 2 && qAbs(offset.y()) <= 2, qPrintable(QStringLiteral("menu is %1,%2 off the pen").arg(offset.x()).arg(offset.y())));
+    QVERIFY2(qAbs(offset.x()) <= 2.5 && qAbs(offset.y()) <= 2.5, qPrintable(QStringLiteral("menu is %1,%2 off the pen").arg(offset.x()).arg(offset.y())));
     QVERIFY(!canvas->inputEnabled());
 
     // Closing it (here with Esc) gives the canvas its input back.
