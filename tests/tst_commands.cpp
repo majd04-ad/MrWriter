@@ -169,6 +169,7 @@ private Q_SLOTS:
     void removePage();
     void removedPageIsReplacedInView();
     void undoingPageChangesResizesCanvas();
+    void pageChangesKeepCanvasInPlace();
     void changePageSettings();
     void pasteCutDelete();
     void undoAllRestoresDocument();
@@ -458,6 +459,39 @@ void TestCommands::undoingPageChangesResizesCanvas()
     QCOMPARE(canvas.widget->height(), twoPages);
     canvas.widget->redo();
     QCOMPARE(canvas.widget->height(), onePage);
+}
+
+void TestCommands::pageChangesKeepCanvasInPlace()
+{
+    // Adding or removing a page, and undoing or redoing that, keeps the pages centered in the view
+    // (MainWindow centers them horizontally) and keeps the view where it was scrolled to.
+    Canvas canvas{QString()};
+    canvas.area.setAlignment(Qt::AlignHCenter);
+    canvas.widget->zoomTo(1.0); // pages are 595 wide, narrower than the 800 wide view
+    canvas.widget->pageAddEnd();
+    canvas.area.verticalScrollBar()->setValue(300);
+    const int centered = canvas.widget->x();
+    QVERIFY(centered > 0);
+
+    const auto check = [&](const char *step) {
+        QVERIFY2(canvas.widget->x() == centered,
+                 qPrintable(QStringLiteral("%1: x is %2, not %3").arg(QLatin1String(step)).arg(canvas.widget->x()).arg(centered)));
+        QVERIFY2(canvas.area.verticalScrollBar()->value() == 300, step);
+        QVERIFY2(
+            canvas.widget->y() == -300,
+            qPrintable(
+                QStringLiteral("%1: y is %2, scrolled to %3").arg(QLatin1String(step)).arg(canvas.widget->y()).arg(canvas.area.verticalScrollBar()->value())));
+    };
+    canvas.widget->pageAddEnd();
+    check("add");
+    canvas.widget->undo();
+    check("undo add");
+    canvas.widget->redo();
+    check("redo add");
+    canvas.widget->pageRemove();
+    check("remove");
+    canvas.widget->undo();
+    check("undo remove");
 }
 
 void TestCommands::changePageSettings()

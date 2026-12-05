@@ -2052,7 +2052,6 @@ void Widget::pageAddBefore()
     size_t pageNum = currentPage();
     AddPageCommand *addPageCommand = new AddPageCommand(this, pageNum);
     m_undoStack.push(addPageCommand);
-    setGeometry(getWidgetGeometry());
     update();
     m_currentDocument.setDocumentChanged(true);
     emit modified();
@@ -2063,7 +2062,6 @@ void Widget::pageAddAfter()
     size_t pageNum = currentPage() + 1;
     AddPageCommand *addPageCommand = new AddPageCommand(this, pageNum);
     m_undoStack.push(addPageCommand);
-    setGeometry(getWidgetGeometry());
     update();
     m_currentDocument.setDocumentChanged(true);
 
@@ -2074,7 +2072,6 @@ void Widget::pageAddBeginning()
 {
     AddPageCommand *addPageCommand = new AddPageCommand(this, 0);
     m_undoStack.push(addPageCommand);
-    setGeometry(getWidgetGeometry());
     update();
     m_currentDocument.setDocumentChanged(true);
 
@@ -2085,7 +2082,6 @@ void Widget::pageAddEnd()
 {
     AddPageCommand *addPageCommand = new AddPageCommand(this, m_currentDocument.pages.size());
     m_undoStack.push(addPageCommand);
-    setGeometry(getWidgetGeometry());
     update();
     m_currentDocument.setDocumentChanged(true);
 
@@ -2098,7 +2094,6 @@ void Widget::pageRemove()
         size_t pageNum = currentPage();
         RemovePageCommand *removePageCommand = new RemovePageCommand(this, pageNum);
         m_undoStack.push(removePageCommand);
-        setGeometry(getWidgetGeometry());
         update();
         m_currentDocument.setDocumentChanged(true);
         emit modified();

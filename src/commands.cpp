@@ -340,7 +340,7 @@ void AddPageCommand::undo()
     widget->m_currentDocument.pages.erase(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum));
     widget->m_pageBuffer.erase(widget->m_pageBuffer.begin() + static_cast<long>(pageNum));
     widget->updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
-    widget->setGeometry(widget->getWidgetGeometry());
+    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
     widget->update();
 }
 
@@ -361,7 +361,7 @@ void AddPageCommand::redo()
     widget->m_currentDocument.pages.insert(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum), page);
     widget->m_pageBuffer.insert(widget->m_pageBuffer.begin() + static_cast<long>(pageNum), QPixmap());
     widget->updateBuffer(pageNum);
-    widget->setGeometry(widget->getWidgetGeometry());
+    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
     widget->update();
 }
 
@@ -383,7 +383,7 @@ void RemovePageCommand::undo()
     widget->m_currentDocument.pages.insert(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum), page);
     widget->m_pageBuffer.insert(widget->m_pageBuffer.begin() + static_cast<long>(pageNum), QPixmap());
     widget->updateBuffer(pageNum);
-    widget->setGeometry(widget->getWidgetGeometry());
+    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
     widget->update();
 }
 
@@ -392,7 +392,7 @@ void RemovePageCommand::redo()
     widget->m_currentDocument.pages.erase(widget->m_currentDocument.pages.begin() + static_cast<long>(pageNum));
     widget->m_pageBuffer.erase(widget->m_pageBuffer.begin() + static_cast<long>(pageNum));
     widget->updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
-    widget->setGeometry(widget->getWidgetGeometry());
+    widget->resize(widget->getWidgetGeometry().size()); // the scroll area places it
     widget->update();
 }
 
