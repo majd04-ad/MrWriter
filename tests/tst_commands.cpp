@@ -168,6 +168,7 @@ private Q_SLOTS:
     void addPage();
     void removePage();
     void removedPageIsReplacedInView();
+    void undoingPageChangesResizesCanvas();
     void changePageSettings();
     void pasteCutDelete();
     void undoAllRestoresDocument();
@@ -428,6 +429,31 @@ void TestCommands::removedPageIsReplacedInView()
     QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), MrDoc::white);
     canvas.stack().undo();
     QCOMPARE(canvas.widget->grab().toImage().pixelColor(300, 300), MrDoc::yellow);
+}
+
+void TestCommands::undoingPageChangesResizesCanvas()
+{
+    // Undo and redo (Ctrl+Z, Ctrl+Y) of adding or removing a page resize the canvas like the page
+    // buttons do, so there is no empty space below the last page and no page is cut off.
+    Canvas canvas{QString()};
+    canvas.widget->zoomTo(1.0);
+    const int onePage = canvas.widget->height();
+
+    canvas.widget->pageAddEnd();
+    const int twoPages = canvas.widget->height();
+    QVERIFY(twoPages > onePage);
+
+    canvas.widget->undo();
+    QCOMPARE(canvas.widget->height(), onePage);
+    canvas.widget->redo();
+    QCOMPARE(canvas.widget->height(), twoPages);
+
+    canvas.widget->pageRemove();
+    QCOMPARE(canvas.widget->height(), onePage);
+    canvas.widget->undo();
+    QCOMPARE(canvas.widget->height(), twoPages);
+    canvas.widget->redo();
+    QCOMPARE(canvas.widget->height(), onePage);
 }
 
 void TestCommands::changePageSettings()
