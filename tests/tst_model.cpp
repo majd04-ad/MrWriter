@@ -96,6 +96,7 @@ private Q_SLOTS:
     void selectionTransformMovesElements();
     void selectionFinalizeWrapsElements();
     void selectionGrabZones();
+    void selectionBoxTurnsWithIt();
     void polygonHelpers();
     void transformStringRoundTrip();
     void pagePaintsOnlyElementsInRegion();
@@ -502,6 +503,42 @@ void TestModel::selectionGrabZones()
     QCOMPARE(selection.grabZone(QPointF(125, 70), 1.0), Zone::Rotate);
     QCOMPARE(selection.grabZone(QPointF(300, 300), 1.0), Zone::None);
     QCOMPARE(selection.grabZone(QPointF(120, 93), 2.0), Zone::None);
+}
+
+void TestModel::selectionBoxTurnsWithIt()
+{
+    // Turning a selection turns its box, and the handles around it: the rotate handle stays where
+    // the turn left it, and the sides are the box's own.
+    using Zone = QInkDoc::Selection::GrabZone;
+    QInkDoc::Selection selection;
+    selection.appendElement(makeStroke(QPolygonF({QPointF(100, 100), QPointF(200, 100)})).clone());
+    selection.finalize();
+    QCOMPARE(selection.boxAngle(), 0.0);
+    QCOMPARE(selection.boundingRect(), QRectF(89, 89, 122, 22));
+    QCOMPARE(selection.grabZone(QPointF(150, 59), 1.0), Zone::Rotate);
+
+    // A quarter turn clockwise about its middle: the box's top faces right, its right side down.
+    selection.transform(QTransform().translate(150, 100).rotate(90).translate(-150, -100), 0);
+    selection.finalize();
+    QCOMPARE(selection.boxAngle(), 90.0);
+    QCOMPARE(selection.boxRect().size(), QSizeF(122, 22));
+    QCOMPARE(selection.boundingRect(), QRectF(139, 39, 22, 122));
+    QCOMPARE(selection.grabZone(QPointF(191, 100), 1.0), Zone::Rotate);
+    QCOMPARE(selection.grabZone(QPointF(166, 100), 1.0), Zone::Top);
+    QCOMPARE(selection.grabZone(QPointF(150, 166), 1.0), Zone::Right);
+    QCOMPARE(selection.grabZone(QPointF(166, 166), 1.0), Zone::TopRight);
+    QCOMPARE(selection.grabZone(QPointF(150, 59), 1.0), Zone::Move);
+
+    // Moving it, or stretching it along its own sides, leaves it turned.
+    selection.transform(QTransform::fromTranslate(10, 0), 0);
+    selection.finalize();
+    QCOMPARE(selection.boxAngle(), 90.0);
+    selection.transform(QTransform().rotate(90).scale(2, 1).rotate(-90), 0);
+    selection.finalize();
+    QCOMPARE(selection.boxAngle(), 90.0);
+    // Along its length: stretching widens the pen a little too.
+    QVERIFY(selection.boxRect().width() > 200);
+    QVERIFY(selection.boxRect().height() < 25);
 }
 
 void TestModel::polygonHelpers()

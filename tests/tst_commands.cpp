@@ -215,6 +215,7 @@ private Q_SLOTS:
     void pagesFillTheirPlace();
     void shapePreviewFollowsThePen();
     void dragTheSelection();
+    void turnedSelectionKeepsItsBox();
     void textGoesOnThePageItWasStartedOn();
     void textIsOneUndoStep();
     void editsMarkTheDocumentModified_data();
@@ -1014,6 +1015,52 @@ void TestCommands::dragTheSelection()
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
     QVERIFY(canvas.widget->statusText().isEmpty());
     QVERIFY2(line().width() < 1 && qAbs(line().height() - 100 * stretch) < 1, qPrintable(QStringLiteral("%1 x %2").arg(line().width()).arg(line().height())));
+}
+
+void TestCommands::turnedSelectionKeepsItsBox()
+{
+    // A quarter turn by the rotate handle turns the selection's box with it: the handle stays
+    // beside the line, where the pen left it, and the box's end stretches the line along itself.
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.draw({{100, 200}, {150, 200}, {200, 200}});
+    canvas.select(QRectF(90, 190, 120, 20));
+    QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+    QInkDoc::Selection &selection = canvas.widget->editor().selection();
+    const auto line = [&]() {
+        return dynamic_cast<const Stroke *>(selection.elements().at(0).get())->points.boundingRect();
+    };
+    const auto drag = [&](QPointF from, QPointF to) {
+        canvas.pen(QEvent::MouseButtonPress, from);
+        canvas.pen(QEvent::MouseMove, (from + to) / 2);
+        canvas.pen(QEvent::MouseMove, to);
+        canvas.pen(QEvent::MouseButtonRelease, to);
+    };
+    using GrabZone = QInkDoc::Selection::GrabZone;
+
+    const QRectF box = selection.boundingRect();
+    const QPointF center = box.center();
+    drag(QPointF(center.x(), box.top() - 30), center + QPointF(100, 0));
+    QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+    QCOMPARE(selection.boxAngle(), 90.0);
+    const QSizeF size = selection.boxRect().size();
+    QCOMPARE(size, box.size());
+    QCOMPARE(selection.grabZone(center + QPointF(size.height() / 2 + 30, 0), 1.0), GrabZone::Rotate);
+    // Where the handle was is inside the upright box now.
+    QCOMPARE(selection.grabZone(QPointF(center.x(), box.top() - 30), 1.0), GrabZone::Move);
+
+    // The box's right end is at the bottom now: 50 down stretches the line downwards.
+    const QRectF upright = line();
+    const QPointF end = center + QPointF(0, size.width() / 2 + 5);
+    QCOMPARE(selection.grabZone(end, 1.0), GrabZone::Right);
+    drag(end, end + QPointF(0, 50));
+    QCOMPARE(selection.boxAngle(), 90.0);
+    // Stretched from the box's other end, the top, as an upright box is from its left side.
+    const qreal stretch = (size.width() + 50) / size.width();
+    const qreal boxTop = center.y() - size.width() / 2;
+    QVERIFY2(line().width() < 1, qPrintable(QString::number(line().width())));
+    QVERIFY2(qAbs(line().top() - (boxTop + (upright.top() - boxTop) * stretch)) < 0.5, qPrintable(QString::number(line().top())));
+    QVERIFY2(qAbs(line().height() - upright.height() * stretch) < 0.5, qPrintable(QString::number(line().height())));
 }
 
 void TestCommands::textGoesOnThePageItWasStartedOn()

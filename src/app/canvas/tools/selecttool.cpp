@@ -232,12 +232,16 @@ void SelectionTransformTool::resizeTo(QPointF mousePos)
     QInkDoc::Selection &selection = m_host.editor().selection();
     size_t pageNum = selection.pageNum();
     QPointF pagePos = m_host.pageLayout().toPage(mousePos, pageNum);
-    QPointF delta = (pagePos - m_previousPagePos);
+    // The selection is stretched along the sides of its box, which may be turned: the stretch is
+    // worked out in the box's frame.
+    const QTransform toBox = QTransform().rotate(-selection.boxAngle());
+    const QRectF box = selection.boxRect();
+    QPointF delta = toBox.map(pagePos) - toBox.map(m_previousPagePos);
 
     QTransform transform;
 
-    qreal moveX = selection.boundingRect().x();
-    qreal moveY = selection.boundingRect().y();
+    qreal moveX = box.x();
+    qreal moveY = box.y();
 
     qreal sx = 0.0;
     qreal sy = 0.0;
@@ -248,42 +252,42 @@ void SelectionTransformTool::resizeTo(QPointF mousePos)
     using GrabZone = QInkDoc::Selection::GrabZone;
     if (m_grabZone == GrabZone::Top) {
         sx = 1.0;
-        sy = (selection.boundingRect().height() - delta.y()) / selection.boundingRect().height();
+        sy = (box.height() - delta.y()) / box.height();
         moveBackX = -moveX;
         moveBackY = -moveY + delta.y() / sy;
     } else if (m_grabZone == GrabZone::Bottom) {
         sx = 1.0;
-        sy = (selection.boundingRect().height() + delta.y()) / selection.boundingRect().height();
+        sy = (box.height() + delta.y()) / box.height();
         moveBackX = -moveX;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::Left) {
-        sx = (selection.boundingRect().width() - delta.x()) / selection.boundingRect().width();
+        sx = (box.width() - delta.x()) / box.width();
         sy = 1.0;
         moveBackX = -moveX + delta.x() / sx;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::Right) {
-        sx = (selection.boundingRect().width() + delta.x()) / selection.boundingRect().width();
+        sx = (box.width() + delta.x()) / box.width();
         sy = 1.0;
         moveBackX = -moveX;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::TopLeft) {
-        sx = (selection.boundingRect().width() - delta.x()) / selection.boundingRect().width();
-        sy = (selection.boundingRect().height() - delta.y()) / selection.boundingRect().height();
+        sx = (box.width() - delta.x()) / box.width();
+        sy = (box.height() - delta.y()) / box.height();
         moveBackX = -moveX + delta.x() / sx;
         moveBackY = -moveY + delta.y() / sy;
     } else if (m_grabZone == GrabZone::TopRight) {
-        sx = (selection.boundingRect().width() + delta.x()) / selection.boundingRect().width();
-        sy = (selection.boundingRect().height() - delta.y()) / selection.boundingRect().height();
+        sx = (box.width() + delta.x()) / box.width();
+        sy = (box.height() - delta.y()) / box.height();
         moveBackX = -moveX;
         moveBackY = -moveY + delta.y() / sy;
     } else if (m_grabZone == GrabZone::BottomLeft) {
-        sx = (selection.boundingRect().width() - delta.x()) / selection.boundingRect().width();
-        sy = (selection.boundingRect().height() + delta.y()) / selection.boundingRect().height();
+        sx = (box.width() - delta.x()) / box.width();
+        sy = (box.height() + delta.y()) / box.height();
         moveBackX = -moveX + delta.x() / sx;
         moveBackY = -moveY;
     } else if (m_grabZone == GrabZone::BottomRight) {
-        sx = (selection.boundingRect().width() + delta.x()) / selection.boundingRect().width();
-        sy = (selection.boundingRect().height() + delta.y()) / selection.boundingRect().height();
+        sx = (box.width() + delta.x()) / box.width();
+        sy = (box.height() + delta.y()) / box.height();
         moveBackX = -moveX;
         moveBackY = -moveY;
     }
@@ -303,6 +307,7 @@ void SelectionTransformTool::resizeTo(QPointF mousePos)
     transform.translate(moveX, moveY);
     transform.scale(sx, sy);
     transform.translate(moveBackX, moveBackY);
+    transform = toBox * transform * toBox.inverted();
 
     TransformSelectionCommand *transSelectCommand = new TransformSelectionCommand(&m_host.editor(), pageNum, transform);
     m_host.editor().undoStack().push(transSelectCommand);

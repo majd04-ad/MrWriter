@@ -6,6 +6,10 @@
 
 #include "core/geometry.h"
 
+#include <QtMath>
+
+#include <cmath>
+
 namespace QInkDoc
 {
 
@@ -40,7 +44,8 @@ QPolygonF Selection::selectionPolygon() const
 Selection::GrabZone Selection::grabZone(QPointF pagePos, qreal zoom)
 {
     GrabZone grabZone = GrabZone::None;
-    QRectF bRect = m_selectionPolygon.boundingRect();
+    pagePos = toBox().map(pagePos);
+    QRectF bRect = boxRect();
     QRectF moveRect = bRect;
 
     qreal scaled_ad = m_ad / zoom;
@@ -121,6 +126,26 @@ void Selection::setAngle(qreal angle)
     m_angle = angle;
 }
 
+qreal Selection::boxAngle() const
+{
+    return m_boxAngle;
+}
+
+QRectF Selection::boxRect() const
+{
+    return toBox().map(m_selectionPolygon).boundingRect();
+}
+
+QTransform Selection::toBox() const
+{
+    return QTransform().rotate(-m_boxAngle);
+}
+
+QTransform Selection::fromBox() const
+{
+    return QTransform().rotate(m_boxAngle);
+}
+
 void Selection::appendToSelectionPolygon(QPointF pagePos)
 {
     m_selectionPolygon.append(pagePos);
@@ -191,11 +216,16 @@ void Selection::paint(QPainter &painter, qreal zoom, QRectF region)
     if (!m_finalized) {
         painter.drawPolygon(scaleTrans.map(m_selectionPolygon), Qt::OddEvenFill);
     } else {
+        // The box and its handles, drawn in the box's frame.
+        painter.save();
+        painter.setTransform(fromBox(), true);
+        const QRectF box = scaleTrans.mapRect(boxRect());
+
         // draw GrabZones for resizing
         pen.setColor(QColor(127, 127, 127, 255));
         pen.setWidthF(0.5);
         painter.setPen(pen);
-        QRect brect = scaleTrans.map(m_selectionPolygon).boundingRect().toRect();
+        QRect brect = box.toRect();
         qreal ad = m_ad;
         painter.drawLine(brect.topLeft() - QPointF(0, ad), brect.bottomLeft() + QPointF(0, ad));
         painter.drawLine(brect.topRight() - QPointF(0, ad), brect.bottomRight() + QPointF(0, ad));
@@ -204,7 +234,7 @@ void Selection::paint(QPainter &painter, qreal zoom, QRectF region)
 
         pen.setWidth(2);
         painter.setPen(pen);
-        QRectF outerRect = scaleTrans.map(m_selectionPolygon).boundingRect().adjusted(-m_ad, -m_ad, m_ad, m_ad);
+        QRectF outerRect = box.adjusted(-m_ad, -m_ad, m_ad, m_ad);
         // draw bounding rect
         painter.drawRect(outerRect);
 
@@ -217,6 +247,7 @@ void Selection::paint(QPainter &painter, qreal zoom, QRectF region)
         QPointF rotateLineTo = (outerRect.topRight() + outerRect.topLeft()) / 2.0 - QPointF(0, m_rotateRectCenter - m_rotateRectRadius);
         painter.drawLine(rotateLineFrom, rotateLineTo);
         painter.drawEllipse(rotateLineTo - QPointF(0.0, m_rotateRectRadius), m_rotateRectRadius, m_rotateRectRadius);
+        painter.restore();
     }
     painter.setRenderHint(QPainter::Antialiasing, false);
 
@@ -227,19 +258,23 @@ void Selection::transform(QTransform transform, size_t pageNum)
 {
     m_selectionPolygon = transform.map(m_selectionPolygon);
 
-    qreal sx = transform.m11();
-    qreal sy = transform.m22();
+    // The transform as the box sees it: a turn turns the box too, a stretch along its sides
+    // stretches its padding.
+    const QTransform inBox = fromBox() * transform * toBox();
+    qreal sx = inBox.m11();
+    qreal sy = inBox.m22();
 
     for (size_t i = 0; i < m_elements.size(); ++i) {
         m_elements[i]->transform(transform);
     }
-    if (transform.determinant() != 1) {
+    if (inBox.determinant() != 1) {
         m_x_padding *= sx;
         m_y_padding *= sy;
     }
-    if (transform.isRotating()) {
+    if (inBox.isRotating()) {
         m_x_padding = m_padding;
         m_y_padding = m_padding;
+        m_boxAngle = std::remainder(m_boxAngle + qRadiansToDegrees(std::atan2(inBox.m12(), inBox.m11())), 360.0);
     }
 
     m_angle = 0.0;
@@ -249,16 +284,22 @@ void Selection::transform(QTransform transform, size_t pageNum)
 
 void Selection::finalize()
 {
-    QRectF boundingRect;
+    // The box fits the elements as they lie in its frame.
+    const QTransform toBox = this->toBox();
+    QRectF box;
     for (size_t i = 0; i < m_elements.size(); ++i) {
-        boundingRect = boundingRect.united(m_elements[i]->boundingRect());
+        std::unique_ptr<Element> inBox = m_elements[i]->clone();
+        inBox->transform(toBox);
+        box = box.united(inBox->boundingRect());
     }
 
-    if (boundingRect.width() < 10.0 || boundingRect.height() < 10.0) {
-        boundingRect.adjust(-m_x_padding, -m_y_padding, m_x_padding, m_y_padding);
+    if (box.width() < 10.0 || box.height() < 10.0) {
+        box.adjust(-m_x_padding, -m_y_padding, m_x_padding, m_y_padding);
     }
-    m_selectionPolygon = QPolygonF(boundingRect);
+    m_selectionPolygon = fromBox().map(QPolygonF(box));
 
+    // The selection's buffer holds the upright rectangle around the box.
+    const QRectF boundingRect = m_selectionPolygon.boundingRect();
     setWidth(boundingRect.width());
     setHeight(boundingRect.height());
 
