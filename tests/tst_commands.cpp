@@ -189,6 +189,8 @@ private Q_SLOTS:
     void otherPagesStayVisibleWhileDrawing();
     void pagesFillTheirPlace();
     void shapePreviewFollowsThePen();
+    void eraserGrowsWithZoom_data();
+    void eraserGrowsWithZoom();
     void quickMenuIsPopupAtPen_data();
     void quickMenuIsPopupAtPen();
     void windowClosesWithQuickMenuOpen();
@@ -811,6 +813,38 @@ void TestCommands::shapePreviewFollowsThePen()
     const QColor page = canvas.page().backgroundColor();
     QVERIFY(image.pixelColor((QPointF(490, 400) * scale).toPoint()) != page); // the line, near the pen
     QCOMPARE(image.pixelColor((QPointF(300, 410) * scale).toPoint()), page); // off the line
+}
+
+void TestCommands::eraserGrowsWithZoom_data()
+{
+    QTest::addColumn<qreal>("zoom");
+    QTest::newRow("zoom 1") << 1.0;
+    QTest::newRow("zoom 2") << 2.0;
+}
+
+void TestCommands::eraserGrowsWithZoom()
+{
+    // The eraser is a square of 10 points at zoom 1 and a display scale of 100%. It grows with the
+    // zoom and with the display scale, so it reaches 5 points times both from the pen.
+    QFETCH(qreal, zoom);
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.widget->zoomTo(zoom);
+    const qreal reach = 5.0 * zoom * canvas.widget->devicePixelRatio();
+    for (const qreal x : {100 + 0.8 * reach, 100 + 1.2 * reach}) {
+        Stroke stroke;
+        stroke.points = QPolygonF({QPointF(x, 50), QPointF(x, 150)});
+        stroke.pressures = {1.0, 1.0};
+        stroke.penWidth = 1.0;
+        canvas.stack().push(new AddElementCommand(canvas.widget, 0, stroke.clone()));
+    }
+
+    canvas.widget->setCurrentTool(Widget::Tool::STROKE_ERASER);
+    canvas.draw({canvas.widget->getMousePosFromPagePos(QPointF(100, 80), 0), canvas.widget->getMousePosFromPagePos(QPointF(100, 120), 0)});
+    QCOMPARE(canvas.page().elements().size(), size_t(1));
+    const auto kept = dynamic_cast<const Stroke *>(canvas.page().elements().at(0).get());
+    QVERIFY(kept);
+    QCOMPARE(kept->points.first().x(), 100 + 1.2 * reach);
 }
 
 void TestCommands::pagesFillTheirPlace()

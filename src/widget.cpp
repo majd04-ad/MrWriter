@@ -1545,7 +1545,8 @@ void Widget::erase(QPointF mousePos, bool lineEraser)
 
     const std::vector<std::unique_ptr<QInkDoc::Element>> &elements = m_currentDocument.pages[pageNum].elements();
 
-    qreal eraserWidth = 10 * devicePixelRatio();
+    // 10 points at zoom 1 and 100%, growing with the zoom and the display scale.
+    qreal eraserWidth = 10 * m_zoom * devicePixelRatio();
 
     QLineF lineA = QLineF(pagePos + QPointF(-eraserWidth, -eraserWidth) / 2.0, pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0);
     QLineF lineB = QLineF(pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, eraserWidth) / 2.0);
