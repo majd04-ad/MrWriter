@@ -31,7 +31,8 @@ public:
 
 private:
     void setIcons();
-    // The colour buttons and the colours they choose.
+    // The tool and colour buttons and the tools and colours they choose.
+    std::vector<std::pair<QToolButton *, Widget::Tool>> toolButtons() const;
     std::vector<std::pair<QToolButton *, QColor>> colorButtons() const;
 
     std::unique_ptr<Ui::QuickMenu> ui;

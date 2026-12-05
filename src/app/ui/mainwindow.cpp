@@ -322,81 +322,55 @@ void MainWindow::createActions()
     settingsAct->setStatusTip(tr("Settings"));
     connect(settingsAct, &QAction::triggered, this, &MainWindow::settings);
 
-    penAct = new QAction(Icons::themed("draw-freehand"), tr("Pen"), this);
-    penAct->setStatusTip(tr("Pen Tool"));
-    penAct->setShortcut(QKeySequence(Qt::Key_1));
-    penAct->setCheckable(true);
-    penAct->setChecked(true);
-    connect(penAct, &QAction::triggered, this, &MainWindow::pen);
-    this->addAction(penAct); // add to make shortcut work if menubar is hidden
-
-    rulerAct = new QAction(Icons::themed("draw-line"), tr("Ruler"), this);
-    rulerAct->setStatusTip(tr("Ruler Tool"));
-    rulerAct->setShortcut(QKeySequence(Qt::Key_2));
-    rulerAct->setCheckable(true);
-    rulerAct->setChecked(false);
-    connect(rulerAct, &QAction::triggered, this, &MainWindow::ruler);
-    this->addAction(rulerAct); // add to make shortcut work if menubar is hidden
-
-    circleAct = new QAction(Icons::themed("draw-circle"), tr("Circle"), this);
-    circleAct->setStatusTip(tr("Circle Tool"));
-    circleAct->setShortcut(QKeySequence(Qt::Key_3));
-    circleAct->setCheckable(true);
-    circleAct->setChecked(false);
-    connect(circleAct, &QAction::triggered, this, &MainWindow::circle);
-    this->addAction(circleAct); // add to make shortcut work if menubar is hidden
-
-    rectAct = new QAction(Icons::themed("draw-rectangle"), tr("Rectangle"), this);
-    rectAct->setStatusTip(tr("Rectangle Tool"));
-    rectAct->setShortcut(QKeySequence(Qt::Key_4));
-    rectAct->setCheckable(true);
-    rectAct->setChecked(false);
-    connect(rectAct, &QAction::triggered, this, &MainWindow::rect);
-    this->addAction(rectAct); // add to make shortcut work if menubar is hidden
-
-    textAct = new QAction(Icons::themed("draw-text"), tr("Text"), this);
-    textAct->setStatusTip(tr("Text Tool"));
-    textAct->setCheckable(true);
-    textAct->setChecked(false);
-    connect(textAct, &QAction::triggered, this, &MainWindow::text);
+    // In the order of the Tools menu. Their shortcuts work while the menu bar is hidden as well,
+    // the Stroke Eraser's where the toolbar is shown.
+    const struct {
+        Widget::Tool tool;
+        const char *icon;
+        const char *name;
+        const char *statusTip;
+        QKeySequence shortcut;
+        bool windowShortcut;
+    } tools[] = {
+        {Widget::Tool::PEN, "draw-freehand", QT_TR_NOOP("Pen"), QT_TR_NOOP("Pen Tool"), QKeySequence(Qt::Key_1), true},
+        {Widget::Tool::RULER, "draw-line", QT_TR_NOOP("Ruler"), QT_TR_NOOP("Ruler Tool"), QKeySequence(Qt::Key_2), true},
+        {Widget::Tool::CIRCLE, "draw-circle", QT_TR_NOOP("Circle"), QT_TR_NOOP("Circle Tool"), QKeySequence(Qt::Key_3), true},
+        {Widget::Tool::RECT, "draw-rectangle", QT_TR_NOOP("Rectangle"), QT_TR_NOOP("Rectangle Tool"), QKeySequence(Qt::Key_4), true},
+        {Widget::Tool::TEXT, "draw-text", QT_TR_NOOP("Text"), QT_TR_NOOP("Text Tool"), {}, false},
+        {Widget::Tool::ERASER, "draw-eraser", QT_TR_NOOP("Eraser"), QT_TR_NOOP("Eraser Tool"), QKeySequence(Qt::Key_5), true},
+        {Widget::Tool::STROKE_ERASER,
+         "draw-eraser-delete-objects",
+         QT_TR_NOOP("Stroke Eraser"),
+         QT_TR_NOOP("Stroke Eraser Tool"),
+         QKeySequence(Qt::SHIFT | Qt::Key_5),
+         false},
+        {Widget::Tool::SELECT, "edit-select-lasso", QT_TR_NOOP("Select"), QT_TR_NOOP("Select Tool"), QKeySequence(Qt::Key_6), true},
+        {Widget::Tool::RECT_SELECT,
+         "select-rectangular",
+         QT_TR_NOOP("Rectangular Select"),
+         QT_TR_NOOP("Rectangular Select Tool"),
+         QKeySequence(Qt::SHIFT | Qt::Key_6),
+         true},
+        {Widget::Tool::HAND, "transform-browse", QT_TR_NOOP("Hand"), QT_TR_NOOP("Hand Tool"), QKeySequence(Qt::Key_7), true},
+    };
+    for (const auto &preset : tools) {
+        auto action = new QAction(Icons::themed(preset.icon), tr(preset.name), this);
+        action->setStatusTip(tr(preset.statusTip));
+        action->setShortcut(preset.shortcut);
+        action->setCheckable(true);
+        const Widget::Tool tool = preset.tool;
+        connect(action, &QAction::triggered, this, [this, tool] {
+            setTool(tool);
+        });
+        if (preset.windowShortcut) {
+            this->addAction(action); // add to make shortcut work if menubar is hidden
+        }
+        m_toolActions.emplace_back(tool, action);
+    }
 
     fontAct = new QAction(tr("Select Font"), this);
     fontAct->setStatusTip(tr("Select Font"));
     connect(fontAct, &QAction::triggered, this, &MainWindow::font);
-
-    eraserAct = new QAction(Icons::themed("draw-eraser"), tr("Eraser"), this);
-    eraserAct->setStatusTip(tr("Eraser Tool"));
-    eraserAct->setShortcut(QKeySequence(Qt::Key_5));
-    eraserAct->setCheckable(true);
-    connect(eraserAct, &QAction::triggered, this, &MainWindow::eraser);
-    this->addAction(eraserAct); // add to make shortcut work if menubar is hidden
-
-    strokeEraserAct = new QAction(Icons::themed("draw-eraser-delete-objects"), tr("Stroke Eraser"), this);
-    strokeEraserAct->setStatusTip(tr("Stroke Eraser Tool"));
-    strokeEraserAct->setShortcut(QKeySequence(Qt::Modifier::SHIFT | Qt::Key_5));
-    strokeEraserAct->setCheckable(true);
-    connect(strokeEraserAct, &QAction::triggered, this, &MainWindow::strokeEraser);
-
-    selectAct = new QAction(Icons::themed("edit-select-lasso"), tr("Select"), this);
-    selectAct->setStatusTip(tr("Select Tool"));
-    selectAct->setShortcut(QKeySequence(Qt::Key_6));
-    selectAct->setCheckable(true);
-    connect(selectAct, &QAction::triggered, this, &MainWindow::select);
-    this->addAction(selectAct); // add to make shortcut work if menubar is hidden
-
-    rectSelectAct = new QAction(Icons::themed("select-rectangular"), tr("Rectangular Select"), this);
-    rectSelectAct->setStatusTip(tr("Rectangular Select Tool"));
-    rectSelectAct->setShortcut(QKeySequence(Qt::Modifier::SHIFT | Qt::Key_6));
-    rectSelectAct->setCheckable(true);
-    connect(rectSelectAct, &QAction::triggered, this, &MainWindow::rectSelect);
-    this->addAction(rectSelectAct); // add to make shortcut work if menubar is hidden
-
-    handAct = new QAction(Icons::themed("transform-browse"), tr("Hand"), this);
-    handAct->setStatusTip(tr("Hand Tool"));
-    handAct->setShortcut(QKeySequence(Qt::Key_7));
-    handAct->setCheckable(true);
-    connect(handAct, &QAction::triggered, this, &MainWindow::hand);
-    this->addAction(handAct); // add to make shortcut work if menubar is hidden
 
     for (const PenPresets::Pattern &preset : PenPresets::patterns()) {
         auto action = new QAction(Icons::linePattern(preset.pattern), tr(preset.name), this);
@@ -558,16 +532,9 @@ void MainWindow::createMenus()
     pageMenu->addAction(pageSettingsAct);
 
     toolsMenu = menuBar()->addMenu(tr("&Tools"));
-    toolsMenu->addAction(penAct);
-    toolsMenu->addAction(rulerAct);
-    toolsMenu->addAction(circleAct);
-    toolsMenu->addAction(rectAct);
-    toolsMenu->addAction(textAct);
-    toolsMenu->addAction(eraserAct);
-    toolsMenu->addAction(strokeEraserAct);
-    toolsMenu->addAction(selectAct);
-    toolsMenu->addAction(rectSelectAct);
-    toolsMenu->addAction(handAct);
+    for (const auto &[tool, action] : m_toolActions) {
+        toolsMenu->addAction(action);
+    }
     toolsMenu->addSeparator();
 
     penWidthMenu = toolsMenu->addMenu(tr("Pen Width"));
@@ -685,28 +652,26 @@ void MainWindow::createToolBars()
 
     toolsToolBar = addToolBar(tr("Tools"));
     toolsToolBar->setObjectName("toolsToolBar");
-    toolsToolBar->addAction(penAct);
-    toolsToolBar->addAction(rulerAct);
-    toolsToolBar->addAction(circleAct);
-    toolsToolBar->addAction(rectAct);
-    toolsToolBar->addAction(textAct);
+    for (const Widget::Tool tool : {Widget::Tool::PEN, Widget::Tool::RULER, Widget::Tool::CIRCLE, Widget::Tool::RECT, Widget::Tool::TEXT}) {
+        toolsToolBar->addAction(toolAction(tool));
+    }
 
     eraserToolButton = new QToolButton();
     eraserToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     eraserToolButton->setPopupMode(QToolButton::MenuButtonPopup);
-    eraserToolButton->addAction(eraserAct);
-    eraserToolButton->addAction(strokeEraserAct);
-    eraserToolButton->setDefaultAction(eraserAct);
-    m_chosenEraserAct = eraserAct;
+    eraserToolButton->addAction(toolAction(Widget::Tool::ERASER));
+    eraserToolButton->addAction(toolAction(Widget::Tool::STROKE_ERASER));
+    eraserToolButton->setDefaultAction(toolAction(Widget::Tool::ERASER));
+    m_chosenEraserAct = toolAction(Widget::Tool::ERASER);
     toolsToolBar->addWidget(eraserToolButton);
     selectToolButton = new QToolButton();
     selectToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     selectToolButton->setPopupMode(QToolButton::MenuButtonPopup);
-    selectToolButton->addAction(selectAct);
-    selectToolButton->addAction(rectSelectAct);
-    selectToolButton->setDefaultAction(selectAct);
+    selectToolButton->addAction(toolAction(Widget::Tool::SELECT));
+    selectToolButton->addAction(toolAction(Widget::Tool::RECT_SELECT));
+    selectToolButton->setDefaultAction(toolAction(Widget::Tool::SELECT));
     toolsToolBar->addWidget(selectToolButton);
-    toolsToolBar->addAction(handAct);
+    toolsToolBar->addAction(toolAction(Widget::Tool::HAND));
 
     toolsToolBar->addSeparator();
 
@@ -1026,34 +991,22 @@ void MainWindow::letGoSelection()
     mainWidget->letGoSelection();
 }
 
-void MainWindow::pen()
+void MainWindow::setTool(Widget::Tool tool)
 {
-    mainWidget->setCurrentTool(Widget::Tool::PEN);
+    mainWidget->setCurrentTool(tool);
+    // The eraser and select buttons show the eraser and the select tool chosen last.
+    if (tool == Widget::Tool::ERASER || tool == Widget::Tool::STROKE_ERASER) {
+        m_chosenEraserAct = toolAction(tool);
+    }
+    if (tool == Widget::Tool::SELECT || tool == Widget::Tool::RECT_SELECT) {
+        selectToolButton->setDefaultAction(toolAction(tool));
+    }
     updateGUI();
 }
 
-void MainWindow::ruler()
+QAction *MainWindow::toolAction(Widget::Tool tool) const
 {
-    mainWidget->setCurrentTool(Widget::Tool::RULER);
-    updateGUI();
-}
-
-void MainWindow::circle()
-{
-    mainWidget->setCurrentTool(Widget::Tool::CIRCLE);
-    updateGUI();
-}
-
-void MainWindow::rect()
-{
-    mainWidget->setCurrentTool(Widget::Tool::RECT);
-    updateGUI();
-}
-
-void MainWindow::text()
-{
-    mainWidget->setCurrentTool(Widget::Tool::TEXT);
-    updateGUI();
+    return actionOf(m_toolActions, tool);
 }
 
 void MainWindow::font()
@@ -1063,40 +1016,6 @@ void MainWindow::font()
     if (ok) {
         mainWidget->setPenFont(font);
     }
-}
-
-void MainWindow::eraser()
-{
-    mainWidget->setCurrentTool(Widget::Tool::ERASER);
-    m_chosenEraserAct = eraserAct;
-    updateGUI();
-}
-
-void MainWindow::strokeEraser()
-{
-    mainWidget->setCurrentTool(Widget::Tool::STROKE_ERASER);
-    m_chosenEraserAct = strokeEraserAct;
-    updateGUI();
-}
-
-void MainWindow::select()
-{
-    mainWidget->setCurrentTool(Widget::Tool::SELECT);
-    selectToolButton->setDefaultAction(selectAct);
-    updateGUI();
-}
-
-void MainWindow::rectSelect()
-{
-    mainWidget->setCurrentTool(Widget::Tool::RECT_SELECT);
-    selectToolButton->setDefaultAction(rectSelectAct);
-    updateGUI();
-}
-
-void MainWindow::hand()
-{
-    mainWidget->setCurrentTool(Widget::Tool::HAND);
-    updateGUI();
 }
 
 void MainWindow::modified()
@@ -1325,21 +1244,9 @@ void MainWindow::updateGUI()
         patternToolButton->setIcon(patternAction->icon());
     }
 
-    Widget::Tool currentTool = mainWidget->currentTool();
-
-    penAct->setChecked(currentTool == Widget::Tool::PEN);
-    rulerAct->setChecked(currentTool == Widget::Tool::RULER);
-    circleAct->setChecked(currentTool == Widget::Tool::CIRCLE);
-    rectAct->setChecked(currentTool == Widget::Tool::RECT);
-    textAct->setChecked(currentTool == Widget::Tool::TEXT);
-    eraserAct->setChecked(currentTool == Widget::Tool::ERASER);
-    strokeEraserAct->setChecked(currentTool == Widget::Tool::STROKE_ERASER);
-    selectAct->setChecked(currentTool == Widget::Tool::SELECT);
-    rectSelectAct->setChecked(currentTool == Widget::Tool::RECT_SELECT);
-    handAct->setChecked(currentTool == Widget::Tool::HAND);
-    QAction *shownEraserAct = currentTool == Widget::Tool::ERASER ? eraserAct
-        : currentTool == Widget::Tool::STROKE_ERASER              ? strokeEraserAct
-                                                                  : m_chosenEraserAct;
+    const Widget::Tool currentTool = mainWidget->currentTool();
+    checkCurrent(m_toolActions, currentTool);
+    QAction *shownEraserAct = currentTool == Widget::Tool::ERASER || currentTool == Widget::Tool::STROKE_ERASER ? toolAction(currentTool) : m_chosenEraserAct;
     if (eraserToolButton->defaultAction() != shownEraserAct) {
         eraserToolButton->setDefaultAction(shownEraserAct);
     }

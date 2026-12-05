@@ -37,6 +37,8 @@ public:
 
     Widget::Tool currentTool();
     QColor currentColor();
+    // Also used by the quick menu.
+    void setTool(Widget::Tool tool);
     void setPenColor(const QColor &color);
 
     bool showingGrid();
@@ -57,16 +59,6 @@ public slots:
     void paste();
     void deleteSlot();
     void letGoSelection();
-    void pen();
-    void ruler();
-    void circle();
-    void rect();
-    void text();
-    void eraser();
-    void strokeEraser();
-    void select();
-    void rectSelect();
-    void hand();
     void quickmenuClose();
     void fullscreen();
     void showGrid();
@@ -137,6 +129,7 @@ private:
     void createActions();
     void createToolBars();
     void createMenus();
+    QAction *toolAction(Widget::Tool tool) const;
 
     QString askForFileName();
     void warnAboutNewerVersion();
@@ -193,17 +186,7 @@ private:
     QAction *pageSettingsAct;
     QAction *settingsAct;
 
-    QAction *penAct;
-    QAction *rulerAct;
-    QAction *circleAct;
-    QAction *rectAct;
-    QAction *textAct;
     QAction *fontAct;
-    QAction *eraserAct;
-    QAction *strokeEraserAct;
-    QAction *selectAct;
-    QAction *rectSelectAct;
-    QAction *handAct;
 
     QAction *rotateAct;
 
@@ -220,6 +203,7 @@ private:
     // value is checked.
     template<typename T>
     using Choices = std::vector<std::pair<T, QAction *>>;
+    Choices<Widget::Tool> m_toolActions;
     Choices<QColor> m_colorActions;
     Choices<qreal> m_widthActions;
     Choices<QVector<qreal>> m_patternActions;

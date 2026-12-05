@@ -52,6 +52,20 @@ void QuickMenu::setIcons()
     }
 }
 
+std::vector<std::pair<QToolButton *, Widget::Tool>> QuickMenu::toolButtons() const
+{
+    return {{ui->penButton, Widget::Tool::PEN},
+            {ui->rulerButton, Widget::Tool::RULER},
+            {ui->circleButton, Widget::Tool::CIRCLE},
+            {ui->rectButton, Widget::Tool::RECT},
+            {ui->textButton, Widget::Tool::TEXT},
+            {ui->eraserButton, Widget::Tool::ERASER},
+            {ui->strokeEraserButton, Widget::Tool::STROKE_ERASER},
+            {ui->selectButton, Widget::Tool::SELECT},
+            {ui->rectSelectButton, Widget::Tool::RECT_SELECT},
+            {ui->handButton, Widget::Tool::HAND}};
+}
+
 std::vector<std::pair<QToolButton *, QColor>> QuickMenu::colorButtons() const
 {
     return {{ui->blackButton, QInkDoc::black},
@@ -65,46 +79,14 @@ std::vector<std::pair<QToolButton *, QColor>> QuickMenu::colorButtons() const
 void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
 {
     if (mainWindow) {
-        // tool buttons
-        connect(ui->penButton, &QAbstractButton::clicked, mainWindow, &MainWindow::pen);
-        connect(ui->penButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->penButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->rulerButton, &QAbstractButton::clicked, mainWindow, &MainWindow::ruler);
-        connect(ui->rulerButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->rulerButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->circleButton, &QAbstractButton::clicked, mainWindow, &MainWindow::circle);
-        connect(ui->circleButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->circleButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->eraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::eraser);
-        connect(ui->eraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->eraserButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->strokeEraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::strokeEraser);
-        connect(ui->strokeEraserButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->strokeEraserButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->rectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::rect);
-        connect(ui->rectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->rectButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->selectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::select);
-        connect(ui->selectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->selectButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->rectSelectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::rectSelect);
-        connect(ui->rectSelectButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->rectSelectButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->handButton, &QAbstractButton::clicked, mainWindow, &MainWindow::hand);
-        connect(ui->handButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->handButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->textButton, &QAbstractButton::clicked, mainWindow, &MainWindow::text);
-        connect(ui->textButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
-        connect(ui->textButton, &QAbstractButton::clicked, this, &QuickMenu::close);
+        for (const auto &[button, tool] : toolButtons()) {
+            connect(button, &QAbstractButton::clicked, mainWindow, [mainWindow, tool] {
+                mainWindow->setTool(tool);
+            });
+            connect(button, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
+            connect(button, &QAbstractButton::clicked, this, &QuickMenu::close);
+            button->setChecked(mainWindow->currentTool() == tool);
+        }
 
         for (const auto &[button, color] : colorButtons()) {
             connect(button, &QAbstractButton::clicked, mainWindow, [mainWindow, color] {
@@ -141,19 +123,6 @@ void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
 
         // close event
         connect(this, &QuickMenu::closed, mainWindow, &MainWindow::quickmenuClose);
-
-        Widget::Tool currentTool = mainWindow->currentTool();
-
-        ui->penButton->setChecked(currentTool == Widget::Tool::PEN);
-        ui->rulerButton->setChecked(currentTool == Widget::Tool::RULER);
-        ui->circleButton->setChecked(currentTool == Widget::Tool::CIRCLE);
-        ui->rectButton->setChecked(currentTool == Widget::Tool::RECT);
-        ui->textButton->setChecked(currentTool == Widget::Tool::TEXT);
-        ui->eraserButton->setChecked(currentTool == Widget::Tool::ERASER);
-        ui->strokeEraserButton->setChecked(currentTool == Widget::Tool::STROKE_ERASER);
-        ui->selectButton->setChecked(currentTool == Widget::Tool::SELECT);
-        ui->rectSelectButton->setChecked(currentTool == Widget::Tool::RECT_SELECT);
-        ui->handButton->setChecked(currentTool == Widget::Tool::HAND);
 
         ui->showGridButton->setChecked(mainWindow->showingGrid());
         ui->snapToGridButton->setChecked(mainWindow->snappingToGrid());
