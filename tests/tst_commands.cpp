@@ -6,6 +6,7 @@
 // canvas shows (its state, page buffers and size) is checked too. tst_editor checks the commands
 // on an editor alone.
 
+#include "app/canvas/pagerenderer.h"
 #include "app/canvas/widget.h"
 #include "app/ui/mainwindow.h"
 #include "app/ui/quickmenu.h"
@@ -200,6 +201,8 @@ private Q_SLOTS:
     void widgetLivesInItsScrollArea();
     void clipboardIsSharedBetweenWindows();
     void cloneShowsTheSameDocument();
+    void rendererKeepsBuffersForPagesInView();
+    void rendererRedrawsDirtyRegions();
     void windowCloses();
     void windowClosesWithUndoHistory();
     void windowOpensFilesByExtension_data();
@@ -1010,6 +1013,46 @@ void TestCommands::cloneShowsTheSameDocument()
     QCOMPARE(snapshot(second.widget->editor().selection()), snapshot(first.widget->editor().selection()));
     QVERIFY(second.widget->editor().isSelectionShown());
     QCOMPARE(second.widget->currentState(), Widget::State::SELECTED);
+}
+
+// The page buffers without a canvas: pages in view are rendered at the zoom and display scale,
+// the others keep an empty buffer.
+void TestCommands::rendererKeepsBuffersForPagesInView()
+{
+    QInkDoc::Document document;
+    document.pages.push_back(QInkDoc::Page());
+    document.pages.push_back(QInkDoc::Page());
+    PageRenderer renderer(document);
+    const PageRenderer::Settings settings{1.5, 2.0, true, 14.1732};
+
+    renderer.renderVisible(settings, 1, 1);
+    QCOMPARE(renderer.buffers().size(), size_t(3));
+    QVERIFY(renderer.buffers().at(0).isNull());
+    QCOMPARE(renderer.buffers().at(1).size(), QSize(1785, 2526)); // 595 x 842 x 1.5 x 2
+    QCOMPARE(renderer.buffers().at(1).devicePixelRatio(), 2.0);
+    QVERIFY(renderer.buffers().at(2).isNull());
+
+    renderer.insertPage(0);
+    QCOMPARE(renderer.buffers().size(), size_t(4));
+    QVERIFY(renderer.buffers().at(0).isNull());
+    renderer.removePage(0);
+    QCOMPARE(renderer.buffers().at(1).size(), QSize(1785, 2526));
+    QCOMPARE(renderer.emptyOverlay(1).size(), QSize(1785, 2526));
+}
+
+void TestCommands::rendererRedrawsDirtyRegions()
+{
+    QInkDoc::Document document;
+    PageRenderer renderer(document);
+    const PageRenderer::Settings settings{1.0, 1.0, false, 0.0};
+    renderer.renderVisible(settings, 0, 0);
+    QCOMPARE(renderer.buffers().at(0).toImage().pixelColor(105, 102), QColor(Qt::white));
+
+    document.pages[0].appendElement(strokeAt(100, 100)); // marks its dirty rect
+    QVERIFY(!document.pages[0].dirtyRect().isNull());
+    renderer.renderDirty(settings);
+    QVERIFY(document.pages[0].dirtyRect().isNull());
+    QVERIFY(renderer.buffers().at(0).toImage().pixelColor(105, 102) != QColor(Qt::white));
 }
 
 // A window closes under any QApplication, not only QInk's TabletApplication.

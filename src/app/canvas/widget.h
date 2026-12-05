@@ -15,6 +15,7 @@
 #include <QVector>
 #include <QWidget>
 
+#include "app/canvas/pagerenderer.h"
 #include "core/editing/editor.h"
 #include "core/formats/qinkdoc.h"
 #include "core/model/document.h"
@@ -254,12 +255,7 @@ private:
     bool pageVisible(size_t buffNum) const;
     size_t firstVisiblePage() const;
     size_t lastVisiblePage() const;
-    void updateBuffer(size_t i);
-    void updateBufferRegion(size_t buffNum, QRectF const &clipRect);
-    void drawGrid(QPainter &painter, size_t buffNum);
-    void drawOnBuffer(bool last = false);
-    // A transparent overlay for the page being drawn on, the size of its buffer.
-    QPixmap emptyOverlay() const;
+    PageRenderer::Settings renderSettings() const;
 
     void setPenCursor(const QString &p_resourceName);
     void setCurrentPenWidth(qreal p_penWidth);
@@ -335,7 +331,7 @@ private slots:
     ------------------------------------------------------------------------------*/
 private:
     QInkDoc::Editor m_editor;
-    std::vector<QPixmap> m_pageBuffer;
+    PageRenderer m_renderer; // renders m_editor's document: declared after it
     QPixmap m_currentPageOverlay;
 
     QColor m_currentColor;

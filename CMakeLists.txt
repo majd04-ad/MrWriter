@@ -130,6 +130,8 @@ qink_target_defaults(QInkCore)
 add_library(QInkApp STATIC
     src/app/appsettings.cpp
     src/app/appsettings.h
+    src/app/canvas/pagerenderer.cpp
+    src/app/canvas/pagerenderer.h
     src/app/canvas/widget.cpp
     src/app/canvas/widget.h
     src/app/input/penproximity.cpp

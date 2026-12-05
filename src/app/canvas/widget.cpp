@@ -33,8 +33,6 @@
 
 #define ZOOM_STEP 1.2
 
-#define RENDER_HINTS (QPainter::Antialiasing | QPainter::SmoothPixmapTransform)
-
 #include <QPainter>
 #include <QRectF>
 
@@ -87,7 +85,8 @@ void deleteSharedClipboard()
 }
 
 Widget::Widget(QScrollArea *scrollArea)
-    : m_scrollArea(scrollArea)
+    : m_renderer(m_editor.document())
+    , m_scrollArea(scrollArea)
 {
     PenProximity::watch();
     m_currentState = State::IDLE;
@@ -136,19 +135,19 @@ Widget::Widget(QScrollArea *scrollArea)
 
     // What the undo commands change in the editor, the canvas shows.
     connect(&m_editor, &QInkDoc::Editor::pageInserted, this, [this](size_t pageNum) {
-        m_pageBuffer.insert(m_pageBuffer.begin() + static_cast<long>(pageNum), QPixmap());
-        updateBuffer(pageNum);
+        m_renderer.insertPage(pageNum);
+        m_renderer.render(pageNum, renderSettings());
         resize(getWidgetGeometry().size()); // the scroll area places it
         update();
     });
     connect(&m_editor, &QInkDoc::Editor::pageRemoved, this, [this](size_t pageNum) {
-        m_pageBuffer.erase(m_pageBuffer.begin() + static_cast<long>(pageNum));
+        m_renderer.removePage(pageNum);
         updateAllPageBuffers(); // the next page moves into view, and may have no buffer yet
         resize(getWidgetGeometry().size());
         update();
     });
     connect(&m_editor, &QInkDoc::Editor::pageChanged, this, [this](size_t pageNum) {
-        updateBuffer(pageNum);
+        m_renderer.render(pageNum, renderSettings());
         resize(getWidgetGeometry().size());
     });
     connect(&m_editor, &QInkDoc::Editor::selectionShown, this, [this](bool shown) {
@@ -206,7 +205,7 @@ void Widget::cloneFrom(const Widget &other)
 {
     m_editor.document() = other.m_editor.document();
     m_editor.document().setDocName("");
-    m_pageBuffer = other.m_pageBuffer;
+    m_renderer.copyBuffersFrom(other.m_renderer);
     m_editor.selection() = other.m_editor.selection();
     m_zoom = other.m_zoom;
     m_editor.setSelectionShown(other.m_editor.isSelectionShown()); // at the zoom above
@@ -215,7 +214,12 @@ void Widget::cloneFrom(const Widget &other)
 
 const std::vector<QPixmap> &Widget::pageBuffers() const
 {
-    return m_pageBuffer;
+    return m_renderer.buffers();
+}
+
+PageRenderer::Settings Widget::renderSettings() const
+{
+    return {m_zoom, devicePixelRatio(), m_showGrid, m_gridWidth};
 }
 
 QString Widget::statusText() const
@@ -292,125 +296,13 @@ bool Widget::pageVisible(size_t buffNum) const
 
 void Widget::updateAllPageBuffers(bool force)
 {
-    if (m_pageBuffer.empty()) {
-        for (size_t pageNum = 0; pageNum < m_editor.document().pages.size(); ++pageNum) {
-            m_pageBuffer.push_back(QPixmap(0, 0));
-        }
-    }
-    for (size_t pageNum = 0; pageNum < m_editor.document().pages.size(); ++pageNum) {
-        if (pageVisible(pageNum)) {
-            if (force
-                || (m_pageBuffer.at(pageNum).width() != m_editor.document().pages.at(pageNum).pixelWidth(m_zoom, devicePixelRatio())
-                    || m_pageBuffer.at(pageNum).height() != m_editor.document().pages.at(pageNum).pixelHeight(m_zoom, devicePixelRatio()))) {
-                updateBuffer(pageNum);
-            }
-        } else {
-            m_pageBuffer.at(pageNum) = QPixmap(0, 0);
-        }
-    }
-}
-
-void Widget::updateBuffer(size_t buffNum)
-{
-    const auto &page = m_editor.document().pages.at(buffNum);
-    int pixelWidth = page.pixelWidth(m_zoom, devicePixelRatio());
-    int pixelHeight = page.pixelHeight(m_zoom, devicePixelRatio());
-    QPixmap pixmap(pixelWidth, pixelHeight);
-    pixmap.setDevicePixelRatio(devicePixelRatio());
-
-    pixmap.fill(page.backgroundColor());
-
-    QPainter painter;
-    painter.begin(&pixmap);
-    painter.setRenderHints(RENDER_HINTS);
-
-    if (m_showGrid) {
-        drawGrid(painter, buffNum);
-    }
-
-    m_editor.document().pages[buffNum].paint(painter, m_zoom);
-
-    painter.end();
-
-    m_pageBuffer.at(buffNum) = pixmap;
-}
-
-void Widget::updateBufferRegion(size_t buffNum, QRectF const &clipRect)
-{
-    QPainter painter;
-    painter.begin(&m_pageBuffer[buffNum]);
-    painter.setRenderHints(RENDER_HINTS);
-    painter.setClipRect(clipRect);
-    painter.setClipping(true);
-
-    painter.fillRect(clipRect, m_editor.document().pages.at(buffNum).backgroundColor());
-
-    if (m_showGrid) {
-        drawGrid(painter, buffNum);
-    }
-
-    QRectF paintRect = QRectF(clipRect.topLeft() / m_zoom, clipRect.bottomRight() / m_zoom);
-    m_editor.document().pages[buffNum].paint(painter, m_zoom, paintRect);
-
-    painter.end();
+    m_renderer.renderVisible(renderSettings(), firstVisiblePage(), lastVisiblePage(), force);
 }
 
 void Widget::updateAllDirtyBuffers()
 {
-    for (size_t buffNum = 0; buffNum < m_editor.document().pages.size(); ++buffNum) {
-        QRectF const &dirtyRect = m_editor.document().pages.at(buffNum).dirtyRect();
-        if (!dirtyRect.isNull()) {
-            QRectF dirtyBufferRect = QRectF(dirtyRect.topLeft() * m_zoom, dirtyRect.bottomRight() * m_zoom);
-            updateBufferRegion(buffNum, dirtyBufferRect);
-            m_editor.document().pages[buffNum].clearDirtyRect();
-        }
-    }
+    m_renderer.renderDirty(renderSettings());
     update();
-}
-
-void Widget::drawGrid(QPainter &painter, size_t buffNum)
-{
-    const auto &page = m_editor.document().pages.at(buffNum);
-    int pixelWidth = page.pixelWidth(m_zoom, devicePixelRatio());
-    int pixelHeight = page.pixelHeight(m_zoom, devicePixelRatio());
-
-    int gridPixelWidth = static_cast<int>(m_zoom * m_gridWidth * devicePixelRatio());
-
-    int numGridLinesX = static_cast<int>(pixelWidth / gridPixelWidth);
-    int numGridLinesY = static_cast<int>(pixelHeight / gridPixelWidth);
-
-    QPen pen;
-    pen.setColor(QInkDoc::gridColor);
-    pen.setCapStyle(Qt::FlatCap);
-    pen.setWidthF(0.5 * devicePixelRatioF());
-    painter.setPen(pen);
-    for (int i = 0; i < numGridLinesY; i++) {
-        painter.drawLine(QLineF(0.0, static_cast<qreal>(i + 1) * m_gridWidth * m_zoom, pixelWidth, static_cast<qreal>(i + 1) * m_gridWidth * m_zoom));
-    }
-    for (int i = 0; i < numGridLinesX; i++) {
-        painter.drawLine(QLineF(static_cast<qreal>(i + 1) * m_gridWidth * m_zoom, 0, static_cast<qreal>(i + 1) * m_gridWidth * m_zoom, pixelHeight));
-    }
-}
-
-QPixmap Widget::emptyOverlay() const
-{
-    // Like the page's buffer, so that shapes are painted in page coordinates at any display scale.
-    const QPixmap &buffer = m_pageBuffer.at(m_drawingOnPage);
-    QPixmap overlay(buffer.size());
-    overlay.setDevicePixelRatio(buffer.devicePixelRatio());
-    overlay.fill(Qt::transparent);
-    return overlay;
-}
-
-void Widget::drawOnBuffer(bool last)
-{
-    QPainter painter;
-    painter.begin(&m_pageBuffer[m_drawingOnPage]);
-#if !(defined(_WIN32) || defined(_WIN64)) // turn off antialiasing on windows to speed up drawing
-    painter.setRenderHints(RENDER_HINTS);
-#endif
-
-    m_currentStroke.paint(painter, m_zoom, last);
 }
 
 QRect Widget::getWidgetGeometry() const
@@ -425,6 +317,7 @@ void Widget::paintEvent(QPaintEvent *event)
     setPalette(p);
 
     QPainter painter(this);
+    const std::vector<QPixmap> &buffers = m_renderer.buffers();
 
     if (m_currentState == State::DRAWING) {
         // While drawing, mostly small areas around the pen are repainted, so each page copies only
@@ -432,8 +325,8 @@ void Widget::paintEvent(QPaintEvent *event)
         // the one being drawn on, so that a repaint while the pen is down shows all of them.
         const qreal dpr = devicePixelRatio();
         qreal pageTop = 0.0;
-        for (size_t i = 0; i < m_pageBuffer.size(); ++i) {
-            const QPixmap &buffer = m_pageBuffer.at(i);
+        for (size_t i = 0; i < buffers.size(); ++i) {
+            const QPixmap &buffer = buffers.at(i);
             const QRectF pageRect(0.0, pageTop, buffer.width() / dpr, buffer.height() / dpr);
             const QRectF rectTarget = pageRect.intersected(event->rect());
             if (!rectTarget.isEmpty()) {
@@ -446,18 +339,18 @@ void Widget::paintEvent(QPaintEvent *event)
         return;
     }
 
-    for (size_t i = 0; i < static_cast<size_t>(m_pageBuffer.size()); ++i) {
+    for (size_t i = 0; i < buffers.size(); ++i) {
         QRectF rectSource;
         rectSource.setTopLeft(QPointF(0.0, 0.0));
-        rectSource.setWidth(m_pageBuffer.at(i).width());
-        rectSource.setHeight(m_pageBuffer.at(i).height());
+        rectSource.setWidth(buffers.at(i).width());
+        rectSource.setHeight(buffers.at(i).height());
 
         QRectF rectTarget;
         rectTarget.setTopLeft(QPointF(0.0, 0.0));
-        rectTarget.setWidth(m_pageBuffer.at(i).width() / devicePixelRatio());
-        rectTarget.setHeight(m_pageBuffer.at(i).height() / devicePixelRatio());
+        rectTarget.setWidth(buffers.at(i).width() / devicePixelRatio());
+        rectTarget.setHeight(buffers.at(i).height() / devicePixelRatio());
 
-        painter.drawPixmap(rectTarget, m_pageBuffer.at(i), rectSource);
+        painter.drawPixmap(rectTarget, buffers.at(i), rectSource);
 
         if ((m_currentState == State::CIRCLING || m_currentState == State::RECTING || m_currentState == State::RULING) && i == m_drawingOnPage) {
             painter.drawPixmap(rectTarget, m_currentPageOverlay, rectSource);
@@ -1048,7 +941,7 @@ void Widget::startRuling(QPointF mousePos)
     m_previousMousePos = mousePos;
     m_firstMousePos = mousePos;
 
-    m_currentPageOverlay = emptyOverlay();
+    m_currentPageOverlay = m_renderer.emptyOverlay(m_drawingOnPage);
 }
 
 void Widget::continueRuling(QPointF mousePos)
@@ -1076,7 +969,7 @@ void Widget::continueRuling(QPointF mousePos)
     QPainter painter;
     painter.begin(&m_currentPageOverlay);
 #if !(defined(_WIN32) || defined(_WIN64)) // turn off antialiasing on windows to speed up drawing
-    painter.setRenderHints(RENDER_HINTS);
+    painter.setRenderHints(PageRenderer::RenderHints);
 #endif
 
     m_currentPageOverlay.fill(Qt::transparent);
@@ -1115,7 +1008,7 @@ void Widget::stopRuling(QPointF mousePos)
     QRect clipRect = scaleTrans.mapRect(m_currentStroke.points.boundingRect()).toRect();
     int clipRad = static_cast<int>(m_zoom * m_currentPenWidth / 2) + 2;
     clipRect = clipRect.normalized().adjusted(-clipRad, -clipRad, clipRad, clipRad);
-    updateBufferRegion(m_drawingOnPage, clipRect);
+    m_renderer.renderRegion(m_drawingOnPage, clipRect, renderSettings());
     update();
 }
 
@@ -1137,7 +1030,7 @@ void Widget::startCircling(QPointF mousePos)
     m_firstMousePos = mousePos;
     m_drawingOnPage = pageNum;
 
-    m_currentPageOverlay = emptyOverlay();
+    m_currentPageOverlay = m_renderer.emptyOverlay(m_drawingOnPage);
 }
 
 void Widget::continueCircling(QPointF mousePos)
@@ -1176,7 +1069,7 @@ void Widget::continueCircling(QPointF mousePos)
     QPainter painter;
     painter.begin(&m_currentPageOverlay);
 #if !(defined(_WIN32) || defined(_WIN64)) // turn off antialiasing on windows to speed up drawing
-    painter.setRenderHints(RENDER_HINTS);
+    painter.setRenderHints(PageRenderer::RenderHints);
 #endif
 
     m_currentPageOverlay.fill(Qt::transparent);
@@ -1194,7 +1087,7 @@ void Widget::stopCircling(QPointF mousePos)
     AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
     m_editor.undoStack().push(addCommand);
 
-    drawOnBuffer();
+    m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, false);
 
     m_currentState = State::IDLE;
 
@@ -1219,7 +1112,7 @@ void Widget::startRecting(QPointF mousePos)
     m_firstMousePos = mousePos;
     m_drawingOnPage = pageNum;
 
-    m_currentPageOverlay = emptyOverlay();
+    m_currentPageOverlay = m_renderer.emptyOverlay(m_drawingOnPage);
 }
 
 void Widget::continueRecting(QPointF mousePos)
@@ -1254,7 +1147,7 @@ void Widget::continueRecting(QPointF mousePos)
     QPainter painter;
     painter.begin(&m_currentPageOverlay);
 #if !(defined(_WIN32) || defined(_WIN64)) // turn off antialiasing on windows to speed up drawing
-    painter.setRenderHints(RENDER_HINTS);
+    painter.setRenderHints(PageRenderer::RenderHints);
 #endif
 
     m_currentPageOverlay.fill(Qt::transparent);
@@ -1272,7 +1165,7 @@ void Widget::stopRecting(QPointF mousePos)
     AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
     m_editor.undoStack().push(addCommand);
 
-    drawOnBuffer();
+    m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, false);
 
     m_currentState = State::IDLE;
 
@@ -1477,7 +1370,7 @@ void Widget::startStrokePart(QPointF pagePos, qreal pressure)
 void Widget::finishStrokePart()
 {
     m_currentStroke.finalize();
-    drawOnBuffer();
+    m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, false);
     m_finishedStrokes.push_back(m_currentStroke);
     m_penOnDrawingPage = false;
 }
@@ -1515,7 +1408,7 @@ void Widget::continueDrawing(QPointF mousePos, qreal pressure)
         }
         m_currentStroke.points.append(pointAt(t1));
         m_currentStroke.pressures.append(pressureAt(t1));
-        drawOnBuffer(true);
+        m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, true);
 
         const QPointF drawnFrom = m_previousMousePos + t0 * (mousePos - m_previousMousePos);
         const QPointF drawnTo = m_previousMousePos + t1 * (mousePos - m_previousMousePos);
@@ -1901,7 +1794,7 @@ void Widget::newFile()
     letGoSelection();
 
     m_editor.document() = QInkDoc::Document();
-    m_pageBuffer.clear();
+    m_renderer.clear();
     m_editor.undoStack().clear();
     updateAllPageBuffers();
     QRect widgetGeometry = getWidgetGeometry();
@@ -2154,7 +2047,7 @@ void Widget::setPenCursor(const QString &p_resourceName)
 void Widget::setDocument(const QInkDoc::Document &newDocument)
 {
     m_editor.setDocument(newDocument);
-    m_pageBuffer.clear();
+    m_renderer.clear();
     m_zoom = 0.0; // otherwise zoomTo() doesn't do anything if zoom == newZoom
     zoomFitWidth();
     pageFirst();
