@@ -187,6 +187,7 @@ private Q_SLOTS:
     void shapesStayOnPage_data();
     void shapesStayOnPage();
     void otherPagesStayVisibleWhileDrawing();
+    void pagesFillTheirPlace();
     void quickMenuIsPopupAtPen_data();
     void quickMenuIsPopupAtPen();
     void windowClosesWithQuickMenuOpen();
@@ -784,8 +785,25 @@ void TestCommands::otherPagesStayVisibleWhileDrawing()
     const QImage image = canvas.widget->grab().toImage();
     canvas.pen(QEvent::MouseButtonRelease, {100, 900});
 
-    QCOMPARE(image.pixelColor(100, 900), QInkDoc::yellow); // under the pen
-    QCOMPARE(image.pixelColor(300, 1050), QInkDoc::yellow); // away from the pen
+    const qreal scale = image.devicePixelRatio(); // the image has device pixels
+    QCOMPARE(image.pixelColor((QPointF(100, 900) * scale).toPoint()), QInkDoc::yellow); // under the pen
+    QCOMPARE(image.pixelColor((QPointF(300, 1050) * scale).toPoint()), QInkDoc::yellow); // away from the pen
+}
+
+void TestCommands::pagesFillTheirPlace()
+{
+    // Each page's buffer covers the page's whole place on the canvas, at any display scale (ctest
+    // runs these tests at 125% too). At 125%, buffers of 595 by 842 pixels used to cover only 476
+    // by 674 points of an A4 page, cutting off its right and bottom.
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.page(0).setBackgroundColor(QInkDoc::yellow);
+    canvas.widget->updateAllPageBuffers(true);
+
+    const QImage image = canvas.widget->grab().toImage();
+    const qreal scale = image.devicePixelRatio();
+    QCOMPARE(image.pixelColor((QPointF(593, 300) * scale).toPoint()), QInkDoc::yellow); // right edge
+    QCOMPARE(image.pixelColor((QPointF(300, 840) * scale).toPoint()), QInkDoc::yellow); // bottom edge
 }
 
 // Not an undo command either: the quick menu (right click, or the pen's side button) is a popup of

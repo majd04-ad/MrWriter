@@ -17,3 +17,7 @@ qink_add_test(tst_xopp QInkCore)
 qink_add_test(tst_commands QInkApp)
 qink_add_test(tst_settings QInkApp)
 target_sources(tst_commands PRIVATE cursors.qrc)
+
+# The canvas again at a display scale of 125%, where a pixel is not a whole number of points.
+add_test(NAME tst_commands_scaled COMMAND tst_commands)
+set_tests_properties(tst_commands_scaled PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.25")

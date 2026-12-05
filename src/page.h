@@ -24,8 +24,10 @@ public:
     qreal width() const;
     qreal height() const;
 
-    int pixelHeight(const qreal zoom, int devicePixelRatio = 1) const;
-    int pixelWidth(const qreal zoom, int devicePixelRatio = 1) const;
+    // The size of the page in pixels at the given zoom and display scale (device pixel ratio, such
+    // as 1.25 at 125%), rounded up so that a buffer of that size covers the whole page.
+    int pixelHeight(const qreal zoom, qreal devicePixelRatio = 1.0) const;
+    int pixelWidth(const qreal zoom, qreal devicePixelRatio = 1.0) const;
 
     void setWidth(qreal width);
     void setHeight(qreal height);

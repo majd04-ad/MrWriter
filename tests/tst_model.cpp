@@ -75,6 +75,7 @@ class TestModel : public QObject
 
 private Q_SLOTS:
     void pageDefaults();
+    void pagePixelSizeAtFractionalScale();
     void pageIgnoresNonPositiveSizes();
     void pageElementOrder();
     void pageTracksDirtyRect();
@@ -105,8 +106,18 @@ void TestModel::pageDefaults()
     QCOMPARE(page.height(), 842.0);
     QCOMPARE(page.backgroundColor(), QColor(255, 255, 255));
     QVERIFY(page.elements().empty());
-    QCOMPARE(page.pixelWidth(1.5), 892);
+    QCOMPARE(page.pixelWidth(1.5), 893); // 892.5, rounded up
     QCOMPARE(page.pixelHeight(1.5, 2), 2526);
+}
+
+void TestModel::pagePixelSizeAtFractionalScale()
+{
+    // At a display scale of 125%, a page buffer needs 1.25 pixels per point, rounded up so that it
+    // covers the whole page: 595 by 842 points are 743.75 by 1052.5 pixels.
+    Page page;
+    QCOMPARE(page.pixelWidth(1.0, 1.25), 744);
+    QCOMPARE(page.pixelHeight(1.0, 1.25), 1053);
+    QCOMPARE(page.pixelWidth(2.0, 1.5), 1785);
 }
 
 void TestModel::pageIgnoresNonPositiveSizes()

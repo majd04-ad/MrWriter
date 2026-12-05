@@ -8,6 +8,7 @@
 #include "tools.h"
 #include <QDebug>
 
+#include <cmath>
 #include <memory>
 
 namespace QInkDoc
@@ -55,14 +56,14 @@ qreal Page::width() const
     return m_width;
 }
 
-int Page::pixelHeight(const qreal zoom, int devicePixelRatio) const
+int Page::pixelHeight(const qreal zoom, qreal devicePixelRatio) const
 {
-    return static_cast<int>(m_height * zoom * devicePixelRatio);
+    return static_cast<int>(std::ceil(m_height * zoom * devicePixelRatio));
 }
 
-int Page::pixelWidth(const qreal zoom, int devicePixelRatio) const
+int Page::pixelWidth(const qreal zoom, qreal devicePixelRatio) const
 {
-    return static_cast<int>(m_width * zoom * devicePixelRatio);
+    return static_cast<int>(std::ceil(m_width * zoom * devicePixelRatio));
 }
 
 void Page::setHeight(qreal height)
