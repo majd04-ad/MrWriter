@@ -319,7 +319,8 @@ void TestInput::oneFingerScrolls()
 
 void TestInput::twoFingersScroll()
 {
-    // Two fingers drag the view too (Qt's pan gesture on the scroll area), and never draw.
+    // Two fingers never draw. Where Qt makes them a pan gesture of the scroll area (not on macOS,
+    // which has no touch screens), they drag the view too.
     Window w;
     w.canvas->pageAddEnd();
     w.verticalScrollBar()->setValue(500);
@@ -330,8 +331,10 @@ void TestInput::twoFingersScroll()
     QTest::touchEvent(w.canvas, screen).move(0, QPoint(100, 600), w.canvas).move(1, QPoint(150, 600), w.canvas);
     QTest::touchEvent(w.canvas, screen).release(0, QPoint(100, 600), w.canvas).release(1, QPoint(150, 600), w.canvas);
 
-    QVERIFY(w.verticalScrollBar()->value() > 500);
     QVERIFY(w.elements().empty());
+#ifndef Q_OS_MACOS
+    QVERIFY(w.verticalScrollBar()->value() > 500);
+#endif
 }
 
 void TestInput::textToolEditsTextItTouches()
