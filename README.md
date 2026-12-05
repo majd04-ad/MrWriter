@@ -7,7 +7,7 @@
 > **QInk is based on [MrWriter](https://github.com/unruhschuh/MrWriter) by Thomas Leitz.** It began
 > as a fork to modernize MrWriter and was renamed QInk.
 >
-> **QInk is alpha software:** expect bugs, and keep backups of your documents.
+> **QInk is beta software:** expect bugs, and keep backups of your documents.
 
 ## About
 
