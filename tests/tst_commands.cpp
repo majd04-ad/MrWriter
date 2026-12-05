@@ -197,6 +197,10 @@ private Q_SLOTS:
     void dragTheSelection();
     void textGoesOnThePageItWasStartedOn();
     void textIsOneUndoStep();
+    void editsMarkTheDocumentModified_data();
+    void editsMarkTheDocumentModified();
+    void undoingToTheSavedStateIsUnmodified();
+    void windowShowsUnsavedChanges();
     void pageChangesEndTextEditing_data();
     void pageChangesEndTextEditing();
     void removingThePageOfTheSelection();
@@ -1125,6 +1129,125 @@ void TestCommands::cloneOfWindowWritingText()
     second.widget->cloneFrom(*first.widget);
     QCOMPARE(second.widget->currentState(), State::IDLE);
     QCOMPARE(first.widget->currentState(), State::TEXTING);
+}
+
+// Every edit of an unchanged document makes it modified, so that closing the window asks to save
+// it, and undoing the edit makes it unmodified again.
+void TestCommands::editsMarkTheDocumentModified_data()
+{
+    QTest::addColumn<QString>("edit");
+    for (const char *edit : {"draw", "delete", "cut", "to the back", "color", "width", "pattern", "font", "rotate", "move", "add page", "paste"}) {
+        QTest::newRow(edit) << QString::fromLatin1(edit);
+    }
+}
+
+void TestCommands::editsMarkTheDocumentModified()
+{
+    QFETCH(QString, edit);
+
+    Canvas canvas;
+    QInkDoc::Editor &editor = canvas.widget->editor();
+    QVERIFY(!editor.isModified());
+    const int clean = canvas.stack().index();
+    const auto select = [&] {
+        canvas.select(QRectF(0, 0, 600, 800));
+        QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+    };
+
+    if (edit == u"draw") {
+        canvas.widget->zoomTo(1.0);
+        canvas.draw({{100, 100}, {200, 150}});
+    } else if (edit == u"delete") {
+        select();
+        canvas.widget->deleteSlot();
+    } else if (edit == u"cut") {
+        select();
+        canvas.widget->cut();
+    } else if (edit == u"to the back") {
+        select();
+        canvas.widget->toTheBack();
+    } else if (edit == u"color") {
+        select();
+        canvas.widget->setPenColor(QInkDoc::red);
+    } else if (edit == u"width") {
+        select();
+        canvas.widget->setPenWidth(5.67);
+    } else if (edit == u"pattern") {
+        select();
+        canvas.widget->setPenPattern(QInkDoc::dashLinePattern);
+    } else if (edit == u"font") {
+        select();
+        QFont font;
+        font.setPointSizeF(30);
+        canvas.widget->setPenFont(font);
+    } else if (edit == u"rotate") {
+        select();
+        canvas.widget->rotateSelection(30);
+    } else if (edit == u"move") {
+        select();
+        canvas.stack().push(new TransformSelectionCommand(&editor, 0, QTransform::fromTranslate(10, 10)));
+    } else if (edit == u"add page") {
+        canvas.widget->pageAddEnd();
+    } else {
+        Widget::clipboard() = QInkDoc::Editor::textSelection(QStringLiteral("pasted"));
+        canvas.widget->paste();
+    }
+    canvas.widget->letGoSelection();
+    QVERIFY(editor.isModified());
+
+    while (canvas.stack().index() > clean) {
+        canvas.stack().undo();
+    }
+    QVERIFY(!editor.isModified());
+}
+
+// After saving, undoing a change makes the document differ from its file, and redoing it makes it
+// the same again.
+void TestCommands::undoingToTheSavedStateIsUnmodified()
+{
+    Canvas canvas{QString()};
+    QInkDoc::Editor &editor = canvas.widget->editor();
+    canvas.widget->zoomTo(1.0);
+    canvas.draw({{100, 100}, {200, 150}});
+    QVERIFY(editor.isModified());
+    editor.setSaved();
+    QVERIFY(!editor.isModified());
+    canvas.stack().undo();
+    QVERIFY(editor.isModified());
+    canvas.stack().redo();
+    QVERIFY(!editor.isModified());
+
+    // An imported document is modified until it is saved as a QInk document, with or without undo
+    // steps.
+    QInkDoc::Document imported;
+    imported.setDocumentChanged(true);
+    canvas.widget->setDocument(imported);
+    QVERIFY(editor.isModified());
+}
+
+// The window's title marks unsaved changes as they are made, saved and undone.
+void TestCommands::windowShowsUnsavedChanges()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("note.qink"));
+    QVERIFY(QFile::copy(dataFile(QStringLiteral("MrWriter.moj")), fileName));
+
+    MainWindow window;
+    QVERIFY(window.loadFile(fileName));
+    auto widget = window.findChild<Widget *>();
+    QVERIFY(!window.isWindowModified());
+
+    QInkDoc::Selection selection;
+    selection.setSelectionPolygon(QPolygonF(QRectF(0, 0, 600, 800)));
+    widget->editor().undoStack().push(new CreateSelectionCommand(&widget->editor(), 0, selection));
+    widget->deleteSlot();
+    QVERIFY(window.isWindowModified());
+
+    QVERIFY(window.saveFile());
+    QVERIFY(!window.isWindowModified());
+    widget->undo();
+    QVERIFY(window.isWindowModified());
 }
 
 void TestCommands::shapePreviewFollowsThePen()

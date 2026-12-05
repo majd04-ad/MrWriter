@@ -32,8 +32,6 @@ void PenTool::press(const ToolEvent &event)
 {
     m_updateTimer.start();
 
-    m_host.documentModified();
-
     m_updateRect = QRect();
 
     const QInkDoc::PageLayout layout = m_host.pageLayout();

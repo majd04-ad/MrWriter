@@ -127,8 +127,6 @@ void TextTool::finish()
         auto addElem = new AddElementCommand(&m_host.editor(), m_pageNum, m_text.clone());
         m_host.editor().undoStack().push(addElem);
         m_host.updateCanvas();
-
-        m_host.documentModified();
     }
 
     if (m_editingExisting) {

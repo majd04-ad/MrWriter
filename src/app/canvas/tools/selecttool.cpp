@@ -126,7 +126,6 @@ void SelectionTransformTool::press(const ToolEvent &event)
     if (grabZone == GrabZone::None) {
         return;
     }
-    m_host.documentModified();
     const QInkDoc::PageLayout layout = m_host.pageLayout();
 
     if (grabZone == GrabZone::Move) {

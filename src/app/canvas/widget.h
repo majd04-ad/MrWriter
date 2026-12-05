@@ -182,8 +182,6 @@ signals:
     void clipboardChanged();
     void statusTextChanged(const QString &text);
 
-    void modified();
-
     void quickmenu(QPointF pos); // pos: where the pen is, on the canvas
 
     /*******************************************************************************
@@ -233,7 +231,6 @@ private:
     void updateCanvas(const QRect &rect) override;
     void renderDirtyPages() override;
     void scrollBy(QPoint delta) override;
-    void documentModified() override;
     void setStatusText(const QString &text) override;
     void setInputEnabled(bool enabled) override;
 

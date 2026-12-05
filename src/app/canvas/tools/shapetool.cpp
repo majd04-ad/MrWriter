@@ -47,8 +47,6 @@ QPointF ShapeTool::snapped(QPointF pagePos) const
 
 void ShapeTool::press(const ToolEvent &event)
 {
-    m_host.documentModified();
-
     m_pageNum = m_host.pageLayout().pageAt(event.pos.y());
     m_firstMousePos = event.pos;
 

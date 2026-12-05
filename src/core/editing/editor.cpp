@@ -12,6 +12,7 @@ namespace QInkDoc
 Editor::Editor(QObject *parent)
     : QObject(parent)
 {
+    connect(&m_undoStack, &QUndoStack::cleanChanged, this, &Editor::modifiedChanged);
 }
 
 Editor::~Editor()
@@ -33,6 +34,7 @@ void Editor::setDocument(const Document &document)
 {
     m_document = document;
     m_undoStack.clear();
+    emit modifiedChanged(); // whether or not the undo stack was clean, the document may differ
 }
 
 Selection &Editor::selection()
@@ -59,6 +61,18 @@ void Editor::setSelectionShown(bool shown)
 QUndoStack &Editor::undoStack()
 {
     return m_undoStack;
+}
+
+bool Editor::isModified() const
+{
+    return m_document.documentChanged() || !m_undoStack.isClean();
+}
+
+void Editor::setSaved()
+{
+    m_document.setDocumentChanged(false);
+    m_undoStack.setClean();
+    emit modifiedChanged();
 }
 
 bool Editor::selectAll(size_t pageNum)
@@ -95,7 +109,6 @@ void Editor::paste(const Selection &elements, size_t pageNum, QPointF offset)
     releaseSelection();
     m_undoStack.push(new PasteCommand(this, pasted));
     m_undoStack.endMacro();
-    m_document.setDocumentChanged(true);
 }
 
 void Editor::cut(Selection &clipboard)

@@ -339,7 +339,7 @@ bool Document::isFromNewerVersion() const
     return m_fromNewerVersion;
 }
 
-bool Document::documentChanged()
+bool Document::documentChanged() const
 {
     return m_documentChanged;
 }

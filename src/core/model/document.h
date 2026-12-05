@@ -36,7 +36,9 @@ public:
 
     QString path();
 
-    bool documentChanged();
+    // Changed outside of its undo history: imported, or read from a file QInk saves differently,
+    // and not saved since. Edits are tracked by the undo stack (Editor::isModified()).
+    bool documentChanged() const;
     void setDocumentChanged(bool changed);
 
     std::vector<QInkDoc::Page> pages;

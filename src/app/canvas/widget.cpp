@@ -343,12 +343,6 @@ void Widget::scrollBy(QPoint delta)
     m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value() + delta.y());
 }
 
-void Widget::documentModified()
-{
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-}
-
 void Widget::setStatusText(const QString &text)
 {
     m_statusText = text;
@@ -668,14 +662,11 @@ void Widget::newFile()
 {
     finishEditing();
 
-    m_editor.document() = QInkDoc::Document();
+    m_editor.setDocument(QInkDoc::Document());
     m_renderer.clear();
-    m_editor.undoStack().clear();
     updateAllPageBuffers();
     QRect widgetGeometry = getWidgetGeometry();
     resize(widgetGeometry.width(), widgetGeometry.height());
-
-    emit modified();
 
     update();
 }
@@ -826,8 +817,6 @@ void Widget::pageAddBefore()
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, pageNum);
     m_editor.undoStack().push(addPageCommand);
     update();
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
 }
 
 void Widget::pageAddAfter()
@@ -837,9 +826,6 @@ void Widget::pageAddAfter()
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, pageNum);
     m_editor.undoStack().push(addPageCommand);
     update();
-    m_editor.document().setDocumentChanged(true);
-
-    emit modified();
 }
 
 void Widget::pageAddBeginning()
@@ -848,9 +834,6 @@ void Widget::pageAddBeginning()
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, 0);
     m_editor.undoStack().push(addPageCommand);
     update();
-    m_editor.document().setDocumentChanged(true);
-
-    emit modified();
 }
 
 void Widget::pageAddEnd()
@@ -859,9 +842,6 @@ void Widget::pageAddEnd()
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, m_editor.document().pages.size());
     m_editor.undoStack().push(addPageCommand);
     update();
-    m_editor.document().setDocumentChanged(true);
-
-    emit modified();
 }
 
 void Widget::pageRemove()
@@ -872,8 +852,6 @@ void Widget::pageRemove()
         RemovePageCommand *removePageCommand = new RemovePageCommand(&m_editor, pageNum);
         m_editor.undoStack().push(removePageCommand);
         update();
-        m_editor.document().setDocumentChanged(true);
-        emit modified();
     }
 }
 
@@ -966,7 +944,6 @@ void Widget::pasteSelection(const QInkDoc::Selection &elements)
     }
 
     m_editor.paste(elements, pageNum, offset);
-    emit modified();
 }
 
 void Widget::pasteImage()
@@ -1158,9 +1135,6 @@ void Widget::dropEvent(QDropEvent *event)
         PasteCommand *pasteCommand = new PasteCommand(&m_editor, tmpSelection);
         m_editor.undoStack().push(pasteCommand);
         m_editor.undoStack().endMacro();
-
-        m_editor.document().setDocumentChanged(true);
-        emit modified();
 
         update();
 

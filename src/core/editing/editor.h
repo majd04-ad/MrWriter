@@ -43,6 +43,12 @@ public:
 
     QUndoStack &undoStack();
 
+    // Whether the document differs from its file: an undo step was done or undone since it was
+    // saved, or it was imported and not yet saved as a QInk document. Every edit is an undo step.
+    bool isModified() const;
+    // The document was just saved: it is unmodified until the next edit, undo or redo.
+    void setSaved();
+
     // Edits as the user makes them: each is one undo step, or does nothing.
     // Selects every element on a page; false, changing nothing, if the page has none.
     bool selectAll(size_t pageNum);
@@ -71,6 +77,7 @@ signals:
     void pageRemoved(size_t pageNum);
     void pageChanged(size_t pageNum); // its size or background color
     void selectionShown(bool shown);
+    void modifiedChanged();
 
 private:
     Document m_document;

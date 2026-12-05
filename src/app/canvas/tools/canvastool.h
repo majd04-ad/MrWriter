@@ -70,8 +70,6 @@ public:
     virtual void renderDirtyPages() = 0;
     // Moves the view over the canvas by delta, as its scroll bars would.
     virtual void scrollBy(QPoint delta) = 0;
-    // Marks the document as changed, for the window title and saving.
-    virtual void documentModified() = 0;
     // Shows a line about the tool's work in the status bar, such as a selection's angle.
     virtual void setStatusText(const QString &text) = 0;
     // Whether the canvas acts on the pen and mouse: not while a tool's editor or the quick menu is

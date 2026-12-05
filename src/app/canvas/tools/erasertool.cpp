@@ -172,8 +172,6 @@ void EraserTool::erase(QPointF mousePos, bool wholeStrokes)
     }
 
     if (strokesToDelete.size() > 0) {
-        m_host.documentModified();
-
         std::sort(strokesToDelete.begin(), strokesToDelete.end(), std::greater<>());
         for (size_t i = 0; i < strokesToDelete.size(); ++i) {
             RemoveElementCommand *removeCommand = new RemoveElementCommand(&m_host.editor(), pageNum, strokesToDelete[i]);

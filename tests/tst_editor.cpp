@@ -377,7 +377,7 @@ void TestEditor::pasteMovesACopyAndLetsGoOfTheSelection()
 
     two.editor.paste(clipboard, 0, QPointF(-100, 50));
     QCOMPARE(two.editor.undoStack().count(), steps + 1);
-    QVERIFY(two.editor.document().documentChanged());
+    QVERIFY(two.editor.isModified());
     QCOMPARE(two.elements().size(), size_t(2)); // the selected stroke is back on its page
     QVERIFY(two.editor.isSelectionShown());
     QCOMPARE(two.editor.selection().pageNum(), size_t(0));

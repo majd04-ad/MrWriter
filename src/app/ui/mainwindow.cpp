@@ -75,7 +75,7 @@ MainWindow::MainWindow(QWidget *parent)
     // Page adds and removals, and their undo and redo, all go through the undo stack.
     connect(&m_mainWidget->editor().undoStack(), &QUndoStack::indexChanged, this, &MainWindow::updatePageActions);
 
-    connect(m_mainWidget, &Widget::modified, this, &MainWindow::modified);
+    connect(&m_mainWidget->editor(), &QInkDoc::Editor::modifiedChanged, this, &MainWindow::modified);
 
     connect(m_mainWidget, &Widget::quickmenu, this, &MainWindow::quickmenu);
 
@@ -768,7 +768,7 @@ bool MainWindow::saveFileAs()
     m_mainWidget->finishEditing();
 
     if (m_mainWidget->editor().document().saveQInk(fileName)) {
-        modified();
+        m_mainWidget->editor().setSaved(); // tells modified()
         setTitle();
         return true;
     } else {
@@ -797,7 +797,7 @@ bool MainWindow::saveFile()
     m_mainWidget->finishEditing();
 
     if (m_mainWidget->editor().document().saveQInk(fileName)) {
-        modified();
+        m_mainWidget->editor().setSaved(); // tells modified()
         setTitle();
         return true;
     } else {
@@ -1016,7 +1016,7 @@ void MainWindow::font()
 
 void MainWindow::modified()
 {
-    setWindowModified(m_mainWidget->editor().document().documentChanged());
+    setWindowModified(m_mainWidget->editor().isModified());
     updatePageActions();
 }
 
@@ -1215,7 +1215,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 bool MainWindow::maybeSave()
 {
-    if (m_mainWidget->editor().document().documentChanged()) {
+    if (m_mainWidget->editor().isModified()) {
         QMessageBox::StandardButton ret;
         ret = QMessageBox::warning(this,
                                    tr("Application"),
