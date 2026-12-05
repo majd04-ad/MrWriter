@@ -6,6 +6,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFontDialog>
 #include <QInputDialog>
 #include <QMenuBar>
@@ -830,7 +831,7 @@ void MainWindow::openFile()
         dir = mainWidget->m_currentDocument.path();
     }
 
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open MOJ"), dir, tr("MrWriter Files (*.moj)"));
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open"), dir, tr("QInk Files (*.qink *.moj)"));
 
     if (fileName.isNull()) {
         return;
@@ -861,8 +862,8 @@ QString MainWindow::askForFileName()
     dir.append(dateTime.toString("yyyy-MM-dd"));
     dir.append("-Note-");
     dir.append(dateTime.toString("HH-mm"));
-    dir.append(".moj");
-    QString fileName = QFileDialog::getSaveFileName(this, tr("Save MOJ"), dir, tr("MrWriter Files (*.moj)"));
+    dir.append(".qink");
+    QString fileName = QFileDialog::getSaveFileName(this, tr("Save"), dir, tr("QInk Files (*.qink)"));
 
     return fileName;
 }
@@ -896,7 +897,7 @@ bool MainWindow::saveFile()
         dir = mainWidget->m_currentDocument.path();
         dir.append('/');
         dir.append(mainWidget->m_currentDocument.docName());
-        dir.append(".moj");
+        dir.append(".qink");
         fileName = dir;
     }
 
@@ -1541,12 +1542,24 @@ void MainWindow::maximize()
     showMaximized();
 }
 
-bool MainWindow::loadXOJ(QString fileName)
+bool MainWindow::loadFile(const QString &fileName)
+{
+    const QString suffix = QFileInfo(fileName).suffix();
+    if (suffix.compare(u"qink", Qt::CaseInsensitive) == 0 || suffix.compare(u"moj", Qt::CaseInsensitive) == 0) {
+        return loadQInk(fileName);
+    }
+    if (suffix.compare(u"xoj", Qt::CaseInsensitive) == 0) {
+        return loadXOJ(fileName);
+    }
+    return false;
+}
+
+bool MainWindow::loadXOJ(const QString &fileName)
 {
     return mainWidget->m_currentDocument.loadXOJ(fileName);
 }
 
-bool MainWindow::loadQInk(QString fileName)
+bool MainWindow::loadQInk(const QString &fileName)
 {
     const bool loaded = mainWidget->m_currentDocument.loadQInk(fileName);
     if (loaded && mainWidget->m_currentDocument.isFromNewerVersion()) {

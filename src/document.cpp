@@ -252,7 +252,7 @@ bool Document::loadQInk(QString fileName)
 
     QXmlStreamReader reader;
 
-    // check if it is a gzipped moj
+    // check if it is gzipped
     QByteArray s = file.read(2);
     if (s.size() == 2) {
         if (s.at(0) == static_cast<char>(0x1f) && s.at(1) == static_cast<char>(0x8b)) {
@@ -277,7 +277,8 @@ bool Document::loadQInk(QString fileName)
 
     while (!reader.atEnd()) {
         reader.readNext();
-        if (reader.name() == u"MrWriter" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        // The root element: QInk, or MrWriter in files saved before the rename.
+        if ((reader.name() == u"QInk" || reader.name() == u"MrWriter") && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
             const int docVersion = attributes.value("docversion").toInt();
             if (docVersion > DOC_VERSION) {
@@ -357,14 +358,14 @@ bool Document::saveQInk(QString fileName)
     writer.setAutoFormatting(true);
 
     writer.writeStartDocument("1.0", false);
-    writer.writeStartElement("MrWriter");
+    writer.writeStartElement(QStringLiteral("QInk"));
     const QString version = QStringLiteral("%1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION);
     writer.writeAttribute(QXmlStreamAttribute("version", version));
     QString docVersion = QString::number(DOC_VERSION);
     writer.writeAttribute(QXmlStreamAttribute("docversion", docVersion));
 
     writer.writeStartElement("title");
-    writer.writeCharacters("MrWriter document - see https://github.com/majd04-ad/MrWriter");
+    writer.writeCharacters(QStringLiteral(PRODUCT_NAME " document - see " PRODUCT_URL));
     writer.writeEndElement();
 
     for (size_t i = 0; i < pages.size(); ++i) {

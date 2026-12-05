@@ -122,14 +122,14 @@ class TestFileFormat : public QObject
 private Q_SLOTS:
     void loadSampleDocuments_data();
     void loadSampleDocuments();
-    void mojRoundTripPreservesSampleDocuments_data();
-    void mojRoundTripPreservesSampleDocuments();
-    void mojSaveIsStable();
-    void mojDocumentVersion_data();
-    void mojDocumentVersion();
-    void mojSaveWritesDocumentVersion();
-    void mojSaveWritesAppVersion();
-    void mojRoundTripPreservesAllElementTypes();
+    void qinkRoundTripPreservesSampleDocuments_data();
+    void qinkRoundTripPreservesSampleDocuments();
+    void qinkSaveIsStable();
+    void qinkDocumentVersion_data();
+    void qinkDocumentVersion();
+    void qinkSaveWritesDocumentVersion();
+    void qinkSaveWritesAppVersion();
+    void qinkRoundTripPreservesAllElementTypes();
     void xojRoundTripPreservesStrokes();
     void loadFailsForMissingFile();
     void copyKeepsDocumentState();
@@ -174,12 +174,12 @@ void TestFileFormat::loadSampleDocuments()
     }
 }
 
-void TestFileFormat::mojRoundTripPreservesSampleDocuments_data()
+void TestFileFormat::qinkRoundTripPreservesSampleDocuments_data()
 {
     loadSampleDocuments_data();
 }
 
-void TestFileFormat::mojRoundTripPreservesSampleDocuments()
+void TestFileFormat::qinkRoundTripPreservesSampleDocuments()
 {
     QFETCH(QString, file);
 
@@ -216,7 +216,7 @@ void TestFileFormat::mojRoundTripPreservesSampleDocuments()
     QCOMPARE(reloaded.path(), dir.path());
 }
 
-void TestFileFormat::mojSaveIsStable()
+void TestFileFormat::qinkSaveIsStable()
 {
     // Saving a reloaded document must produce byte-identical XML.
     Document doc;
@@ -237,20 +237,27 @@ void TestFileFormat::mojSaveIsStable()
     QCOMPARE(decompressedFile(second), firstXml);
 }
 
-void TestFileFormat::mojDocumentVersion_data()
+void TestFileFormat::qinkDocumentVersion_data()
 {
+    QTest::addColumn<QString>("root");
     QTest::addColumn<QString>("attribute");
     QTest::addColumn<bool>("newer");
 
-    // Upstream wrote docversion 1 in 2015 and 0 from 2016 on, for the same format.
-    QTest::newRow("no docversion") << QString() << false;
-    QTest::newRow("docversion 0, 2016 on") << QStringLiteral(" docversion=\"0\"") << false;
-    QTest::newRow("docversion 1, 2015 and now") << QStringLiteral(" docversion=\"1\"") << false;
-    QTest::newRow("docversion 2, newer") << QStringLiteral(" docversion=\"2\"") << true;
+    // Upstream MrWriter wrote docversion 1 in 2015 and 0 from 2016 on, for the same format. QInk
+    // writes 2, with the root element named QInk instead of MrWriter, and reads both.
+    const QString mrWriter = QStringLiteral("MrWriter");
+    const QString qink = QStringLiteral("QInk");
+    QTest::newRow("MrWriter, no docversion") << mrWriter << QString() << false;
+    QTest::newRow("MrWriter, docversion 0, 2016 on") << mrWriter << QStringLiteral(" docversion=\"0\"") << false;
+    QTest::newRow("MrWriter, docversion 1, 2015 on") << mrWriter << QStringLiteral(" docversion=\"1\"") << false;
+    QTest::newRow("QInk, docversion 2, now") << qink << QStringLiteral(" docversion=\"2\"") << false;
+    QTest::newRow("QInk, docversion 3, newer") << qink << QStringLiteral(" docversion=\"3\"") << true;
+    QTest::newRow("MrWriter, docversion 3, newer") << mrWriter << QStringLiteral(" docversion=\"3\"") << true;
 }
 
-void TestFileFormat::mojDocumentVersion()
+void TestFileFormat::qinkDocumentVersion()
 {
+    QFETCH(QString, root);
     QFETCH(QString, attribute);
     QFETCH(bool, newer);
 
@@ -260,11 +267,11 @@ void TestFileFormat::mojDocumentVersion()
     QFile file(fileName);
     QVERIFY(file.open(QIODevice::WriteOnly));
     file.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-                              "<MrWriter version=\"9.9.9\"%1>\n"
+                              "<%1 version=\"9.9.9\"%2>\n"
                               "<page width=\"595\" height=\"842\"><background type=\"solid\" color=\"#ffffffff\" style=\"plain\"/>"
                               "<layer/></page>\n"
-                              "</MrWriter>\n")
-                   .arg(attribute)
+                              "</%1>\n")
+                   .arg(root, attribute)
                    .toUtf8());
     file.close();
 
@@ -278,7 +285,7 @@ void TestFileFormat::mojDocumentVersion()
     QVERIFY(!doc.isFromNewerVersion());
 }
 
-void TestFileFormat::mojSaveWritesDocumentVersion()
+void TestFileFormat::qinkSaveWritesDocumentVersion()
 {
     Document doc;
     QVERIFY(doc.loadQInk(dataFile(QStringLiteral("pen_button_menu.moj"))));
@@ -288,13 +295,17 @@ void TestFileFormat::mojSaveWritesDocumentVersion()
     const QString saved = dir.filePath(QStringLiteral("saved.moj"));
     QVERIFY(doc.saveQInk(saved));
 
-    QVERIFY(decompressedFile(saved).contains("docversion=\"1\""));
+    const QByteArray xml = decompressedFile(saved);
+    QVERIFY(xml.contains("<QInk version="));
+    QVERIFY(xml.contains("docversion=\"2\""));
+    QVERIFY(xml.contains("</QInk>"));
+    QVERIFY(!xml.contains("MrWriter"));
     Document reloaded;
     QVERIFY(reloaded.loadQInk(saved));
     QVERIFY(!reloaded.isFromNewerVersion());
 }
 
-void TestFileFormat::mojSaveWritesAppVersion()
+void TestFileFormat::qinkSaveWritesAppVersion()
 {
     Document doc;
     QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
@@ -304,12 +315,12 @@ void TestFileFormat::mojSaveWritesAppVersion()
     const QString saved = dir.filePath(QStringLiteral("saved.moj"));
     QVERIFY(doc.saveQInk(saved));
 
-    // The MrWriter version that saved the file, as major.minor.patch.
+    // The QInk version that saved the file, as major.minor.patch.
     const QString expected = QStringLiteral("version=\"%1.%2.%3\"").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION);
     QVERIFY2(decompressedFile(saved).contains(expected.toUtf8()), qPrintable(expected));
 }
 
-void TestFileFormat::mojRoundTripPreservesAllElementTypes()
+void TestFileFormat::qinkRoundTripPreservesAllElementTypes()
 {
     Document doc;
     QInkDoc::Page &page = doc.pages.at(0);

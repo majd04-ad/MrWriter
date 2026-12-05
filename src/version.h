@@ -6,16 +6,18 @@
 #ifndef VERSION_H
 #define VERSION_H
 
-#define PRODUCT_NAME "MrWriter"
-#define PRODUCT_URL "https://github.com/majd04-ad/MrWriter"
+#define PRODUCT_NAME "QInk"
+#define PRODUCT_URL "https://github.com/majd04-ad/qink"
 
 #define MAJOR_VERSION 0
 #define MINOR_VERSION 0
 #define PATCH_VERSION 9
 
-// The .moj format's version, saved as the docversion attribute. Upstream wrote 1 in 2015 and 0
-// from 2016 on, for the same format; both load as this version. Raise it when the format changes,
-// so that this and later builds warn when they open a file saved by a newer one.
-#define DOC_VERSION 1
+// The version of QInk's format (.qink, called .moj while this project was MrWriter), saved as the
+// docversion attribute. Raise it when the format changes, so that this and later builds warn when
+// they open a file saved by a newer one.
+// 0 and 1: upstream MrWriter (1 in 2015, 0 from 2016 on, the same format), root element MrWriter.
+// 2: QInk, the same format with the root element named QInk. Both root names load.
+#define DOC_VERSION 2
 
 #endif // VERSION_H

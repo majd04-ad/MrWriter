@@ -16,11 +16,14 @@
 #include "widget.h"
 
 #include <QApplication>
+#include <QFile>
+#include <QFileInfo>
 #include <QPlainTextEdit>
 #include <QScopeGuard>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QToolBar>
 #include <QXmlStreamWriter>
@@ -189,6 +192,9 @@ private Q_SLOTS:
     void widgetLivesInItsScrollArea();
     void clipboardIsSharedBetweenWindows();
     void windowCloses();
+    void windowOpensFilesByExtension_data();
+    void windowOpensFilesByExtension();
+    void savingAMojFileWritesQInk();
     void toolbarsKeepTheirPlace();
     void pagePositionsWithMixedPageSizes();
 };
@@ -893,6 +899,65 @@ void TestCommands::initTestCase()
 {
     // Keeps settings away from the user's real configuration.
     QStandardPaths::setTestModeEnabled(true);
+}
+
+// Not undo commands: opening a file (from the command line, or the system's file-open request)
+// picks the reader by the file's extension: QInk's for .qink and for .moj, which QInk files were
+// called while QInk was MrWriter, and the Xournal reader for .xoj.
+void TestCommands::windowOpensFilesByExtension_data()
+{
+    QTest::addColumn<QString>("extension");
+    QTest::addColumn<bool>("opens");
+    QTest::newRow("qink") << QStringLiteral("qink") << true;
+    QTest::newRow("QINK") << QStringLiteral("QINK") << true;
+    QTest::newRow("moj") << QStringLiteral("moj") << true;
+    QTest::newRow("xoj") << QStringLiteral("xoj") << true;
+    QTest::newRow("unknown") << QStringLiteral("txt") << false;
+}
+
+void TestCommands::windowOpensFilesByExtension()
+{
+    QFETCH(QString, extension);
+    QFETCH(bool, opens);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("note.") + extension);
+    if (extension.compare(QStringLiteral("xoj"), Qt::CaseInsensitive) == 0) {
+        QInkDoc::Document document;
+        QVERIFY(document.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
+        QVERIFY(document.saveXOJ(fileName));
+    } else {
+        QVERIFY(QFile::copy(dataFile(QStringLiteral("MrWriter.moj")), fileName));
+    }
+
+    MainWindow window;
+    QCOMPARE(window.loadFile(fileName), opens);
+    if (opens) {
+        QVERIFY(!window.findChild<Widget *>()->m_currentDocument.pages.empty());
+    }
+}
+
+// A file opened as .moj is not overwritten: saving it writes a .qink file next to it.
+void TestCommands::savingAMojFileWritesQInk()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString moj = dir.filePath(QStringLiteral("note.moj"));
+    QVERIFY(QFile::copy(dataFile(QStringLiteral("MrWriter.moj")), moj));
+    const QByteArray original = [&] {
+        QFile file(moj);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    }();
+
+    MainWindow window;
+    QVERIFY(window.loadFile(moj));
+    QVERIFY(window.saveFile());
+
+    QVERIFY(QFileInfo::exists(dir.filePath(QStringLiteral("note.qink"))));
+    QFile file(moj);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), original);
 }
 
 QTEST_MAIN(TestCommands)

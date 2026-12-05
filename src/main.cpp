@@ -27,15 +27,7 @@ int main(int argc, char *argv[])
     a.mainWindows.append(w);
 
     if (args.size() == 1) {
-        QString fileName = args.at(0);
-        QStringList fileNameSplitted = fileName.split(".");
-        bool success = false;
-        if (fileNameSplitted.last().compare(QString("xoj"), Qt::CaseInsensitive) == 0) {
-            success = w->loadXOJ(fileName);
-        } else if (fileNameSplitted.last().compare(QString("moj"), Qt::CaseInsensitive) == 0) {
-            success = w->loadQInk(fileName);
-        }
-        if (!success) {
+        if (!w->loadFile(args.at(0))) {
             QMessageBox errMsgBox;
             errMsgBox.setText("Couldn't open file");
             errMsgBox.exec();

@@ -37,15 +37,7 @@ bool TabletApplication::event(QEvent *event)
     if (event->type() == QEvent::FileOpen) {
         QString fileName = static_cast<QFileOpenEvent *>(event)->file();
         MainWindow *newWindow = new MainWindow();
-        QStringList fileNameSplitted = fileName.split(".");
-        bool success = false;
-        if (fileNameSplitted.last().compare(QString("xoj"), Qt::CaseInsensitive) == 0) {
-            success = newWindow->loadXOJ(fileName);
-        } else if (fileNameSplitted.last().compare(QString("moj"), Qt::CaseInsensitive) == 0) {
-            success = newWindow->loadQInk(fileName);
-        }
-
-        if (success) {
+        if (newWindow->loadFile(fileName)) {
             mainWindows.append(newWindow);
             newWindow->show();
             newWindow->updateGUI();

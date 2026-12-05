@@ -22,8 +22,9 @@ public:
     ~MainWindow() override;
 
     void setTitle();
-    bool loadXOJ(QString fileName);
-    bool loadQInk(QString fileName);
+    // Opens a QInk document (.qink, or .moj from before the rename) or a Xournal document (.xoj),
+    // chosen by the file's extension. False if the file could not be read or has another extension.
+    bool loadFile(const QString &fileName);
 
     Widget::Tool currentTool();
     QColor currentColor();
@@ -68,14 +69,17 @@ public slots:
     void gray();
     void lightblue();
 
+    // Saves the document as <its name>.qink in its folder (an opened .moj or .xoj file is left as
+    // it is), or asks for a file name if it has none yet.
+    bool saveFile();
+    bool saveFileAs();
+
 private slots:
     void newWindow();
     void cloneWindow();
     void newFile();
     void openFile();
 
-    bool saveFileAs();
-    bool saveFile();
     void exportPDF();
 
     void importXOJ();
@@ -129,6 +133,9 @@ private:
     Widget *mainWidget;
     QPointer<QDialog> m_helpDialog; // the manual, while it is open
     QScrollArea *scrollArea;
+
+    bool loadXOJ(const QString &fileName);
+    bool loadQInk(const QString &fileName);
 
     void createActions();
     void createToolBars();
