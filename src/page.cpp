@@ -15,7 +15,7 @@ namespace QInkDoc
 
 Page::Page()
 {
-    // set up standard page (Letter, white background)
+    // A4 in whole points, as Qt has it (QPageSize::A4), with a white background
     setWidth(595.0);
     setHeight(842.0);
     setBackgroundColor(QColor(255, 255, 255));
