@@ -136,6 +136,24 @@ QRectF Selection::boxRect() const
     return toBox().map(m_selectionPolygon).boundingRect();
 }
 
+void Selection::turnBoxToElements()
+{
+    // Angles closer than this are the same: a turn saved to a file and read back may differ a little.
+    constexpr qreal SameAngle = 0.01;
+    m_boxAngle = 0.0;
+    if (m_elements.empty()) {
+        return;
+    }
+    const std::optional<qreal> shared = m_elements.front()->angle();
+    for (const auto &element : m_elements) {
+        const std::optional<qreal> angle = element->angle();
+        if (!shared || !angle || std::abs(std::remainder(*angle - *shared, 360.0)) > SameAngle) {
+            return;
+        }
+    }
+    m_boxAngle = std::remainder(*shared, 360.0);
+}
+
 QTransform Selection::toBox() const
 {
     return QTransform().rotate(-m_boxAngle);

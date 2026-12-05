@@ -183,6 +183,11 @@ void Stroke::transform(QTransform _transform)
     this->penWidth = this->penWidth * s;
 }
 
+std::optional<qreal> Stroke::angle() const
+{
+    return std::nullopt;
+}
+
 QRectF Stroke::boundingRect() const
 {
     QRectF bRect = boundingRectSansPenWidth();

@@ -88,6 +88,7 @@ private slots:
     void selectionChangesAreUndone();
     void selectAllSelectsThePage();
     void selectAllOnAnEmptyPageDoesNothing();
+    void selectingTurnedTextTurnsTheBox();
     void releaseSelectionPutsItOnItsPage();
     void pasteMovesACopyAndLetsGoOfTheSelection();
     void cutAndDeleteNeedASelection();
@@ -351,6 +352,23 @@ void TestEditor::selectAllOnAnEmptyPageDoesNothing()
     QVERIFY(!editor.selectAll(0));
     QVERIFY(!editor.isSelectionShown());
     QCOMPARE(editor.undoStack().count(), 0);
+}
+
+void TestEditor::selectingTurnedTextTurnsTheBox()
+{
+    // Text turned and let go of comes back in a box turned as it is, by lasso or Select All.
+    Editor editor;
+    QInkDoc::Text text;
+    text.m_text = QStringLiteral("turned");
+    text.transform(QTransform().translate(200, 200).rotate(30));
+    editor.undoStack().push(new AddElementCommand(&editor, 0, text.clone()));
+
+    QVERIFY(editor.selectAll(0));
+    QCOMPARE(editor.selection().boxAngle(), 30.0);
+    editor.releaseSelection();
+    editor.undoStack().push(new CreateSelectionCommand(&editor, 0, lasso(0, QRectF(150, 150, 150, 150))));
+    QVERIFY(editor.isSelectionShown());
+    QCOMPARE(editor.selection().boxAngle(), 30.0);
 }
 
 void TestEditor::releaseSelectionPutsItOnItsPage()

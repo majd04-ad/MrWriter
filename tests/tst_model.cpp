@@ -19,6 +19,7 @@
 #include <QTest>
 
 #include <algorithm>
+#include <optional>
 
 using QInkDoc::Page;
 using QInkDoc::Stroke;
@@ -97,6 +98,8 @@ private Q_SLOTS:
     void selectionFinalizeWrapsElements();
     void selectionGrabZones();
     void selectionBoxTurnsWithIt();
+    void elementsKnowTheirAngle();
+    void newSelectionBoxTakesTheElementsAngle();
     void polygonHelpers();
     void transformStringRoundTrip();
     void pagePaintsOnlyElementsInRegion();
@@ -539,6 +542,63 @@ void TestModel::selectionBoxTurnsWithIt()
     // Along its length: stretching widens the pen a little too.
     QVERIFY(selection.boxRect().width() > 200);
     QVERIFY(selection.boxRect().height() < 25);
+}
+
+void TestModel::elementsKnowTheirAngle()
+{
+    // Text and pictures are turned by their matrix; a stroke has no direction of its own.
+    QInkDoc::Text text;
+    QCOMPARE(text.angle(), std::optional<qreal>(0.0));
+    text.transform(QTransform().rotate(30).scale(2, 1));
+    QVERIFY(text.angle().has_value());
+    QCOMPARE(*text.angle(), 30.0);
+
+    QInkDoc::Image image(QPointF(10, 10));
+    image.transform(QTransform().rotate(-45));
+    QVERIFY(image.angle().has_value());
+    QCOMPARE(*image.angle(), -45.0);
+
+    QVERIFY(!strokeAt(10, 10)->angle().has_value());
+}
+
+void TestModel::newSelectionBoxTakesTheElementsAngle()
+{
+    // A new selection's box is turned as all its elements are, so that a turned text selected
+    // again shows its turn; strokes, or elements turned differently, give an upright box.
+    const auto turnedText = [](qreal angle) {
+        QInkDoc::Text text;
+        text.m_text = QStringLiteral("turned");
+        text.transform(QTransform().translate(100, 100).rotate(angle));
+        return text.clone();
+    };
+    const auto boxAngle = [](std::vector<std::unique_ptr<QInkDoc::Element>> elements) {
+        QInkDoc::Selection selection;
+        for (auto &element : elements) {
+            selection.appendElement(std::move(element));
+        }
+        selection.turnBoxToElements();
+        selection.finalize();
+        return selection.boxAngle();
+    };
+    const auto list = [](auto... elements) {
+        std::vector<std::unique_ptr<QInkDoc::Element>> all;
+        (all.push_back(std::move(elements)), ...);
+        return all;
+    };
+
+    QCOMPARE(boxAngle(list(turnedText(30))), 30.0);
+    QCOMPARE(boxAngle(list(turnedText(30), turnedText(390))), 30.0);
+    QCOMPARE(boxAngle(list(turnedText(30), turnedText(45))), 0.0);
+    QCOMPARE(boxAngle(list(turnedText(30), strokeAt(10, 10))), 0.0);
+    QCOMPARE(boxAngle(list(strokeAt(10, 10))), 0.0);
+
+    // The turned box fits the text as tightly as an upright box fits upright text.
+    QInkDoc::Selection selection;
+    selection.appendElement(turnedText(30));
+    selection.turnBoxToElements();
+    selection.finalize();
+    const QInkDoc::Text &text = dynamic_cast<const QInkDoc::Text &>(*selection.elements().at(0));
+    QCOMPARE(selection.boxRect().size(), text.textRect().size());
 }
 
 void TestModel::polygonHelpers()

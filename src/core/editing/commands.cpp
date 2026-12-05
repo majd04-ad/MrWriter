@@ -121,6 +121,7 @@ CreateSelectionCommand::CreateSelectionCommand(QInkDoc::Editor *editor, size_t p
     for (auto &sAndP : m_elementsAndPositions) {
         m_selection.prependElement(sAndP.first->clone());
     }
+    m_selection.turnBoxToElements();
     m_selection.finalize();
 }
 

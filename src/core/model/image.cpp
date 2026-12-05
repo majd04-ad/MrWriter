@@ -5,6 +5,9 @@
 #include "core/geometry.h"
 #include <QBuffer>
 #include <QImageReader>
+#include <QtMath>
+
+#include <cmath>
 
 namespace QInkDoc
 {
@@ -100,6 +103,12 @@ bool Image::containedInPolygon(QPolygonF selectionPolygon)
 void Image::transform(QTransform transform)
 {
     m_transform = m_transform * transform;
+}
+
+std::optional<qreal> Image::angle() const
+{
+    // The direction its matrix turns the element's own x axis to.
+    return qRadiansToDegrees(std::atan2(m_transform.m12(), m_transform.m11()));
 }
 
 QPolygonF Image::boundingPolygon() const

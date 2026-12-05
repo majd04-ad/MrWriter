@@ -20,6 +20,7 @@ public:
     std::unique_ptr<Element> clone() const override;
     bool containedInPolygon(QPolygonF selectionPolygon) override;
     void transform(QTransform transform) override;
+    std::optional<qreal> angle() const override;
     QPolygonF boundingPolygon() const;
     QRectF boundingRect() const override;
 
