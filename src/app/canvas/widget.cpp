@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/canvas/widget.h"
-#include "app/input/penproximity.h"
 #include "core/editing/commands.h"
 #include "core/geometry.h"
 #include "core/logging.h"
@@ -67,13 +66,6 @@ std::optional<std::pair<qreal, qreal>> clipLine(QPointF from, QPointF to, const 
     return std::pair{t0, t1};
 }
 
-// Whether the pen of a tablet is near the screen, so that the mouse events it also causes are to
-// be ignored.
-bool tabletInUse()
-{
-    return PenProximity::isNear();
-}
-
 // The clipboard of all windows, deleted along with the application object.
 std::unique_ptr<QInkDoc::Selection> sharedClipboard;
 
@@ -88,7 +80,6 @@ Widget::Widget(QScrollArea *scrollArea)
     : m_renderer(m_editor.document())
     , m_scrollArea(scrollArea)
 {
-    PenProximity::watch();
     m_currentState = State::IDLE;
 
     setAcceptDrops(true);
@@ -375,25 +366,26 @@ void Widget::updateWhileDrawing()
     m_currentUpdateRect.setHeight(0);
 }
 
-void Widget::mouseAndTabletEvent(QPointF mousePos,
-                                 Qt::MouseButton button,
-                                 Qt::MouseButtons buttons,
-                                 Qt::KeyboardModifiers keyboardModifiers,
-                                 QPointingDevice::PointerType pointerType,
-                                 QEvent::Type eventType,
-                                 qreal pressure,
-                                 bool tabletEvent)
+void Widget::handlePointer(const PointerEvent &event)
 {
+    using Phase = PointerEvent::Phase;
+    const Phase phase = event.phase;
+    QPointF mousePos = event.pos;
+    qreal pressure = event.pressure;
+    const Qt::MouseButton button = event.button;
+    const Qt::MouseButtons buttons = event.buttons;
+    const QPointingDevice::PointerType pointerType = event.pointerType;
+
     // Under Linux the keyboard modifiers are not reported to tabletevent. this should work
     // everywhere.
 
-    qCDebug(lcInput) << (tabletEvent ? "Tablet" : "Mouse") << eventType << "at" << mousePos << "pressure" << pressure << "button" << button << "buttons"
-                     << buttons << "pointer" << pointerType;
+    qCDebug(lcInput) << (event.fromTablet ? "Tablet" : "Mouse") << static_cast<int>(phase) << "at" << mousePos << "pressure" << pressure << "button" << button
+                     << "buttons" << buttons << "pointer" << pointerType;
 
-    keyboardModifiers = qApp->queryKeyboardModifiers();
+    const Qt::KeyboardModifiers keyboardModifiers = qApp->queryKeyboardModifiers();
 
     if (!inputEnabled()) {
-        if (m_currentState == State::TEXTING && eventType == QEvent::MouseButtonRelease) {
+        if (m_currentState == State::TEXTING && phase == Phase::Release) {
             stopTexting(mousePos);
         }
         return;
@@ -402,7 +394,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     size_t pageNum = pageLayout().pageAt(mousePos.y());
     QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
-    if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && button & Qt::LeftButton && eventType == QEvent::MouseButtonRelease
+    if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && button & Qt::LeftButton && phase == Phase::Release
         && pointerType == QPointingDevice::PointerType::Pen && m_currentTool == Tool::TEXT) {
         size_t index = 0;
         for (auto &element : m_editor.document().pages.at(pageNum).elements()) {
@@ -423,11 +415,11 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
         invertEraser = false;
     }
 
-    if (tabletEvent) {
+    if (event.fromTablet) {
         pressure = m_minWidthMultiplier + pressure * (m_maxWidthMultiplier - m_minWidthMultiplier);
     }
 
-    if (eventType == QEvent::MouseButtonRelease) {
+    if (phase == Phase::Release) {
         if (m_erasing) {
             m_editor.undoStack().endMacro();
             m_erasing = false;
@@ -435,14 +427,14 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
         setPreviousTool();
     }
 
-    if ((eventType == QEvent::MouseButtonPress || eventType == QEvent::MouseButtonRelease) && button == Qt::RightButton) {
+    if ((phase == Phase::Press || phase == Phase::Release) && button == Qt::RightButton) {
         disableInput();
         emit quickmenu(mousePos);
         return;
     }
     if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && buttons & Qt::MiddleButton
         && pointerType == QPointingDevice::PointerType::Pen) {
-        if (eventType == QEvent::MouseButtonPress && button == Qt::MiddleButton) {
+        if (phase == Phase::Press && button == Qt::MiddleButton) {
             if (m_currentTool != Tool::HAND) {
                 m_previousTool = m_currentTool;
             }
@@ -450,7 +442,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
             emit hand();
             return;
         }
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             int dx = 1 * static_cast<int>(mousePos.x() - m_previousMousePos.x());
             int dy = 1 * static_cast<int>(mousePos.y() - m_previousMousePos.y());
 
@@ -468,7 +460,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::SELECTED) {
-        if (eventType == QEvent::MouseButtonPress) {
+        if (phase == Phase::Press) {
             using GrabZone = QInkDoc::Selection::GrabZone;
             GrabZone grabZone = m_editor.selection().grabZone(pagePos, m_zoom);
             if (grabZone == GrabZone::None) {
@@ -487,50 +479,50 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
                 return;
             }
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             setPreviousTool();
         }
     }
 
     if (m_currentState == State::MOVING_SELECTION) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueMovingSelection(mousePos);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             setCurrentState(State::SELECTED);
             setPreviousTool();
         }
     }
 
     if (m_currentState == State::ROTATING_SELECTION) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueRotatingSelection(mousePos);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             stopRotatingSelection(mousePos);
             setPreviousTool();
         }
     }
 
     if (m_currentState == State::RESIZING_SELECTION) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueResizingSelection(mousePos);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             stopResizingSelection(mousePos);
             setPreviousTool();
         }
     }
 
     if (m_currentState == State::SELECTING) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueSelecting(mousePos);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             stopSelecting(mousePos);
             emit updateGUI();
             setPreviousTool();
@@ -539,11 +531,11 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::DRAWING) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueDrawing(mousePos, pressure);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             stopDrawing(mousePos, pressure);
             setPreviousTool();
             return;
@@ -551,11 +543,11 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::RULING) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueRuling(mousePos);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             stopRuling(mousePos);
             setPreviousTool();
             return;
@@ -563,11 +555,11 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::CIRCLING) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueCircling(mousePos);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             stopCircling(mousePos);
             setPreviousTool();
             return;
@@ -575,11 +567,11 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::RECTING) {
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             continueRecting(mousePos);
             return;
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             stopRecting(mousePos);
             setPreviousTool();
             return;
@@ -587,7 +579,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::IDLE) {
-        if (eventType == QEvent::MouseButtonPress) {
+        if (phase == Phase::Press) {
             if (pointerType == QPointingDevice::PointerType::Pen) {
                 if (m_currentTool == Tool::PEN) {
                     startDrawing(mousePos, pressure);
@@ -633,7 +625,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
                 erase(mousePos, invertEraser);
             }
         }
-        if (eventType == QEvent::MouseMove) {
+        if (phase == Phase::Move) {
             if (pointerType == QPointingDevice::PointerType::Eraser || m_currentTool == Tool::ERASER) {
                 erase(mousePos, invertEraser);
             }
@@ -652,7 +644,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
                 m_previousMousePos = mousePos;
             }
         }
-        if (eventType == QEvent::MouseButtonRelease) {
+        if (phase == Phase::Release) {
             setPreviousTool();
         }
     }
@@ -661,96 +653,30 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
 void Widget::tabletEvent(QTabletEvent *event)
 {
     event->accept();
-    QPointF mousePos = event->position();
-    qreal pressure = event->pressure();
-
-    QEvent::Type eventType;
-    switch (event->type()) {
-    case QTabletEvent::TabletPress:
-        eventType = QEvent::MouseButtonPress;
-        m_penDown = true;
-        break;
-    case QTabletEvent::TabletMove:
-        eventType = QEvent::MouseMove;
-        break;
-    case QTabletEvent::TabletRelease:
-        eventType = QEvent::MouseButtonRelease;
-        m_penDown = false;
-        break;
-    default:
-        eventType = event->type();
+    if (const auto pointerEvent = m_input.fromTablet(*event)) {
+        handlePointer(*pointerEvent);
     }
-
-    Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-
-    mouseAndTabletEvent(mousePos, event->button(), event->buttons(), keyboardModifiers, event->pointerType(), eventType, pressure, true);
 }
 
 void Widget::mousePressEvent(QMouseEvent *event)
 {
-    bool usingTablet = tabletInUse();
-
-    if (!usingTablet) {
-        if (!m_penDown) {
-            QPointF mousePos = event->position();
-            qreal pressure = 1;
-
-            Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-            mouseAndTabletEvent(mousePos,
-                                event->button(),
-                                event->buttons(),
-                                keyboardModifiers,
-                                QPointingDevice::PointerType::Pen,
-                                event->type(),
-                                pressure,
-                                false);
-        }
+    if (const auto pointerEvent = m_input.fromMouse(*event)) {
+        handlePointer(*pointerEvent);
     }
 }
 
 void Widget::mouseMoveEvent(QMouseEvent *event)
 {
-    bool usingTablet = tabletInUse();
-
-    if (!usingTablet) {
-        if (!m_penDown) {
-            QPointF mousePos = event->position();
-            qreal pressure = 1;
-
-            Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-            mouseAndTabletEvent(mousePos,
-                                event->button(),
-                                event->buttons(),
-                                keyboardModifiers,
-                                QPointingDevice::PointerType::Pen,
-                                event->type(),
-                                pressure,
-                                false);
-        }
+    if (const auto pointerEvent = m_input.fromMouse(*event)) {
+        handlePointer(*pointerEvent);
     }
 }
 
 void Widget::mouseReleaseEvent(QMouseEvent *event)
 {
-    bool usingTablet = tabletInUse();
-
-    if (!usingTablet) {
-        if (!m_penDown) {
-            QPointF mousePos = event->position();
-            qreal pressure = 1;
-
-            Qt::KeyboardModifiers keyboardModifiers = event->modifiers();
-            mouseAndTabletEvent(mousePos,
-                                event->button(),
-                                event->buttons(),
-                                keyboardModifiers,
-                                QPointingDevice::PointerType::Pen,
-                                event->type(),
-                                pressure,
-                                false);
-        }
+    if (const auto pointerEvent = m_input.fromMouse(*event)) {
+        handlePointer(*pointerEvent);
     }
-    m_penDown = false; // in case the pen's release never came
 }
 
 void Widget::mouseDoubleClickEvent(QMouseEvent *event)
@@ -766,15 +692,9 @@ bool Widget::event(QEvent *p_event)
         return true;
     } else if (p_event->type() == QEvent::TouchUpdate || p_event->type() == QEvent::TouchEnd) {
         qCDebug(lcInput) << "Touch update or end";
-        auto touchEvent = static_cast<QTouchEvent *>(p_event);
-        auto touchPoints = touchEvent->points();
-        if (touchPoints.size() == 1) {
-            auto pos = touchPoints.at(0).position();
-            auto lastPos = touchPoints.at(0).lastPosition();
-            auto dx = static_cast<int>(pos.x() - lastPos.x());
-            auto dy = static_cast<int>(pos.y() - lastPos.y());
-            m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value() - dx);
-            m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value() - dy);
+        if (const auto delta = PointerInput::touchScroll(*static_cast<QTouchEvent *>(p_event))) {
+            m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value() - delta->x());
+            m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value() - delta->y());
         }
 
         p_event->accept();

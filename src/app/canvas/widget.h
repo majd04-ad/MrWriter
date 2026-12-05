@@ -16,6 +16,7 @@
 #include <QWidget>
 
 #include "app/canvas/pagerenderer.h"
+#include "app/input/pointerinput.h"
 #include "core/editing/editor.h"
 #include "core/formats/qinkdoc.h"
 #include "core/model/document.h"
@@ -243,14 +244,8 @@ protected:
     | PRIVATE FUNCTIONS
     ------------------------------------------------------------------------------*/
 private:
-    void mouseAndTabletEvent(QPointF mousePos,
-                             Qt::MouseButton button,
-                             Qt::MouseButtons buttons,
-                             Qt::KeyboardModifiers keyboardModifiers,
-                             QPointingDevice::PointerType pointerType,
-                             QEvent::Type eventType,
-                             qreal pressure,
-                             bool tabletEvent);
+    // What the pen, its eraser end or the mouse does on the canvas: the current tool's work.
+    void handlePointer(const PointerEvent &event);
 
     bool pageVisible(size_t buffNum) const;
     size_t firstVisiblePage() const;
@@ -370,9 +365,7 @@ private:
 
     State m_currentState;
 
-    // Whether the pen touches the screen, from its press to its release: mouse events are
-    // ignored meanwhile.
-    bool m_penDown = false;
+    PointerInput m_input;
     // Whether an eraser stroke is going on: its removals form one undo group, closed when the pen
     // is lifted.
     bool m_erasing = false;

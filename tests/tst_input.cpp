@@ -6,6 +6,7 @@
 // in the application.
 
 #include "app/canvas/widget.h"
+#include "app/input/pointerinput.h"
 #include "app/ui/mainwindow.h"
 #include "app/ui/quickmenu.h"
 #include "core/model/stroke.h"
@@ -154,6 +155,9 @@ private slots:
     void mouseIsIgnoredWhileThePenIsNear();
     void mouseIsIgnoredWhileThePenIsDown();
     void mouseDrawsAfterThePenIsLifted();
+    void pointerInputTurnsTabletEventsIntoPhases();
+    void pointerInputLeavesOutTheMouseWhileThePenIsDown();
+    void pointerInputLeavesOutTheMouseWhileThePenIsNear();
     void oneFingerScrolls();
     void twoFingersScroll();
     void textToolEditsTextItTouches();
@@ -371,6 +375,83 @@ void TestInput::textToolEditsTextItTouches()
     QVERIFY(edit->isVisible());
     QCOMPARE(edit->toPlainText(), QStringLiteral("Hello"));
     QVERIFY(w.elements().empty());
+}
+
+// PointerInput on its own, without a canvas.
+
+namespace
+{
+
+QTabletEvent tabletEvent(QEvent::Type type, QPointF pos, qreal pressure, Qt::MouseButtons buttons)
+{
+    const Qt::MouseButton changed = type == QEvent::TabletMove ? Qt::NoButton : Qt::LeftButton;
+    return QTabletEvent(type, stylus(QPointingDevice::PointerType::Pen), pos, pos, pressure, 0, 0, 0, 0, 0, Qt::NoModifier, changed, buttons);
+}
+
+QMouseEvent mouseEvent(QEvent::Type type)
+{
+    const Qt::MouseButton changed = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+    const Qt::MouseButtons buttons = type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::MouseButtons(Qt::LeftButton);
+    return QMouseEvent(type, QPointF(10, 10), QPointF(10, 10), changed, buttons, Qt::NoModifier);
+}
+
+}
+
+void TestInput::pointerInputTurnsTabletEventsIntoPhases()
+{
+    PointerInput input;
+    const auto press = input.fromTablet(tabletEvent(QEvent::TabletPress, {5, 6}, 0.5, Qt::LeftButton));
+    QVERIFY(press);
+    QCOMPARE(press->phase, PointerEvent::Phase::Press);
+    QCOMPARE(press->pos, QPointF(5, 6));
+    QCOMPARE(press->pressure, 0.5);
+    QCOMPARE(press->button, Qt::LeftButton);
+    QCOMPARE(press->pointerType, QPointingDevice::PointerType::Pen);
+    QVERIFY(press->fromTablet);
+    QVERIFY(input.penDown());
+
+    QCOMPARE(input.fromTablet(tabletEvent(QEvent::TabletMove, {7, 8}, 0.7, Qt::LeftButton))->phase, PointerEvent::Phase::Move);
+    QCOMPARE(input.fromTablet(tabletEvent(QEvent::TabletRelease, {7, 8}, 0.0, Qt::NoButton))->phase, PointerEvent::Phase::Release);
+    QVERIFY(!input.penDown());
+
+    QVERIFY(!input.fromTablet(tabletEvent(QEvent::TabletEnterProximity, {}, 0.0, Qt::NoButton)));
+}
+
+void TestInput::pointerInputLeavesOutTheMouseWhileThePenIsDown()
+{
+    PointerInput input;
+    const auto mouse = input.fromMouse(mouseEvent(QEvent::MouseButtonPress));
+    QVERIFY(mouse);
+    QCOMPARE(mouse->pressure, 1.0);
+    QCOMPARE(mouse->pointerType, QPointingDevice::PointerType::Pen);
+    QVERIFY(!mouse->fromTablet);
+
+    input.fromTablet(tabletEvent(QEvent::TabletPress, {5, 6}, 0.5, Qt::LeftButton));
+    QVERIFY(!input.fromMouse(mouseEvent(QEvent::MouseMove)));
+    input.fromTablet(tabletEvent(QEvent::TabletRelease, {5, 6}, 0.0, Qt::NoButton));
+    QVERIFY(input.fromMouse(mouseEvent(QEvent::MouseMove)));
+
+    // Hovering doesn't count as down.
+    input.fromTablet(tabletEvent(QEvent::TabletMove, {5, 6}, 0.0, Qt::NoButton));
+    QVERIFY(input.fromMouse(mouseEvent(QEvent::MouseMove)));
+
+    // If the pen's release never comes, a mouse release ends its press.
+    input.fromTablet(tabletEvent(QEvent::TabletPress, {5, 6}, 0.5, Qt::LeftButton));
+    QVERIFY(!input.fromMouse(mouseEvent(QEvent::MouseButtonRelease)));
+    QVERIFY(!input.penDown());
+    QVERIFY(input.fromMouse(mouseEvent(QEvent::MouseButtonPress)));
+}
+
+void TestInput::pointerInputLeavesOutTheMouseWhileThePenIsNear()
+{
+    PointerInput input;
+    Window::proximity(true);
+    const auto penAway = qScopeGuard([] {
+        Window::proximity(false);
+    });
+    QVERIFY(!input.fromMouse(mouseEvent(QEvent::MouseButtonPress)));
+    Window::proximity(false);
+    QVERIFY(input.fromMouse(mouseEvent(QEvent::MouseButtonPress)));
 }
 
 QTEST_MAIN(TestInput)

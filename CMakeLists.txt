@@ -136,6 +136,8 @@ add_library(QInkApp STATIC
     src/app/canvas/widget.h
     src/app/input/penproximity.cpp
     src/app/input/penproximity.h
+    src/app/input/pointerinput.cpp
+    src/app/input/pointerinput.h
     src/app/input/tabletapplication.cpp
     src/app/input/tabletapplication.h
     src/app/ui/colorbutton.cpp
