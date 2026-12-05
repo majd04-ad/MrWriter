@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" xmlns:c2pa="http://c2pa.org/manifest">
-  <title>Qtip</title>
+  <title>QInk</title>
   <defs>
     <clipPath id="tile"><rect x="48" y="48" width="928" height="928" rx="208"/></clipPath>
     <pattern id="grid" width="92.8" height="92.8" patternUnits="userSpaceOnUse" x="48" y="48">
