@@ -27,7 +27,7 @@ public:
     void release(const ToolEvent &event) override;
 
     // Ends editing: the text goes on the page, unless it is empty.
-    void finish(QPointF mousePos);
+    void finish();
 
 private:
     void startNew(QPointF mousePos);

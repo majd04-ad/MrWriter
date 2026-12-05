@@ -117,9 +117,9 @@ void TextTool::styleEditor(size_t pageNum)
                               .arg(border.name(QColor::HexArgb), text.name(QColor::HexArgb), background.name(QColor::HexArgb)));
 }
 
-void TextTool::finish(QPointF mousePos)
+void TextTool::finish()
 {
-    qCDebug(lcUi) << "Text editing stopped at" << mousePos;
+    qCDebug(lcUi) << "Text editing stopped";
 
     m_text.m_text = m_edit->toPlainText();
 

@@ -147,8 +147,9 @@ void Widget::cloneFrom(const Widget &other)
     m_renderer.copyBuffersFrom(other.m_renderer);
     m_editor.selection() = other.m_editor.selection();
     m_zoom = other.m_zoom;
-    m_editor.setSelectionShown(other.m_editor.isSelectionShown()); // at the zoom above
-    setCurrentState(other.m_currentState);
+    // At the zoom above. The state follows: SELECTED or IDLE, not what the other canvas is in the
+    // middle of, such as writing text.
+    m_editor.setSelectionShown(other.m_editor.isSelectionShown());
 }
 
 const std::vector<QPixmap> &Widget::pageBuffers() const
@@ -435,7 +436,7 @@ void Widget::handlePointer(const PointerEvent &event)
     if (!inputEnabled()) {
         // The text editor is open: lifting the pen ends editing.
         if (m_currentState == State::TEXTING && event.phase == Phase::Release) {
-            m_textTool.finish(event.pos);
+            m_textTool.finish();
         }
         return;
     }
@@ -633,6 +634,14 @@ void Widget::letGoSelection()
     }
 }
 
+void Widget::finishEditing()
+{
+    if (m_currentState == State::TEXTING) {
+        m_textTool.finish();
+    }
+    letGoSelection();
+}
+
 QPointF Widget::pagePosToGrid(QPointF pagePos) const
 {
     QPointF pagePosOnGrid;
@@ -657,7 +666,7 @@ QInkDoc::PageLayout Widget::pageLayout() const
 
 void Widget::newFile()
 {
-    letGoSelection();
+    finishEditing();
 
     m_editor.document() = QInkDoc::Document();
     m_renderer.clear();
@@ -812,6 +821,7 @@ void Widget::pageDown()
 
 void Widget::pageAddBefore()
 {
+    finishEditing();
     size_t pageNum = currentPage();
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, pageNum);
     m_editor.undoStack().push(addPageCommand);
@@ -822,6 +832,7 @@ void Widget::pageAddBefore()
 
 void Widget::pageAddAfter()
 {
+    finishEditing();
     size_t pageNum = currentPage() + 1;
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, pageNum);
     m_editor.undoStack().push(addPageCommand);
@@ -833,6 +844,7 @@ void Widget::pageAddAfter()
 
 void Widget::pageAddBeginning()
 {
+    finishEditing();
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, 0);
     m_editor.undoStack().push(addPageCommand);
     update();
@@ -843,6 +855,7 @@ void Widget::pageAddBeginning()
 
 void Widget::pageAddEnd()
 {
+    finishEditing();
     AddPageCommand *addPageCommand = new AddPageCommand(&m_editor, m_editor.document().pages.size());
     m_editor.undoStack().push(addPageCommand);
     update();
@@ -853,6 +866,7 @@ void Widget::pageAddEnd()
 
 void Widget::pageRemove()
 {
+    finishEditing();
     if (m_editor.document().pages.size() > 1) {
         size_t pageNum = currentPage();
         RemovePageCommand *removePageCommand = new RemovePageCommand(&m_editor, pageNum);
@@ -890,6 +904,7 @@ Widget::Tool Widget::currentTool() const
 
 void Widget::setDocument(const QInkDoc::Document &newDocument)
 {
+    finishEditing();
     m_editor.setDocument(newDocument);
     m_renderer.clear();
     m_zoom = 0.0; // otherwise zoomTo() doesn't do anything if zoom == newZoom
@@ -1057,6 +1072,9 @@ void Widget::rotateSelection(qreal angle)
 void Widget::dragEnterEvent(QDragEnterEvent *event)
 {
     qCDebug(lcUi) << "Drag entered with formats" << event->mimeData()->formats();
+    if (m_currentState == State::TEXTING) {
+        return; // as for a paste
+    }
     if (event->mimeData()->hasImage()) {
         event->acceptProposedAction();
     }
@@ -1091,6 +1109,9 @@ void Widget::dragLeaveEvent(QDragLeaveEvent *event)
 void Widget::dropEvent(QDropEvent *event)
 {
     qCDebug(lcUi) << "Drop with formats" << event->mimeData()->formats();
+    if (m_currentState == State::TEXTING) {
+        return;
+    }
     if (event->mimeData()->hasImage() || (event->mimeData()->hasUrls() && event->mimeData()->urls().size() == 1)) {
         letGoSelection();
 

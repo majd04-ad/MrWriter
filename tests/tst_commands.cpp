@@ -20,6 +20,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QFileInfo>
+#include <QMimeData>
 #include <QPlainTextEdit>
 #include <QRegularExpression>
 #include <QScopeGuard>
@@ -196,6 +197,12 @@ private Q_SLOTS:
     void dragTheSelection();
     void textGoesOnThePageItWasStartedOn();
     void textIsOneUndoStep();
+    void pageChangesEndTextEditing_data();
+    void pageChangesEndTextEditing();
+    void removingThePageOfTheSelection();
+    void savingEndsTextEditing();
+    void dropWaitsForTextEditing();
+    void cloneOfWindowWritingText();
     void eraserGrowsWithZoom_data();
     void eraserGrowsWithZoom();
     void quickMenuIsPopupAtPen_data();
@@ -954,6 +961,170 @@ void TestCommands::textIsOneUndoStep()
     QCOMPARE(text(), QStringLiteral("Hello"));
     canvas.stack().undo();
     QVERIFY(canvas.page(0).elements().empty());
+}
+
+// Adding or removing pages while text is being written first puts the text on its page, so that it
+// does not end up on a page that moved or is gone.
+void TestCommands::pageChangesEndTextEditing_data()
+{
+    QTest::addColumn<QString>("change");
+    QTest::addColumn<size_t>("pages");
+    QTest::addColumn<size_t>("textPage");
+
+    QTest::newRow("remove the page") << QStringLiteral("remove") << size_t(1) << size_t(1);
+    QTest::newRow("add a page before") << QStringLiteral("before") << size_t(3) << size_t(2);
+    QTest::newRow("add a page at the beginning") << QStringLiteral("beginning") << size_t(3) << size_t(2);
+    QTest::newRow("add a page after") << QStringLiteral("after") << size_t(3) << size_t(1);
+}
+
+void TestCommands::pageChangesEndTextEditing()
+{
+    QFETCH(QString, change);
+    QFETCH(size_t, pages);
+    QFETCH(size_t, textPage);
+
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.widget->pageLast();
+    QCOMPARE(canvas.widget->currentPage(), size_t(1));
+    canvas.widget->setCurrentTool(Widget::Tool::TEXT);
+    const QPointF onPage1(100, canvas.widget->pageLayout().pageTop(1) + 100);
+    canvas.pen(QEvent::MouseButtonPress, onPage1);
+    canvas.pen(QEvent::MouseButtonRelease, onPage1);
+    auto edit = canvas.widget->findChild<QPlainTextEdit *>();
+    QVERIFY(edit && edit->isVisible());
+    edit->setPlainText(QStringLiteral("Hello"));
+
+    if (change == u"remove") {
+        canvas.widget->pageRemove();
+    } else if (change == u"before") {
+        canvas.widget->pageAddBefore();
+    } else if (change == u"beginning") {
+        canvas.widget->pageAddBeginning();
+    } else {
+        canvas.widget->pageAddAfter();
+    }
+
+    QVERIFY(!edit->isVisible());
+    QCOMPARE(canvas.widget->currentState(), State::IDLE);
+    QVERIFY(canvas.widget->inputEnabled());
+    QCOMPARE(canvas.document().pages.size(), pages);
+    if (change == u"remove") {
+        canvas.stack().undo(); // the page comes back with the text
+    }
+    QCOMPARE(canvas.page(textPage).elements().size(), size_t(1));
+
+    // The next tap works as usual.
+    canvas.pen(QEvent::MouseButtonPress, {100, 100});
+    canvas.pen(QEvent::MouseButtonRelease, {100, 100});
+    QVERIFY(edit->isVisible());
+}
+
+// Removing the page of the selection first puts the selection back on it.
+void TestCommands::removingThePageOfTheSelection()
+{
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.widget->pageLast();
+    canvas.page(1).appendElement(strokeAt(100, 100));
+    QInkDoc::Selection selection;
+    selection.setPageNum(1);
+    selection.setSelectionPolygon(QPolygonF(QRectF(0, 0, 500, 500)));
+    canvas.stack().push(new CreateSelectionCommand(&canvas.widget->editor(), 1, selection));
+    QCOMPARE(canvas.widget->currentState(), State::SELECTED);
+
+    canvas.widget->pageRemove();
+    QCOMPARE(canvas.widget->currentState(), State::IDLE);
+    QCOMPARE(canvas.document().pages.size(), size_t(1));
+    canvas.pen(QEvent::MouseButtonPress, {100, 100});
+    canvas.pen(QEvent::MouseButtonRelease, {100, 100});
+
+    canvas.stack().undo(); // the stroke just drawn
+    canvas.stack().undo(); // the page comes back, with the stroke that was selected on it
+    QCOMPARE(canvas.document().pages.size(), size_t(2));
+    QCOMPARE(canvas.page(1).elements().size(), size_t(1));
+}
+
+// Saving while a text is being changed saves the text as it is.
+void TestCommands::savingEndsTextEditing()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("text.qink"));
+    {
+        QInkDoc::Document document;
+        QInkDoc::Text text;
+        text.m_text = QStringLiteral("Hello");
+        text.m_font.setPointSizeF(12);
+        text.m_transform = QTransform::fromTranslate(100, 100);
+        document.pages[0].appendElement(text.clone());
+        QVERIFY(document.saveQInk(fileName));
+    }
+
+    MainWindow window;
+    QVERIFY(window.loadFile(fileName));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto widget = window.findChild<Widget *>();
+    window.setTool(Widget::Tool::TEXT);
+    const QPointF onText = widget->pageLayout().toCanvas(widget->editor().document().pages[0].elements().at(0)->boundingRect().center(), 0);
+    for (QEvent::Type type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+        QMouseEvent event(type,
+                          onText,
+                          widget->mapToGlobal(onText),
+                          Qt::LeftButton,
+                          type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton,
+                          Qt::NoModifier);
+        QApplication::sendEvent(widget, &event);
+    }
+    auto edit = widget->findChild<QPlainTextEdit *>();
+    QVERIFY(edit && edit->isVisible());
+    edit->setPlainText(QStringLiteral("Hello again"));
+
+    QVERIFY(window.saveFile());
+    QVERIFY(!edit->isVisible());
+    QInkDoc::Document saved;
+    QVERIFY(saved.loadQInk(fileName));
+    QCOMPARE(saved.pages[0].elements().size(), size_t(1));
+    QCOMPARE(dynamic_cast<const QInkDoc::Text *>(saved.pages[0].elements().at(0).get())->m_text, QStringLiteral("Hello again"));
+}
+
+// A picture dropped while text is being written is not taken, as a paste is not.
+void TestCommands::dropWaitsForTextEditing()
+{
+    Canvas canvas{QString()};
+    canvas.widget->setCurrentTool(Widget::Tool::TEXT);
+    canvas.pen(QEvent::MouseButtonPress, {100, 100});
+    canvas.pen(QEvent::MouseButtonRelease, {100, 100});
+    QCOMPARE(canvas.widget->currentState(), State::TEXTING);
+
+    QImage picture(20, 20, QImage::Format_RGB32);
+    picture.fill(Qt::red);
+    QMimeData mimeData;
+    mimeData.setImageData(picture);
+    QDragEnterEvent enter(QPointF(300, 300), Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(canvas.widget, &enter);
+    QVERIFY(!enter.isAccepted());
+    QDropEvent drop(QPointF(300, 300), Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(canvas.widget, &drop);
+    QCOMPARE(canvas.widget->currentState(), State::TEXTING);
+    QVERIFY(!canvas.widget->editor().isSelectionShown());
+}
+
+// A window cloned while text is being written shows the document without the text editor, ready
+// to be drawn on.
+void TestCommands::cloneOfWindowWritingText()
+{
+    Canvas first{QString()};
+    first.widget->setCurrentTool(Widget::Tool::TEXT);
+    first.pen(QEvent::MouseButtonPress, {100, 100});
+    first.pen(QEvent::MouseButtonRelease, {100, 100});
+    QCOMPARE(first.widget->currentState(), State::TEXTING);
+
+    Canvas second{QString()};
+    second.widget->cloneFrom(*first.widget);
+    QCOMPARE(second.widget->currentState(), State::IDLE);
+    QCOMPARE(first.widget->currentState(), State::TEXTING);
 }
 
 void TestCommands::shapePreviewFollowsThePen()

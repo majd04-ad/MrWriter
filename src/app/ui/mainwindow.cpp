@@ -702,6 +702,7 @@ void MainWindow::createToolBars()
 // slots
 void MainWindow::newFile()
 {
+    m_mainWidget->finishEditing(); // so that maybeSave() knows of the text being written
     if (maybeSave()) {
         m_mainWidget->newFile();
         updateGUI();
@@ -712,6 +713,7 @@ void MainWindow::newFile()
 
 void MainWindow::openFile()
 {
+    m_mainWidget->finishEditing();
     if (!maybeSave()) {
         return;
     }
@@ -763,7 +765,7 @@ bool MainWindow::saveFileAs()
         return false;
     }
 
-    m_mainWidget->letGoSelection();
+    m_mainWidget->finishEditing();
 
     if (m_mainWidget->editor().document().saveQInk(fileName)) {
         modified();
@@ -792,7 +794,7 @@ bool MainWindow::saveFile()
         return false;
     }
 
-    m_mainWidget->letGoSelection();
+    m_mainWidget->finishEditing();
 
     if (m_mainWidget->editor().document().saveQInk(fileName)) {
         modified();
@@ -805,6 +807,7 @@ bool MainWindow::saveFile()
 
 void MainWindow::exportPDF()
 {
+    m_mainWidget->finishEditing();
     QString fileName;
     if (m_mainWidget->editor().document().docName().isEmpty()) {
         fileName = QDir::homePath();
@@ -825,6 +828,7 @@ void MainWindow::exportPDF()
 
 void MainWindow::importXournal()
 {
+    m_mainWidget->finishEditing();
     if (!maybeSave()) {
         return;
     }
@@ -861,7 +865,7 @@ bool MainWindow::exportXournalpp()
         fileName.append(QStringLiteral(".xopp"));
     }
 
-    m_mainWidget->letGoSelection();
+    m_mainWidget->finishEditing();
     QInkDoc::XoppLosses losses;
     if (!QInkDoc::saveXopp(m_mainWidget->editor().document(), fileName, losses)) {
         QMessageBox::warning(this, tr("Export Xournal++ File"), tr("Couldn't write %1.").arg(QDir::toNativeSeparators(fileName)));
@@ -1191,6 +1195,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 {
     AppSettings settings;
     settings.setValue("cursorIcon", static_cast<int>(m_mainWidget->penCursor()));
+    m_mainWidget->finishEditing();
     if (maybeSave()) {
         event->accept();
         saveMyGeometry();
@@ -1337,7 +1342,6 @@ bool MainWindow::loadFile(const QString &fileName)
 
 void MainWindow::showDocument(const QInkDoc::Document &document, const QInkDoc::XoppLosses &losses)
 {
-    m_mainWidget->letGoSelection();
     m_mainWidget->setDocument(document);
     setTitle();
     modified();
@@ -1377,6 +1381,7 @@ bool MainWindow::snappingToGrid()
 
 void MainWindow::pageSettings()
 {
+    m_mainWidget->finishEditing();
     size_t pageNum = m_mainWidget->currentPage();
     qreal width = m_mainWidget->editor().document().pages[pageNum].width();
     qreal height = m_mainWidget->editor().document().pages[pageNum].height();
