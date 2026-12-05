@@ -105,6 +105,7 @@ private slots:
     void everyMainWindowIconIsDrawn();
     void everyQuickMenuIconIsDrawn();
     void quickMenuShowsTheWindowsIcons();
+    void quickMenuColorsNeedNoWindow();
 };
 
 void TestIcons::initTestCase()
@@ -281,24 +282,58 @@ void TestIcons::everyQuickMenuIconIsDrawn()
 
 void TestIcons::quickMenuShowsTheWindowsIcons()
 {
-    // The quick menu's buttons, but for its colours, show the icons of the window's actions they
-    // stand for: the same icons, not ones of the same name.
+    // Each of the quick menu's buttons but the colours shows the icon of the window's action it
+    // stands for (the same icon, not one of the same name), and is enabled when its action is:
+    // Cut, Copy and Delete not without a selection.
     MainWindow window;
     QuickMenu menu(&window);
     menu.setupSignalsAndSlots(&window);
-    QSet<qint64> windowIcons;
-    for (QAction *action : window.findChildren<QAction *>()) {
-        windowIcons.insert(action->icon().cacheKey());
+    const MainWindow::QuickMenuActions actions = window.quickMenuActions();
+    const std::pair<const char *, QAction *> buttons[] = {
+        {"penButton", window.toolAction(Widget::Tool::PEN)},
+        {"rulerButton", window.toolAction(Widget::Tool::RULER)},
+        {"circleButton", window.toolAction(Widget::Tool::CIRCLE)},
+        {"rectButton", window.toolAction(Widget::Tool::RECT)},
+        {"textButton", window.toolAction(Widget::Tool::TEXT)},
+        {"eraserButton", window.toolAction(Widget::Tool::ERASER)},
+        {"strokeEraserButton", window.toolAction(Widget::Tool::STROKE_ERASER)},
+        {"selectButton", window.toolAction(Widget::Tool::SELECT)},
+        {"rectSelectButton", window.toolAction(Widget::Tool::RECT_SELECT)},
+        {"handButton", window.toolAction(Widget::Tool::HAND)},
+        {"undoButton", actions.undo},
+        {"redoButton", actions.redo},
+        {"cutButton", actions.cut},
+        {"copyButton", actions.copy},
+        {"pasteButton", actions.paste},
+        {"deleteButton", actions.deleteSelection},
+        {"showGridButton", actions.showGrid},
+        {"snapToGridButton", actions.snapToGrid},
+        {"fullscreenButton", actions.fullscreen},
+    };
+    for (const auto &[name, action] : buttons) {
+        auto button = menu.findChild<QToolButton *>(QString::fromLatin1(name));
+        QVERIFY2(button && action, name);
+        QVERIFY2(!action->icon().isNull(), name);
+        QVERIFY2(button->icon().cacheKey() == action->icon().cacheKey(), name);
+        QVERIFY2(button->isEnabled() == action->isEnabled(), name);
     }
-    int buttons = 0;
+    QVERIFY(!menu.findChild<QToolButton *>(QStringLiteral("cutButton"))->isEnabled());
+    QCOMPARE(menu.findChildren<QToolButton *>().size(), int(std::size(buttons)) + 6); // and six colours
+}
+
+void TestIcons::quickMenuColorsNeedNoWindow()
+{
+    // The colour buttons show their colours from the start, before the menu is given a window.
+    QuickMenu menu;
+    int colors = 0;
     for (QToolButton *button : menu.findChildren<QToolButton *>()) {
-        if (QInkDoc::standardColorNames.contains(button->objectName().chopped(QStringLiteral("Button").size()))) {
-            continue;
+        const QString name = button->objectName();
+        if (name.endsWith(u"Button") && QInkDoc::standardColorNames.contains(name.chopped(6))) {
+            ++colors;
+            QVERIFY2(opaquePixels(imageOf(button->icon())) > 0, qPrintable(name));
         }
-        ++buttons;
-        QVERIFY2(windowIcons.contains(button->icon().cacheKey()), qPrintable(button->objectName()));
     }
-    QCOMPARE(buttons, 19);
+    QCOMPARE(colors, 6);
 }
 
 QTEST_MAIN(TestIcons)

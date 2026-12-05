@@ -15,19 +15,22 @@ QuickMenu::QuickMenu(QWidget *parent)
 {
     qCDebug(lcUi) << "Quick menu created";
     ui->setupUi(this);
+    for (const auto &[button, color] : colorButtons()) {
+        button->setIcon(Icons::colorSwatch(color));
+    }
     elapsedTimer.start();
 }
 
 // Here, where Ui::QuickMenu is complete.
 QuickMenu::~QuickMenu() = default;
 
-// The icons of the main window's actions the buttons stand for, and the colours.
-void QuickMenu::setIcons(const MainWindow &mainWindow)
+void QuickMenu::showActions(const MainWindow &mainWindow)
 {
     for (const auto &[button, tool] : toolButtons()) {
         button->setIcon(mainWindow.toolAction(tool)->icon());
     }
 
+    // These follow whether their actions are enabled, as Undo is after the last step is undone.
     const MainWindow::QuickMenuActions actions = mainWindow.quickMenuActions();
     const std::pair<QToolButton *, QAction *> actionButtons[] = {{ui->undoButton, actions.undo},
                                                                  {ui->redoButton, actions.redo},
@@ -40,10 +43,8 @@ void QuickMenu::setIcons(const MainWindow &mainWindow)
                                                                  {ui->fullscreenButton, actions.fullscreen}};
     for (const auto &[button, action] : actionButtons) {
         button->setIcon(action->icon());
-    }
-
-    for (const auto &[button, color] : colorButtons()) {
-        button->setIcon(Icons::colorSwatch(color));
+        button->setEnabled(action->isEnabled());
+        connect(action, &QAction::enabledChanged, button, &QWidget::setEnabled);
     }
 }
 
@@ -74,7 +75,7 @@ std::vector<std::pair<QToolButton *, QColor>> QuickMenu::colorButtons() const
 void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
 {
     if (mainWindow) {
-        setIcons(*mainWindow);
+        showActions(*mainWindow);
 
         for (const auto &[button, tool] : toolButtons()) {
             connect(button, &QAbstractButton::clicked, mainWindow, [mainWindow, tool] {
