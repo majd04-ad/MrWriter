@@ -182,6 +182,7 @@ private Q_SLOTS:
     void clipboardIsSharedBetweenWindows();
     void windowCloses();
     void toolbarsKeepTheirPlace();
+    void pagePositionsWithMixedPageSizes();
 };
 
 void TestCommands::addElement()
@@ -538,6 +539,28 @@ void TestCommands::textEditorShowsTextColors()
     QApplication::setPalette(original);
     QCOMPARE(text, MrDoc::red);
     QCOMPARE(base, QColor(255, 250, 220));
+}
+
+// Not an undo command either: converting between canvas and page positions when the pages above
+// have other heights than the page itself. The canvas stacks pages with a 10 pixel gap.
+void TestCommands::pagePositionsWithMixedPageSizes()
+{
+    Canvas canvas{QString()};
+    canvas.page(0).setHeight(400);
+    MrDoc::Page tall;
+    tall.setHeight(1000);
+    MrDoc::Page shortPage;
+    shortPage.setHeight(300);
+    MrDoc::Document document = canvas.document();
+    document.pages.push_back(tall);
+    document.pages.push_back(shortPage);
+    canvas.widget->setDocument(document);
+    canvas.widget->m_zoom = 1.0;
+
+    const QPointF onLastPage(30, 1460); // 400 + 10 + 1000 + 10 + 40
+    QCOMPARE(canvas.widget->getPageFromMousePos(onLastPage), size_t(2));
+    QCOMPARE(canvas.widget->getPagePosFromMousePos(onLastPage, 2), QPointF(30, 40));
+    QCOMPARE(canvas.widget->getMousePosFromPagePos(QPointF(30, 40), 2), onLastPage);
 }
 
 // Not undo commands either: a pen stroke stays on the page it started on. When the pen leaves

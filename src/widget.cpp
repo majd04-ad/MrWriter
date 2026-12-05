@@ -1812,26 +1812,10 @@ QPointF Widget::getPagePosFromMousePos(QPointF mousePos, size_t pageNum) const
     qreal x = mousePos.x();
     qreal y = mousePos.y();
     for (size_t i = 0; i < pageNum; ++i) {
-        y -= (m_currentDocument.pages[pageNum].pixelHeight(m_zoom) + PAGE_GAP);
+        y -= (m_currentDocument.pages[i].pixelHeight(m_zoom) + PAGE_GAP);
     }
 
     QPointF pagePos = (QPointF(x, y)) / m_zoom;
-
-    return pagePos;
-}
-
-QPointF Widget::getAbsolutePagePosFromMousePos(QPointF mousePos) const
-{
-    size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
-
-    qreal y = 0.0;
-    for (size_t i = 0; i < pageNum; ++i) {
-        y += (m_currentDocument.pages[pageNum].pixelHeight(m_zoom, devicePixelRatio()) + PAGE_GAP);
-    }
-    y *= m_zoom;
-
-    pagePos.setY(y + pagePos.y());
 
     return pagePos;
 }
@@ -1840,7 +1824,7 @@ QPointF Widget::getMousePosFromPagePos(QPointF pagePos, size_t pageNum) const
 {
     qreal y = 0.0;
     for (size_t i = 0; i < pageNum; ++i) {
-        y += (m_currentDocument.pages[pageNum].pixelHeight(m_zoom) + PAGE_GAP);
+        y += (m_currentDocument.pages[i].pixelHeight(m_zoom) + PAGE_GAP);
     }
     QPointF mousePos(pagePos.x() * m_zoom, pagePos.y() * m_zoom + y);
 

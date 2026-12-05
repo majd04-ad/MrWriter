@@ -115,7 +115,6 @@ public:
     void drawOnBuffer(bool last = false);
     size_t getPageFromMousePos(QPointF mousePos) const;
     QPointF getPagePosFromMousePos(QPointF mousePos, size_t pageNum) const;
-    QPointF getAbsolutePagePosFromMousePos(QPointF mousePos) const;
     QPointF getMousePosFromPagePos(QPointF pagePos, size_t pageNum) const;
     QRect getWidgetGeometry() const;
     size_t currentPage() const;
