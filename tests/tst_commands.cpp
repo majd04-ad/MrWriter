@@ -36,6 +36,7 @@
 #include <QXmlStreamWriter>
 
 #include <memory>
+#include <type_traits>
 
 using QInkDoc::Stroke;
 using State = Widget::State;
@@ -82,6 +83,18 @@ QByteArray snapshot(QInkDoc::Document &document)
         all.append(snapshot(page));
     }
     return all;
+}
+
+// A drag of the data entering the canvas at a position. Newer Qt takes the position as QPointF and
+// deprecates the QPoint constructor, which older Qt (as on CI) has alone.
+template<typename Event = QDragEnterEvent>
+std::unique_ptr<Event> dragEnter(QPointF pos, const QMimeData *data)
+{
+    if constexpr (std::is_constructible_v<Event, QPointF, Qt::DropActions, const QMimeData *, Qt::MouseButtons, Qt::KeyboardModifiers>) {
+        return std::make_unique<Event>(pos, Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+    } else {
+        return std::make_unique<Event>(pos.toPoint(), Qt::CopyAction, data, Qt::LeftButton, Qt::NoModifier);
+    }
 }
 
 // A Widget wired up like MainWindow does it, showing a sample document (or an
@@ -1199,9 +1212,9 @@ void TestCommands::dropWaitsForTextEditing()
     picture.fill(Qt::red);
     QMimeData mimeData;
     mimeData.setImageData(picture);
-    QDragEnterEvent enter(QPointF(300, 300), Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(canvas.widget, &enter);
-    QVERIFY(!enter.isAccepted());
+    const auto enter = dragEnter(QPointF(300, 300), &mimeData);
+    QApplication::sendEvent(canvas.widget, enter.get());
+    QVERIFY(!enter->isAccepted());
     QDropEvent drop(QPointF(300, 300), Qt::CopyAction, &mimeData, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(canvas.widget, &drop);
     QCOMPARE(canvas.widget->currentState(), State::TEXTING);
