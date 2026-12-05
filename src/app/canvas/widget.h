@@ -16,6 +16,9 @@
 #include <QWidget>
 
 #include "app/canvas/pagerenderer.h"
+#include "app/canvas/tools/canvastool.h"
+#include "app/canvas/tools/erasertool.h"
+#include "app/canvas/tools/handtool.h"
 #include "app/input/pointerinput.h"
 #include "core/editing/editor.h"
 #include "core/formats/qinkdoc.h"
@@ -25,7 +28,7 @@
 #include "core/model/text.h"
 #include "core/view/pagelayout.h"
 
-class Widget : public QWidget
+class Widget : public QWidget, private ToolHost
 {
     Q_OBJECT
 
@@ -72,7 +75,7 @@ public:
     explicit Widget(QScrollArea *scrollArea);
 
     // The document, the selection and their undo history.
-    QInkDoc::Editor &editor();
+    QInkDoc::Editor &editor() override;
     const QInkDoc::Editor &editor() const;
     QScrollArea *scrollArea() const;
 
@@ -111,7 +114,7 @@ public:
 
     void updateAllPageBuffers(bool force = false);
     // Where the pages lie on the canvas at the current zoom.
-    QInkDoc::PageLayout pageLayout() const;
+    QInkDoc::PageLayout pageLayout() const override;
     // The canvas's geometry in its scroll area: at the top left, the size of the page layout.
     QRect getWidgetGeometry() const;
     size_t currentPage() const;
@@ -131,7 +134,7 @@ public:
     void zoomIn();
     void zoomOut();
     void zoomTo(qreal newZoom);
-    qreal zoom() const;
+    qreal zoom() const override;
     void zoomFitWidth();
     void zoomFitHeight();
 
@@ -250,7 +253,12 @@ private:
     bool pageVisible(size_t buffNum) const;
     size_t firstVisiblePage() const;
     size_t lastVisiblePage() const;
-    PageRenderer::Settings renderSettings() const;
+    PageRenderer::Settings renderSettings() const override;
+
+    // ToolHost
+    void renderDirtyPages() override;
+    void scrollBy(QPoint delta) override;
+    void documentModified() override;
 
     void setPenCursor(const QString &p_resourceName);
     void setCurrentPenWidth(qreal p_penWidth);
@@ -311,8 +319,6 @@ private:
 
     void setPreviousTool();
 
-    void erase(QPointF mousePos, bool invertEraser = false);
-
     /*------------------------------------------------------------------------------
     | PRIVATE SLOTS
     ------------------------------------------------------------------------------*/
@@ -366,9 +372,6 @@ private:
     State m_currentState;
 
     PointerInput m_input;
-    // Whether an eraser stroke is going on: its removals form one undo group, closed when the pen
-    // is lifted.
-    bool m_erasing = false;
     size_t m_drawingOnPage;
     // While drawing: whether the pen is on the page the stroke started on, the pressure at the
     // previous pen position, and the parts of the stroke that ended at the page edge.
@@ -396,6 +399,10 @@ private:
     QInkDoc::Selection::GrabZone m_grabZone = QInkDoc::Selection::GrabZone::None;
 
     QPlainTextEdit *m_textEdit;
+
+    HandTool m_handTool{*this};
+    EraserTool m_eraserTool{*this, EraserTool::Mode::Cut};
+    EraserTool m_strokeEraserTool{*this, EraserTool::Mode::WholeStrokes};
 };
 
 #endif // WIDGET_H

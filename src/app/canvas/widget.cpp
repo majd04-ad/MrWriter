@@ -296,6 +296,23 @@ void Widget::updateAllDirtyBuffers()
     update();
 }
 
+void Widget::renderDirtyPages()
+{
+    updateAllDirtyBuffers();
+}
+
+void Widget::scrollBy(QPoint delta)
+{
+    m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value() + delta.x());
+    m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value() + delta.y());
+}
+
+void Widget::documentModified()
+{
+    m_editor.document().setDocumentChanged(true);
+    emit modified();
+}
+
 QRect Widget::getWidgetGeometry() const
 {
     return QRect(QPoint(0, 0), pageLayout().canvasSize());
@@ -408,22 +425,14 @@ void Widget::handlePointer(const PointerEvent &event)
         return;
     }
 
-    bool invertEraser;
-    if (keyboardModifiers & Qt::ShiftModifier) {
-        invertEraser = true;
-    } else {
-        invertEraser = false;
-    }
-
     if (event.fromTablet) {
         pressure = m_minWidthMultiplier + pressure * (m_maxWidthMultiplier - m_minWidthMultiplier);
     }
+    const ToolEvent toolEvent{mousePos, pressure, keyboardModifiers};
 
     if (phase == Phase::Release) {
-        if (m_erasing) {
-            m_editor.undoStack().endMacro();
-            m_erasing = false;
-        }
+        m_eraserTool.release(toolEvent);
+        m_strokeEraserTool.release(toolEvent);
         setPreviousTool();
     }
 
@@ -438,23 +447,12 @@ void Widget::handlePointer(const PointerEvent &event)
             if (m_currentTool != Tool::HAND) {
                 m_previousTool = m_currentTool;
             }
-            m_previousMousePos = mousePos;
+            m_handTool.press(toolEvent);
             emit hand();
             return;
         }
         if (phase == Phase::Move) {
-            int dx = 1 * static_cast<int>(mousePos.x() - m_previousMousePos.x());
-            int dy = 1 * static_cast<int>(mousePos.y() - m_previousMousePos.y());
-
-            m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value() - dx);
-            m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value() - dy);
-
-            qCDebug(lcInput) << "Hand tool scrolls by" << dx << dy;
-
-            mousePos -= QPointF(dx, dy);
-
-            m_previousMousePos = mousePos;
-            return;
+            m_handTool.move(toolEvent);
         }
         return;
     }
@@ -598,15 +596,11 @@ void Widget::handlePointer(const PointerEvent &event)
                     return;
                 }
                 if (m_currentTool == Tool::ERASER) {
-                    m_editor.undoStack().beginMacro("erase");
-                    m_erasing = true;
-                    erase(mousePos, invertEraser);
+                    m_eraserTool.press(toolEvent);
                     return;
                 }
                 if (m_currentTool == Tool::STROKE_ERASER) {
-                    m_editor.undoStack().beginMacro("erase");
-                    m_erasing = true;
-                    erase(mousePos, !invertEraser);
+                    m_strokeEraserTool.press(toolEvent);
                     return;
                 }
                 if (m_currentTool == Tool::SELECT || m_currentTool == Tool::RECT_SELECT) {
@@ -614,34 +608,24 @@ void Widget::handlePointer(const PointerEvent &event)
                     return;
                 }
                 if (m_currentTool == Tool::HAND) {
-                    m_previousMousePos = mousePos;
+                    m_handTool.press(toolEvent);
                 }
             }
             if (pointerType == QPointingDevice::PointerType::Eraser) {
                 m_previousTool = m_currentTool;
                 emit eraser();
-                m_editor.undoStack().beginMacro("erase");
-                m_erasing = true;
-                erase(mousePos, invertEraser);
+                m_eraserTool.press(toolEvent);
             }
         }
         if (phase == Phase::Move) {
             if (pointerType == QPointingDevice::PointerType::Eraser || m_currentTool == Tool::ERASER) {
-                erase(mousePos, invertEraser);
+                m_eraserTool.move(toolEvent);
             }
             if (m_currentTool == Tool::STROKE_ERASER) {
-                erase(mousePos, !invertEraser);
+                m_strokeEraserTool.move(toolEvent);
             }
             if (m_currentTool == Tool::HAND) {
-                int dx = 1 * static_cast<int>(mousePos.x() - m_previousMousePos.x());
-                int dy = 1 * static_cast<int>(mousePos.y() - m_previousMousePos.y());
-
-                m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value() - dx);
-                m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value() - dy);
-
-                mousePos -= QPointF(dx, dy);
-
-                m_previousMousePos = mousePos;
+                m_handTool.move(toolEvent);
             }
         }
         if (phase == Phase::Release) {
@@ -1370,143 +1354,6 @@ void Widget::stopDrawing(QPointF mousePos, qreal pressure)
     setCurrentState(State::IDLE);
 
     update();
-}
-
-void Widget::erase(QPointF mousePos, bool lineEraser)
-{
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-
-    const std::vector<std::unique_ptr<QInkDoc::Element>> &elements = m_editor.document().pages[pageNum].elements();
-
-    // 10 points at zoom 1 and 100%, growing with the zoom and the display scale.
-    qreal eraserWidth = 10 * m_zoom * devicePixelRatio();
-
-    QLineF lineA = QLineF(pagePos + QPointF(-eraserWidth, -eraserWidth) / 2.0, pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0);
-    QLineF lineB = QLineF(pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, eraserWidth) / 2.0);
-    QLineF lineC = QLineF(pagePos + QPointF(eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, -eraserWidth) / 2.0);
-    QLineF lineD = QLineF(pagePos + QPointF(eraserWidth, -eraserWidth) / 2.0, pagePos + QPointF(-eraserWidth, -eraserWidth) / 2.0); // lineA B C D form a square
-
-    QRectF rectE = QRectF(pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, -eraserWidth) / 2.0);
-
-    std::vector<size_t> strokesToDelete;
-    QPointF iPoint;
-
-    QPointF iPointA;
-    QPointF iPointB;
-    QPointF iPointC;
-    QPointF iPointD;
-
-    if (!lineEraser) {
-        bool intersected;
-        for (size_t i = elements.size(); i-- > 0;) // reverse loop for size_t
-        {
-            auto stroke = dynamic_cast<QInkDoc::Stroke *>(elements.at(i).get());
-            if (nullptr != stroke) {
-                if (rectE.intersects(stroke->points.boundingRect()) || !stroke->points.boundingRect().isValid()) // this is done for speed
-                {
-                    for (int j = 0; j < stroke->points.length() - 1; ++j) {
-                        QLineF line = QLineF(stroke->points.at(j), stroke->points.at(j + 1));
-                        if (line.intersects(lineA, &iPointA) == QLineF::BoundedIntersection && iPointA != stroke->points.first()
-                            && iPointA != stroke->points.last()) {
-                            iPoint = iPointA;
-                            intersected = true;
-                        } else if (line.intersects(lineB, &iPointB) == QLineF::BoundedIntersection && iPointB != stroke->points.first()
-                                   && iPointB != stroke->points.last()) {
-                            iPoint = iPointB;
-                            intersected = true;
-                        } else if (line.intersects(lineC, &iPointC) == QLineF::BoundedIntersection && iPointC != stroke->points.first()
-                                   && iPointC != stroke->points.last()) {
-                            iPoint = iPointC;
-                            intersected = true;
-                        } else if (line.intersects(lineD, &iPointD) == QLineF::BoundedIntersection && iPointD != stroke->points.first()
-                                   && iPointD != stroke->points.last()) {
-                            iPoint = iPointD;
-                            intersected = true;
-                        } else {
-                            intersected = false;
-                        }
-
-                        if (intersected) {
-                            {
-                                QInkDoc::Stroke splitStrokeA = *stroke;
-                                splitStrokeA.points = splitStrokeA.points.mid(0, j + 1);
-                                splitStrokeA.points.append(iPoint);
-                                splitStrokeA.pressures = splitStrokeA.pressures.mid(0, j + 1);
-                                qreal lastPressure = splitStrokeA.pressures.last();
-                                splitStrokeA.pressures.append(lastPressure);
-
-                                QInkDoc::Stroke splitStrokeB = *stroke;
-                                splitStrokeB.points = splitStrokeB.points.mid(j + 1);
-                                splitStrokeB.points.prepend(iPoint);
-                                splitStrokeB.pressures = splitStrokeB.pressures.mid(j + 1);
-                                qreal firstPressure = splitStrokeB.pressures.first();
-                                splitStrokeB.pressures.prepend(firstPressure);
-
-                                RemoveElementCommand *removeElementCommand = new RemoveElementCommand(&m_editor, pageNum, i, false);
-                                m_editor.undoStack().push(removeElementCommand);
-                                AddElementCommand *addElementCommand = new AddElementCommand(&m_editor, pageNum, splitStrokeB.clone(), false, i, false, false);
-                                m_editor.undoStack().push(addElementCommand);
-                                addElementCommand = new AddElementCommand(&m_editor, pageNum, splitStrokeA.clone(), false, i, false, false);
-                                m_editor.undoStack().push(addElementCommand);
-                                i += 2;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    eraserWidth = eraserWidth * 0.99;
-    lineA = QLineF(pagePos + QPointF(-eraserWidth, -eraserWidth) / 2.0, pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0);
-
-    lineB = QLineF(pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, eraserWidth) / 2.0);
-    lineC = QLineF(pagePos + QPointF(eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, -eraserWidth) / 2.0);
-    lineD = QLineF(pagePos + QPointF(eraserWidth, -eraserWidth) / 2.0, pagePos + QPointF(-eraserWidth, -eraserWidth) / 2.0); // lineA B C D form a square
-
-    rectE = QRectF(pagePos + QPointF(-eraserWidth, eraserWidth) / 2.0, pagePos + QPointF(eraserWidth, -eraserWidth) / 2.0);
-
-    for (size_t i = 0; i < elements.size(); ++i) {
-        auto stroke = dynamic_cast<QInkDoc::Stroke *>(elements.at(i).get());
-        if (nullptr != stroke) {
-            if (rectE.intersects(stroke->points.boundingRect()) || !stroke->points.boundingRect().isValid()) // this is done for speed
-            {
-                bool foundStrokeToDelete = false;
-                for (int j = 0; j < stroke->points.length(); ++j) {
-                    if (rectE.contains(stroke->points.at(j))) {
-                        strokesToDelete.push_back(i);
-                        foundStrokeToDelete = true;
-                        break;
-                    }
-                }
-                if (foundStrokeToDelete == false) {
-                    for (int j = 0; j < stroke->points.length() - 1; ++j) {
-                        QLineF line = QLineF(stroke->points.at(j), stroke->points.at(j + 1));
-                        if (line.intersects(lineA, &iPoint) == QLineF::BoundedIntersection || line.intersects(lineB, &iPoint) == QLineF::BoundedIntersection
-                            || line.intersects(lineC, &iPoint) == QLineF::BoundedIntersection
-                            || line.intersects(lineD, &iPoint) == QLineF::BoundedIntersection) {
-                            strokesToDelete.push_back(i);
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (strokesToDelete.size() > 0) {
-        m_editor.document().setDocumentChanged(true);
-        emit modified();
-
-        std::sort(strokesToDelete.begin(), strokesToDelete.end(), std::greater<>());
-        for (size_t i = 0; i < strokesToDelete.size(); ++i) {
-            RemoveElementCommand *removeCommand = new RemoveElementCommand(&m_editor, pageNum, strokesToDelete[i]);
-            m_editor.undoStack().push(removeCommand);
-        }
-    }
-    updateAllDirtyBuffers();
 }
 
 void Widget::startMovingSelection(QPointF mousePos)

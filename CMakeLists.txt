@@ -132,6 +132,11 @@ add_library(QInkApp STATIC
     src/app/appsettings.h
     src/app/canvas/pagerenderer.cpp
     src/app/canvas/pagerenderer.h
+    src/app/canvas/tools/canvastool.h
+    src/app/canvas/tools/erasertool.cpp
+    src/app/canvas/tools/erasertool.h
+    src/app/canvas/tools/handtool.cpp
+    src/app/canvas/tools/handtool.h
     src/app/canvas/widget.cpp
     src/app/canvas/widget.h
     src/app/input/penproximity.cpp
