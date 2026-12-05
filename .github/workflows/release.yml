@@ -1,0 +1,277 @@
+name: Release
+
+# Builds QInk's packages: the source tarball, a Linux AppImage, a Windows zip and a macOS disk
+# image. A version tag (v0.1.0, v0.1.0-beta.1) also puts them in a draft GitHub release, with
+# SHA256SUMS and the tag's message as notes, to be checked and published by hand. Pushes to
+# packaging/** branches build the packages without a release, to try changes to this workflow.
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['packaging/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A tag's version must be the one in src/version.h, with an optional label (-beta.1).
+      # Other builds are named after the commit (0.0.9-38-g0746e67).
+      - name: Version
+        id: version
+        run: |
+          major=$(sed -n 's/^#define MAJOR_VERSION \([0-9]*\)$/\1/p' src/version.h)
+          minor=$(sed -n 's/^#define MINOR_VERSION \([0-9]*\)$/\1/p' src/version.h)
+          patch=$(sed -n 's/^#define PATCH_VERSION \([0-9]*\)$/\1/p' src/version.h)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ "${version%%-*}" != "$major.$minor.$patch" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match src/version.h ($major.$minor.$patch)"
+              exit 1
+            fi
+          else
+            version=$(git describe --tags --always)
+            version="${version#v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+
+  source:
+    needs: version
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Made here rather than taken from GitHub's automatic archives, whose checksums GitHub does
+      # not promise to keep.
+      - name: Source tarball
+        run: git archive --format=tar.gz --prefix="qink-$VERSION/" -o "qink-$VERSION.tar.gz" HEAD
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source
+          path: qink-*.tar.gz
+          if-no-files-found: error
+
+  appimage:
+    needs: version
+    # The oldest Ubuntu supported by GitHub: an AppImage runs on systems with its glibc or newer.
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v7
+
+      # Libraries Qt's xcb and Wayland platform plugins load, to be bundled; weston and xvfb to
+      # start the AppImage once on each.
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libgl-dev zlib1g-dev \
+            libfuse2 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
+            libwayland-client0 libwayland-cursor0 libwayland-egl1 weston xvfb xauth
+
+      # Ubuntu 22.04's own Qt (6.2) is older than QInk needs.
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          cache: true
+
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Install into the AppDir
+        run: DESTDIR=AppDir cmake --install build
+
+      # linuxdeploy bundles the libraries QInk needs, and its Qt plugin Qt's plugins: xcb by
+      # default, Wayland as asked (QInk is meant for Wayland, where it would otherwise run through
+      # XWayland).
+      - name: AppImage
+        run: |
+          base=https://github.com/linuxdeploy
+          curl -fsSLO "$base/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
+          curl -fsSLO "$base/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage"
+          chmod +x linuxdeploy-*.AppImage
+          export QMAKE="$QT_ROOT_DIR/bin/qmake"
+          export EXTRA_PLATFORM_PLUGINS="libqwayland-egl.so;libqwayland-generic.so"
+          export EXTRA_QT_MODULES="waylandcompositor"
+          export LINUXDEPLOY_OUTPUT_VERSION="$VERSION"
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
+          find AppDir/usr/plugins | sort
+          test -f "QInk-$VERSION-x86_64.AppImage" # named by linuxdeploy after the desktop entry
+
+      # Starts the AppImage with each platform plugin it bundles; --version creates the
+      # application, so a missing plugin or library fails here. The Qt installed above is hidden
+      # from it, and Qt's plugin log must show the platform plugin loaded from the AppImage.
+      - name: Start on Wayland and X11
+        run: |
+          set -o pipefail
+          app="./QInk-$VERSION-x86_64.AppImage"
+          bundled=(env -u LD_LIBRARY_PATH -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u QT_ROOT_DIR QT_DEBUG_PLUGINS=1)
+          check() {
+            grep -E '^QInk |platforms/libq' "$1.log" || true
+            grep -q '^QInk ' "$1.log"
+            grep -qE "\.mount_[^/]*/usr/(bin/\.\./)?plugins/platforms/libq$1" "$1.log"
+            if grep -qF "$QT_ROOT_DIR" "$1.log"; then echo "::error::$1 used Qt outside the AppImage"; exit 1; fi
+          }
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg" && mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          weston --backend=headless-backend.so --socket=wayland-qink --idle-time=0 &
+          for i in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/wayland-qink" ] && break; sleep 0.1; done
+          "${bundled[@]}" WAYLAND_DISPLAY=wayland-qink QT_QPA_PLATFORM=wayland "$app" --version > wayland.log 2>&1 \
+            || { cat wayland.log; exit 1; }
+          check wayland
+          "${bundled[@]}" QT_QPA_PLATFORM=xcb xvfb-run -a "$app" --version > xcb.log 2>&1 \
+            || { cat xcb.log; exit 1; }
+          check xcb
+          kill %1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: appimage
+          path: QInk-*.AppImage
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-2022
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          arch: win64_msvc2022_64
+          cache: true
+
+      # Linked statically, so the zip needs no zlib DLL.
+      - name: Install zlib
+        run: vcpkg install zlib:x64-windows-static-md
+
+      - name: Configure
+        run: cmake -B build -DBUILD_TESTING=OFF -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      # QInk.exe and the compiler's runtime from the installation, Qt's libraries and plugins
+      # from windeployqt (QInk paints without OpenGL).
+      - name: Folder
+        run: |
+          cmake --install build --config Release --prefix dist/QInk
+          windeployqt --release --no-opengl-sw --no-system-d3d-compiler dist/QInk/QInk.exe
+          Get-ChildItem -Recurse dist/QInk | Select-Object -ExpandProperty FullName
+
+      # --version creates the application, so a missing library or plugin fails here.
+      # Without a console QInk would show the version in a message box; this prints it instead.
+      - name: Start
+        run: |
+          $env:QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES = "1"
+          $p = Start-Process (Resolve-Path dist/QInk/QInk.exe) -ArgumentList --version -Wait -PassThru -RedirectStandardOutput version.txt
+          Get-Content version.txt
+          if ($p.ExitCode -ne 0) { throw "QInk.exe exited with $($p.ExitCode)" }
+
+      - name: Zip
+        run: Compress-Archive -Path dist/QInk -DestinationPath "QInk-$env:VERSION-windows-x64.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: QInk-*.zip
+          if-no-files-found: error
+
+  macos:
+    needs: version
+    runs-on: macos-15
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.*'
+          cache: true
+
+      # One application for Apple silicon and Intel Macs.
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build
+
+      # macdeployqt copies Qt into the bundle; the bundle is then signed ad hoc, which Apple
+      # silicon needs to run it. It is not signed with a developer ID nor notarized.
+      - name: Bundle
+        run: |
+          macdeployqt build/bin/QInk.app
+          codesign --force --deep --sign - build/bin/QInk.app
+          lipo -archs build/bin/QInk.app/Contents/MacOS/QInk
+
+      # --version creates the application, so a missing library or plugin fails here.
+      - name: Start
+        run: build/bin/QInk.app/Contents/MacOS/QInk --version
+
+      # The disk image shows QInk next to a link to Applications, to drag it there.
+      - name: Disk image
+        run: |
+          mkdir dmg
+          cp -R build/bin/QInk.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "QInk $VERSION" -srcfolder dmg -format UDZO -ov "QInk-$VERSION-macOS.dmg"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: QInk-*.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, source, appimage, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: packages
+        run: sha256sum * | tee SHA256SUMS
+
+      # A version with a label (0.1.0-beta.1) is marked as a pre-release.
+      - name: Draft release
+        run: |
+          prerelease=()
+          [[ "$VERSION" == *-* ]] && prerelease=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --notes-from-tag --title "QInk $VERSION" "${prerelease[@]}"
