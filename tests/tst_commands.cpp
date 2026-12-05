@@ -179,6 +179,7 @@ private Q_SLOTS:
     void windowClosesWithQuickMenuOpen();
     void widgetLivesInItsScrollArea();
     void clipboardIsSharedBetweenWindows();
+    void windowCloses();
 };
 
 void TestCommands::addElement()
@@ -672,6 +673,16 @@ void TestCommands::clipboardIsSharedBetweenWindows()
 
     Canvas second{QString()};
     QCOMPARE(snapshot(second.widget->m_clipboard), selected);
+}
+
+// A window closes under any QApplication, not only MrWriter's TabletApplication.
+void TestCommands::windowCloses()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(window.close());
+    QVERIFY(!window.isVisible());
 }
 
 void TestCommands::initTestCase()

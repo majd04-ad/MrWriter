@@ -1380,11 +1380,14 @@ void MainWindow::closeEvent(QCloseEvent *event)
     settings.setValue("cursorIcon", static_cast<int>(mainWidget->currentPenCursor()));
     if (maybeSave()) {
         event->accept();
-        TabletApplication *myApp = static_cast<TabletApplication *>(qApp);
-        myApp->mainWindows.removeOne(this);
         saveMyGeometry();
-        if (myApp->mainWindows.isEmpty()) {
-            QGuiApplication::exit(0); // fix for calling closeEvent twice, see https://bugreports.qt.io/browse/QTBUG-43344
+        // MrWriter's TabletApplication keeps a list of its windows (other applications, such as
+        // the tests', don't).
+        if (auto myApp = dynamic_cast<TabletApplication *>(qApp)) {
+            myApp->mainWindows.removeOne(this);
+            if (myApp->mainWindows.isEmpty()) {
+                QGuiApplication::exit(0); // fix for calling closeEvent twice, see https://bugreports.qt.io/browse/QTBUG-43344
+            }
         }
     } else {
         event->ignore();
