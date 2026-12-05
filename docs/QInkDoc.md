@@ -18,8 +18,12 @@ You can find the newest version at [QInk](https://github.com/majd04-ad/qink)
 | <img src="../artwork/images/penIcon.png" width="32" alt="Pen"> | Pen | Draw freehand lines. If you use a Wacom-style pen, lines change their width with respect to pressure. |
 | <img src="../artwork/images/rulerIcon.png" width="32" alt="Ruler"> | Ruler | Draw straight lines. |
 | <img src="../artwork/images/circleIcon.png" width="32" alt="Circle"> | Circle | Draw circles starting at the center and defining the radius. |
+| <img src="../artwork/images/rectIcon_48.png" width="32" alt="Rectangle"> | Rectangle | Draw rectangles from one corner to the opposite corner. |
+| <img src="../artwork/images/textIcon_48.png" width="32" alt="Text"> | Text | Write text: click on the page to start, and click outside the text to finish. Click on existing text to change it. Choose the font with <b>Tools › Select Font</b>. |
 | <img src="../artwork/images/eraserIcon.png" width="32" alt="Eraser"> | Eraser | Erase the parts of strokes it touches. Hold the <kbd>Shift</kbd> key to erase whole strokes. |
+| <img src="../artwork/images/strokeEraserIcon.png" width="32" alt="Stroke Eraser"> | Stroke Eraser | Erase every stroke it touches as a whole. Hold the <kbd>Shift</kbd> key to erase only the parts it touches. |
 | <img src="../artwork/images/selectIcon.png" width="32" alt="Select"> | Select | Select strokes. If selected, strokes can be moved, copied, cut, and rotated. |
+| <img src="../artwork/images/rectSelectIcon_48.png" width="32" alt="Rectangular Select"> | Rectangular Select | Select with a rectangle. Drag to the right to select only what lies wholly inside it, or to the left to also select what it touches. |
 | <img src="../artwork/images/handIcon.png" width="32" alt="Hand"> | Hand | Move the document around. |
 
 ## Keyboard shortcuts
