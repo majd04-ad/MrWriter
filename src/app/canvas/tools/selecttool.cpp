@@ -51,7 +51,8 @@ void SelectTool::move(const ToolEvent &event)
     if (m_shape == Shape::Lasso) {
         selection.appendToSelectionPolygon(pagePos);
     } else {
-        // Clockwise when dragged down, counterclockwise when dragged up.
+        // Clockwise when dragged to the left (selecting what it touches), counterclockwise when
+        // dragged to the right (only what lies wholly inside), whether dragged up or down.
         QPolygonF selectionPolygon;
         if ((pagePos.x() > firstPagePos.x() && pagePos.y() > firstPagePos.y()) || (pagePos.x() < firstPagePos.x() && pagePos.y() > firstPagePos.y())) {
             selectionPolygon.append(QPointF(firstPagePos.x(), firstPagePos.y()));
