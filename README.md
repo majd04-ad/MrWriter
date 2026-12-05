@@ -1,3 +1,5 @@
+<p align="center"><img src="artwork/sources/qink-dark.svg" alt="QInk's icon" width="128"></p>
+
 # QInk
 
 [![Build Status](https://github.com/majd04-ad/qink/actions/workflows/build.yml/badge.svg)](https://github.com/majd04-ad/qink/actions/workflows/build.yml)
