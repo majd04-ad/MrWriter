@@ -366,15 +366,21 @@ void Widget::paintEvent(QPaintEvent *event)
     QPainter painter(this);
 
     if (m_currentState == State::DRAWING) {
-        QRectF rectSource;
-        QTransform trans;
-        for (size_t i = 0; i < m_drawingOnPage; ++i) {
-            trans = trans.translate(0, -(m_currentDocument.pages.at(i).pixelHeight(m_zoom) + PAGE_GAP) * devicePixelRatio());
+        // While drawing, mostly small areas around the pen are repainted, so each page copies only
+        // the part of its buffer that lies in the repainted area. Every page is copied, not just
+        // the one being drawn on, so that a repaint while the pen is down shows all of them.
+        const qreal dpr = devicePixelRatio();
+        qreal pageTop = 0.0;
+        for (size_t i = 0; i < m_pageBuffer.size(); ++i) {
+            const QPixmap &buffer = m_pageBuffer.at(i);
+            const QRectF pageRect(0.0, pageTop, buffer.width() / dpr, buffer.height() / dpr);
+            const QRectF rectTarget = pageRect.intersected(event->rect());
+            if (!rectTarget.isEmpty()) {
+                const QRectF rectSource((rectTarget.topLeft() - pageRect.topLeft()) * dpr, rectTarget.size() * dpr);
+                painter.drawPixmap(rectTarget, buffer, rectSource);
+            }
+            pageTop += m_currentDocument.pages.at(i).pixelHeight(m_zoom, 1) + PAGE_GAP;
         }
-        trans = trans.scale(devicePixelRatio(), devicePixelRatio());
-        rectSource = trans.mapRect(event->rect());
-
-        painter.drawPixmap(event->rect(), m_pageBuffer[m_drawingOnPage], rectSource);
 
         return;
     }

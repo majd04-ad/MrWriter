@@ -17,6 +17,7 @@
 #include <QApplication>
 #include <QPlainTextEdit>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QStandardPaths>
 #include <QTest>
 #include <QXmlStreamWriter>
@@ -172,6 +173,7 @@ private Q_SLOTS:
     void penStopsAtPageEdge_data();
     void penStopsAtPageEdge();
     void penResumesOnReturnToPage();
+    void otherPagesStayVisibleWhileDrawing();
 };
 
 void TestCommands::addElement()
@@ -556,6 +558,28 @@ void TestCommands::penResumesOnReturnToPage()
     QCOMPARE(canvas.stack().count(), depth + 1);
     canvas.stack().undo();
     QCOMPARE(snapshot(canvas.document()), before);
+}
+
+void TestCommands::otherPagesStayVisibleWhileDrawing()
+{
+    // While the pen is down, a repaint of the canvas (here: grabbing all of it) shows every
+    // page, not only the one being drawn on. The view shows the bottom of page 0 and the top
+    // of page 1 (only visible pages have their buffers drawn).
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.page(1).setBackgroundColor(MrDoc::yellow);
+    canvas.area.verticalScrollBar()->setValue(500);
+    canvas.widget->updateAllPageBuffers(true);
+
+    canvas.pen(QEvent::MouseButtonPress, {100, 800});
+    canvas.pen(QEvent::MouseMove, {100, 830});
+    canvas.pen(QEvent::MouseMove, {100, 900});
+    QCOMPARE(canvas.widget->currentState(), State::DRAWING);
+    const QImage image = canvas.widget->grab().toImage();
+    canvas.pen(QEvent::MouseButtonRelease, {100, 900});
+
+    QCOMPARE(image.pixelColor(100, 900), MrDoc::yellow); // under the pen
+    QCOMPARE(image.pixelColor(300, 1050), MrDoc::yellow); // away from the pen
 }
 
 int main(int argc, char **argv)
