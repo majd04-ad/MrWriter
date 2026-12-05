@@ -235,6 +235,7 @@ private slots:
     void toolActionsChooseTheTool();
     void choosingAToolFinishesTheText();
     void choosingAToolEndsAStrokeWhoseReleaseWasLost();
+    void pressAfterALostReleaseStartsANewStroke();
     void penActionsSetThePen();
     void penActionsChangeTheSelection();
     void shortcutsWorkWithoutMenuBarAndToolBars();
@@ -756,6 +757,21 @@ void TestInput::choosingAToolEndsAStrokeWhoseReleaseWasLost()
     w.tabletStroke({{100, 300}, {150, 330}, {200, 300}}, {1.0, 1.0, 1.0});
     QCOMPARE(w.elements().size(), size_t(2));
     QCOMPARE(w.stroke(1)->points.size(), 2);
+}
+
+void TestInput::pressAfterALostReleaseStartsANewStroke()
+{
+    // The pen going down again while a stroke is under way means its release was lost: that
+    // stroke ends where the pen was last seen, and a new one starts, with no line between them.
+    Window w;
+    w.tablet(QEvent::TabletPress, {100, 100}, 1.0);
+    w.tablet(QEvent::TabletMove, {200, 100}, 1.0);
+    w.tabletStroke({{100, 300}, {200, 300}}, {1.0, 1.0});
+
+    QCOMPARE(w.elements().size(), size_t(2));
+    QCOMPARE(w.stroke(0)->points.last(), QPointF(200, 100));
+    QCOMPARE(w.stroke(1)->points.first(), QPointF(100, 300));
+    QCOMPARE(w.canvas->currentState(), Widget::State::IDLE);
 }
 
 void TestInput::penActionsSetThePen()

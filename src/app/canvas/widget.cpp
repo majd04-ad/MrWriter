@@ -442,10 +442,15 @@ void Widget::handlePointer(const PointerEvent &event)
     }
     // Under Linux the keyboard modifiers are not reported to tablet events; this works everywhere.
     const ToolEvent toolEvent{event.pos, pressure, qApp->queryKeyboardModifiers()};
-    m_lastToolEvent = toolEvent;
 
     // A gesture goes to the tool that got its press, until the button that started it is released.
-    // Other buttons pressed and released meanwhile change nothing.
+    // Other buttons pressed and released meanwhile change nothing. The button that started it
+    // pressed again means its release was lost (Qt on Wayland drops tablet events it has no window
+    // for): the gesture ends where the pen was last seen, and the press starts a new one.
+    if (m_gestureTool && event.phase == Phase::Press && event.button == m_gestureButton) {
+        endGesture();
+    }
+    m_lastToolEvent = toolEvent;
     if (m_gestureTool) {
         if (event.phase == Phase::Move) {
             m_gestureTool->move(toolEvent);
