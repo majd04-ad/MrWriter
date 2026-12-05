@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Tests for where MrWriter keeps its settings, and for moving the settings of upstream
-// MrWriter there. Test mode puts every settings file under ~/.qttest, never the real ones.
+// MrWriter there. Test mode puts every settings file in a qttest folder, never the real ones.
 
 #include "appsettings.h"
 
@@ -15,8 +15,8 @@
 namespace
 {
 
-// Upstream MrWriter's settings as they are on Linux, a file in a folder of its own, but under
-// ~/.qttest on every platform: on macOS and Windows the real ones are not files, and test mode
+// Upstream MrWriter's settings as they are on Linux, a file in a folder of its own, but in test
+// mode's folder on every platform: on macOS and Windows the real ones are not files, and test mode
 // does not move them.
 QSettings upstreamSettings()
 {
@@ -48,10 +48,13 @@ void TestSettings::initTestCase()
     QStandardPaths::setTestModeEnabled(true);
     QCoreApplication::setApplicationName(QStringLiteral("MrWriter"));
 
-    // These tests delete settings files: make sure they are the test ones.
-    const QString testRoot = QDir::homePath() + QStringLiteral("/.qttest/");
-    QVERIFY2(AppSettings::path().startsWith(testRoot), qPrintable(AppSettings::path()));
-    QVERIFY2(upstreamSettings().fileName().startsWith(testRoot), qPrintable(upstreamSettings().fileName()));
+    // These tests delete settings files: make sure they are the test ones, in test mode's folder
+    // (~/.qttest, or AppData/Local/qttest on Windows).
+    const auto inTestFolder = [](const QString &path) {
+        return QDir::fromNativeSeparators(path).contains(QStringLiteral("qttest/"));
+    };
+    QVERIFY2(inTestFolder(AppSettings::path()), qPrintable(AppSettings::path()));
+    QVERIFY2(inTestFolder(upstreamSettings().fileName()), qPrintable(upstreamSettings().fileName()));
 }
 
 void TestSettings::init()
