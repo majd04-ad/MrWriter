@@ -19,6 +19,7 @@
 #include "app/canvas/tools/canvastool.h"
 #include "app/canvas/tools/erasertool.h"
 #include "app/canvas/tools/handtool.h"
+#include "app/canvas/tools/pentool.h"
 #include "app/canvas/tools/shapetool.h"
 #include "app/input/pointerinput.h"
 #include "core/editing/editor.h"
@@ -248,6 +249,7 @@ private:
     PageRenderer &renderer() override;
     PenStyle penStyle() const override;
     void updateCanvas() override;
+    void updateCanvas(const QRect &rect) override;
     void renderDirtyPages() override;
     void scrollBy(QPoint delta) override;
     void documentModified() override;
@@ -261,15 +263,6 @@ private:
     void pasteSelection(const QInkDoc::Selection &elements);
 
     QPointF pagePosToGrid(QPointF pagePos) const override;
-
-    void startDrawing(QPointF mousePos, qreal pressure);
-    void continueDrawing(QPointF mousePos, qreal pressure);
-    void stopDrawing(QPointF mousePos, qreal pressure);
-    QRectF drawingPageRect() const;
-    QRectF pageBounds(size_t pageNum) const;
-    bool chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos);
-    void startStrokePart(QPointF pagePos, qreal pressure);
-    void finishStrokePart();
 
     void startTexting(QPointF mousePos);
     void stopTexting(QPointF mousePos);
@@ -301,8 +294,6 @@ private:
 private slots:
     void updateAllDirtyBuffers();
 
-    void updateWhileDrawing();
-
     /*------------------------------------------------------------------------------
     | PRIVATE MEMBERS
     ------------------------------------------------------------------------------*/
@@ -326,7 +317,6 @@ private:
 
     QString m_statusText;
 
-    QTimer *m_updateTimer;
     QTimer *m_updateDirtyTimer;
 
     bool m_inputEnabled = true;
@@ -339,23 +329,11 @@ private:
     QCursor m_eraserCursor;
     QCursor m_strokeEraserCursor;
 
-    QInkDoc::Stroke m_currentStroke;
-    QRect m_currentUpdateRect;
-
     QInkDoc::Text m_currentText;
 
     State m_currentState;
 
     PointerInput m_input;
-    size_t m_drawingOnPage;
-    // While drawing: whether the pen is on the page the stroke started on, the pressure at the
-    // previous pen position, and the parts of the stroke that ended at the page edge.
-    bool m_penOnDrawingPage = false;
-    // Whether m_drawingOnPage is settled: a pen put down off the pages has no page until it moves
-    // onto one.
-    bool m_drawingPageChosen = false;
-    qreal m_previousPressure = 0.0;
-    std::vector<QInkDoc::Stroke> m_finishedStrokes;
 
     Tool m_currentTool;
     Tool m_previousTool;
@@ -369,12 +347,12 @@ private:
 
     QPointF m_currentCOSPos;
     QPointF m_firstMousePos;
-    QPointF m_previousMousePos;
     QPointF m_previousPagePos;
     QInkDoc::Selection::GrabZone m_grabZone = QInkDoc::Selection::GrabZone::None;
 
     QPlainTextEdit *m_textEdit;
 
+    PenTool m_penTool{*this};
     HandTool m_handTool{*this};
     EraserTool m_eraserTool{*this, EraserTool::Mode::Cut};
     EraserTool m_strokeEraserTool{*this, EraserTool::Mode::WholeStrokes};

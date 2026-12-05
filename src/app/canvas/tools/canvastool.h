@@ -62,8 +62,9 @@ public:
     // The canvas paints and updates its buffers by its state.
     virtual void setCurrentState(CanvasState state) = 0;
 
-    // Repaints the canvas.
+    // Repaints the canvas, or a region of it.
     virtual void updateCanvas() = 0;
+    virtual void updateCanvas(const QRect &rect) = 0;
 
     // Renders the page regions that edits made dirty, and shows them.
     virtual void renderDirtyPages() = 0;

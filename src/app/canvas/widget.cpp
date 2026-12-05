@@ -26,8 +26,6 @@
 
 #include <algorithm>
 #include <memory>
-#include <optional>
-#include <utility>
 
 #define ZOOM_STEP 1.2
 
@@ -137,9 +135,6 @@ Widget::Widget(QScrollArea *scrollArea)
     m_currentCOSPos.setX(0.0);
     m_currentCOSPos.setY(0.0);
     setGeometry(getWidgetGeometry());
-
-    m_updateTimer = new QTimer(this);
-    connect(m_updateTimer, &QTimer::timeout, this, &Widget::updateWhileDrawing);
 
     m_updateDirtyTimer = new QTimer(this);
     connect(m_updateDirtyTimer, &QTimer::timeout, this, &Widget::updateAllDirtyBuffers);
@@ -282,6 +277,11 @@ void Widget::updateCanvas()
     update();
 }
 
+void Widget::updateCanvas(const QRect &rect)
+{
+    update(rect);
+}
+
 void Widget::renderDirtyPages()
 {
     updateAllDirtyBuffers();
@@ -360,13 +360,6 @@ void Widget::paintEvent(QPaintEvent *event)
         int pixelHeight = page.pixelHeight(m_zoom, 1);
         painter.translate(QPointF(0.0, pixelHeight + QInkDoc::PageLayout::PageGap));
     }
-}
-
-void Widget::updateWhileDrawing()
-{
-    update(m_currentUpdateRect);
-    m_currentUpdateRect.setWidth(0);
-    m_currentUpdateRect.setHeight(0);
 }
 
 void Widget::handlePointer(const PointerEvent &event)
@@ -516,11 +509,11 @@ void Widget::handlePointer(const PointerEvent &event)
 
     if (m_currentState == State::DRAWING) {
         if (phase == Phase::Move) {
-            continueDrawing(mousePos, pressure);
+            m_penTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            stopDrawing(mousePos, pressure);
+            m_penTool.release(toolEvent);
             setPreviousTool();
             return;
         }
@@ -566,7 +559,7 @@ void Widget::handlePointer(const PointerEvent &event)
         if (phase == Phase::Press) {
             if (pointerType == QPointingDevice::PointerType::Pen) {
                 if (m_currentTool == Tool::PEN) {
-                    startDrawing(mousePos, pressure);
+                    m_penTool.press(toolEvent);
                     return;
                 }
                 if (m_currentTool == Tool::RULER) {
@@ -911,163 +904,6 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     m_textEdit->setPlainText(m_currentText.m_text);
     m_textEdit->setFocus();
     m_textEdit->show();
-}
-
-void Widget::startDrawing(QPointF mousePos, qreal pressure)
-{
-    m_updateTimer->start(33); // 33 -> 30 fps
-
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-
-    m_currentUpdateRect = QRect();
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-
-    m_currentState = State::DRAWING;
-    m_drawingOnPage = pageNum;
-    m_finishedStrokes.clear();
-    m_penOnDrawingPage = drawingPageRect().contains(pagePos);
-    m_drawingPageChosen = m_penOnDrawingPage;
-    if (m_penOnDrawingPage) {
-        startStrokePart(pagePos, pressure);
-    }
-
-    m_previousMousePos = mousePos;
-    m_previousPressure = pressure;
-}
-
-QRectF Widget::drawingPageRect() const
-{
-    return pageBounds(m_drawingOnPage);
-}
-
-QRectF Widget::pageBounds(size_t pageNum) const
-{
-    const auto &page = m_editor.document().pages.at(pageNum);
-    return QRectF(0.0, 0.0, page.width(), page.height());
-}
-
-bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)
-{
-    // The pages this pen move can reach: those under its ends, the ones between them, and the one
-    // below, since a position in the gap below a page counts as on that page.
-    const size_t fromPage = pageLayout().pageAt(fromMousePos.y());
-    const size_t toPage = pageLayout().pageAt(toMousePos.y());
-    const size_t first = std::min(fromPage, toPage);
-    const size_t last = std::min(std::max(fromPage, toPage) + 1, m_editor.document().pages.size() - 1);
-
-    std::optional<std::pair<size_t, qreal>> entered; // the page entered first, and where
-    for (size_t pageNum = first; pageNum <= last; ++pageNum) {
-        const auto onPage = QInk::clipLine(pageLayout().toPage(fromMousePos, pageNum), pageLayout().toPage(toMousePos, pageNum), pageBounds(pageNum));
-        if (onPage && onPage->first < onPage->second && (!entered || onPage->first < entered->second)) {
-            entered = std::make_pair(pageNum, onPage->first);
-        }
-    }
-    if (!entered) {
-        return false;
-    }
-    m_drawingOnPage = entered->first;
-    m_drawingPageChosen = true;
-    return true;
-}
-
-void Widget::startStrokePart(QPointF pagePos, qreal pressure)
-{
-    QInkDoc::Stroke newStroke;
-    newStroke.pattern = m_currentPattern;
-    newStroke.points.append(pagePos);
-    newStroke.pressures.append(pressure);
-    newStroke.penWidth = m_currentPenWidth;
-    newStroke.color = m_currentColor;
-    m_currentStroke = newStroke;
-    m_penOnDrawingPage = true;
-}
-
-void Widget::finishStrokePart()
-{
-    m_currentStroke.finalize();
-    m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, false);
-    m_finishedStrokes.push_back(m_currentStroke);
-    m_penOnDrawingPage = false;
-}
-
-void Widget::continueDrawing(QPointF mousePos, qreal pressure)
-{
-    // A stroke stays on the page it started on: only the part of this pen move that lies on that
-    // page is drawn. Leaving the page ends the current part of the stroke at the page edge, and
-    // coming back starts a new part at the edge. A pen put down off the pages draws on the first page
-    // it moves onto.
-    if (!m_drawingPageChosen && !chooseDrawingPage(m_previousMousePos, mousePos)) {
-        m_previousMousePos = mousePos;
-        m_previousPressure = pressure;
-        return;
-    }
-    const QPointF from = pageLayout().toPage(m_previousMousePos, m_drawingOnPage);
-    const QPointF to = pageLayout().toPage(mousePos, m_drawingOnPage);
-    const QRectF pageRect = drawingPageRect();
-    const auto onPage = QInk::clipLine(from, to, pageRect);
-
-    // Coming back only counts if the move really crosses into the page, not just touches its edge.
-    if (onPage && (m_penOnDrawingPage || onPage->first < onPage->second)) {
-        const auto [t0, t1] = *onPage;
-        const auto pointAt = [&](qreal t) {
-            // Rounding could put an edge point a hair off the page.
-            const QPointF point = from + t * (to - from);
-            return QPointF(std::clamp(point.x(), pageRect.left(), pageRect.right()), std::clamp(point.y(), pageRect.top(), pageRect.bottom()));
-        };
-        const auto pressureAt = [&](qreal t) {
-            return m_previousPressure + t * (pressure - m_previousPressure);
-        };
-
-        if (!m_penOnDrawingPage) {
-            startStrokePart(pointAt(t0), pressureAt(t0));
-        }
-        m_currentStroke.points.append(pointAt(t1));
-        m_currentStroke.pressures.append(pressureAt(t1));
-        m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, true);
-
-        const QPointF drawnFrom = m_previousMousePos + t0 * (mousePos - m_previousMousePos);
-        const QPointF drawnTo = m_previousMousePos + t1 * (mousePos - m_previousMousePos);
-        QRect updateRect(drawnFrom.toPoint(), drawnTo.toPoint());
-        int rad = static_cast<int>(m_currentPenWidth * m_zoom / 2.0) + 2;
-        updateRect = updateRect.normalized().adjusted(-rad, -rad, +rad, +rad);
-        m_currentUpdateRect = m_currentUpdateRect.united(updateRect);
-
-        if (t1 < 1.0) {
-            finishStrokePart(); // the pen left the page
-        }
-    }
-
-    m_previousMousePos = mousePos;
-    m_previousPressure = pressure;
-}
-
-void Widget::stopDrawing(QPointF mousePos, qreal pressure)
-{
-    m_updateTimer->stop();
-
-    continueDrawing(mousePos, pressure);
-    if (m_penOnDrawingPage) {
-        finishStrokePart();
-    }
-
-    // All parts of one pen stroke are one undo step.
-    if (m_finishedStrokes.size() > 1) {
-        m_editor.undoStack().beginMacro(tr("Add Element"));
-    }
-    for (const auto &stroke : m_finishedStrokes) {
-        m_editor.undoStack().push(new AddElementCommand(&m_editor, m_drawingOnPage, stroke.clone(), true, 0, false, true));
-    }
-    if (m_finishedStrokes.size() > 1) {
-        m_editor.undoStack().endMacro();
-    }
-    m_finishedStrokes.clear();
-
-    setCurrentState(State::IDLE);
-
-    update();
 }
 
 void Widget::startMovingSelection(QPointF mousePos)
