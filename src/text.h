@@ -28,6 +28,11 @@ public:
     QFont m_font;
     QRectF textRect() const;
     QPolygonF boundingPolygon() const;
+
+    // A text's point size is in page units, as in a PDF: a text of 12 points is 12 units high at
+    // zoom 1. A font's points become pixels at the paint device's DPI (96 on Linux and Windows
+    // screens, 72 on macOS and in PDFs), so this gives the font to use on a device of that DPI.
+    static QFont fontForDpi(const QFont &font, qreal dpi);
 };
 
 }

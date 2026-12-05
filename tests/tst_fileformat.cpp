@@ -10,6 +10,7 @@
 #include "image.h"
 #include "stroke.h"
 #include "text.h"
+#include "tools.h"
 #include "version.h"
 
 #include <QFile>
@@ -128,6 +129,8 @@ private Q_SLOTS:
     void qinkDocumentVersion_data();
     void qinkDocumentVersion();
     void qinkSaveWritesDocumentVersion();
+    void qinkLoadScalesTextOfOlderVersions_data();
+    void qinkLoadScalesTextOfOlderVersions();
     void qinkSaveWritesAppVersion();
     void qinkRoundTripPreservesAllElementTypes();
     void xojLoadReadsStrokes();
@@ -244,15 +247,17 @@ void TestFileFormat::qinkDocumentVersion_data()
     QTest::addColumn<bool>("newer");
 
     // Upstream MrWriter wrote docversion 1 in 2015 and 0 from 2016 on, for the same format. QInk
-    // writes 2, with the root element named QInk instead of MrWriter, and reads both.
+    // wrote 2, with the root element named QInk instead of MrWriter, and writes 3, with text sizes
+    // in page points; it reads them all.
     const QString mrWriter = QStringLiteral("MrWriter");
     const QString qink = QStringLiteral("QInk");
     QTest::newRow("MrWriter, no docversion") << mrWriter << QString() << false;
     QTest::newRow("MrWriter, docversion 0, 2016 on") << mrWriter << QStringLiteral(" docversion=\"0\"") << false;
     QTest::newRow("MrWriter, docversion 1, 2015 on") << mrWriter << QStringLiteral(" docversion=\"1\"") << false;
-    QTest::newRow("QInk, docversion 2, now") << qink << QStringLiteral(" docversion=\"2\"") << false;
-    QTest::newRow("QInk, docversion 3, newer") << qink << QStringLiteral(" docversion=\"3\"") << true;
-    QTest::newRow("MrWriter, docversion 3, newer") << mrWriter << QStringLiteral(" docversion=\"3\"") << true;
+    QTest::newRow("QInk, docversion 2, renamed") << qink << QStringLiteral(" docversion=\"2\"") << false;
+    QTest::newRow("QInk, docversion 3, now") << qink << QStringLiteral(" docversion=\"3\"") << false;
+    QTest::newRow("QInk, docversion 4, newer") << qink << QStringLiteral(" docversion=\"4\"") << true;
+    QTest::newRow("MrWriter, docversion 4, newer") << mrWriter << QStringLiteral(" docversion=\"4\"") << true;
 }
 
 void TestFileFormat::qinkDocumentVersion()
@@ -297,12 +302,62 @@ void TestFileFormat::qinkSaveWritesDocumentVersion()
 
     const QByteArray xml = decompressedFile(saved);
     QVERIFY(xml.contains("<QInk version="));
-    QVERIFY(xml.contains("docversion=\"2\""));
+    QVERIFY(xml.contains("docversion=\"3\""));
     QVERIFY(xml.contains("</QInk>"));
     QVERIFY(!xml.contains("MrWriter"));
     Document reloaded;
     QVERIFY(reloaded.loadQInk(saved));
     QVERIFY(!reloaded.isFromNewerVersion());
+}
+
+void TestFileFormat::qinkLoadScalesTextOfOlderVersions_data()
+{
+    QTest::addColumn<QString>("root");
+    QTest::addColumn<QString>("attribute");
+    QTest::addColumn<qreal>("pointSize");
+
+    // Before docversion 3, a text of 12 points was drawn on screens of 96 DPI (Linux and Windows)
+    // 16 page units high, as a font of 12 points is 16 pixels there. Opened now, it keeps that
+    // size: its point size becomes 16.
+    const QString mrWriter = QStringLiteral("MrWriter");
+    const QString qink = QStringLiteral("QInk");
+    QTest::newRow("MrWriter, no docversion") << mrWriter << QString() << 16.0;
+    QTest::newRow("MrWriter, docversion 0") << mrWriter << QStringLiteral(" docversion=\"0\"") << 16.0;
+    QTest::newRow("MrWriter, docversion 1") << mrWriter << QStringLiteral(" docversion=\"1\"") << 16.0;
+    QTest::newRow("QInk, docversion 2") << qink << QStringLiteral(" docversion=\"2\"") << 16.0;
+    QTest::newRow("QInk, docversion 3") << qink << QStringLiteral(" docversion=\"3\"") << 12.0;
+}
+
+void TestFileFormat::qinkLoadScalesTextOfOlderVersions()
+{
+    QFETCH(QString, root);
+    QFETCH(QString, attribute);
+    QFETCH(qreal, pointSize);
+
+    QFont font(QStringLiteral("Sans Serif"));
+    font.setPointSizeF(12);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("text.qink"));
+    QFile file(fileName);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                              "<%1 version=\"0.0.9\"%2>\n"
+                              "<page width=\"595\" height=\"842\"><background type=\"solid\" color=\"#ffffffff\" style=\"plain\"/>"
+                              "<layer><text matrix=\"%3\" color=\"#000000ff\" font=\"%4\">Hello</text></layer></page>\n"
+                              "</%1>\n")
+                   .arg(root, attribute, QInk::transformToString(QTransform::fromTranslate(100, 200)), font.toString())
+                   .toUtf8());
+    file.close();
+
+    Document doc;
+    QVERIFY(doc.loadQInk(fileName));
+    QCOMPARE(doc.pages.at(0).elements().size(), size_t(1));
+    const auto text = dynamic_cast<const QInkDoc::Text *>(doc.pages.at(0).elements().at(0).get());
+    QVERIFY(text);
+    QCOMPARE(text->m_text, QStringLiteral("Hello"));
+    QCOMPARE(text->m_font.pointSizeF(), pointSize);
+    QCOMPARE(text->m_font.family(), font.family());
 }
 
 void TestFileFormat::qinkSaveWritesAppVersion()

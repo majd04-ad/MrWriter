@@ -200,6 +200,8 @@ private Q_SLOTS:
     void xoppLossMessageListsEveryLoss();
     void toolbarsKeepTheirPlace();
     void pagePositionsWithMixedPageSizes();
+    void textEditorMatchesThePage_data();
+    void textEditorMatchesThePage();
 };
 
 void TestCommands::addElement()
@@ -1014,5 +1016,47 @@ void TestCommands::xoppLossMessageListsEveryLoss()
 }
 
 QTEST_MAIN(TestCommands)
+
+// Not an undo command either: the text editor shows text as large as the page will, and where it
+// will be. A text's point size is in page units, so at zoom 2 a text of 24 points is 48 pixels.
+void TestCommands::textEditorMatchesThePage_data()
+{
+    QTest::addColumn<qreal>("zoom");
+    QTest::newRow("zoom 1") << 1.0;
+    QTest::newRow("zoom 2") << 2.0;
+}
+
+void TestCommands::textEditorMatchesThePage()
+{
+    QFETCH(qreal, zoom);
+
+    Canvas canvas{QString()};
+    canvas.widget->zoomTo(zoom);
+    QFont font(QStringLiteral("Sans Serif"));
+    font.setPointSizeF(24);
+    canvas.widget->m_currentFont = font;
+    canvas.widget->setCurrentTool(Widget::Tool::TEXT);
+    QTest::mouseClick(canvas.widget, Qt::LeftButton, {}, QPoint(120, 120));
+
+    auto edit = canvas.widget->findChild<QPlainTextEdit *>();
+    QVERIFY(edit);
+    QVERIFY(edit->isVisible());
+    QFont expected = font;
+    expected.setPixelSize(static_cast<int>(24 * zoom));
+    QCOMPARE(QFontMetricsF(edit->font(), edit).height(), QFontMetricsF(expected, edit).height());
+
+    const int editTop = edit->y();
+
+    // The editor's top is where the text's top will be on the page: half the text's size above the pen.
+    QTest::keyClicks(edit, QStringLiteral("Hi"));
+    QTest::mouseClick(canvas.widget, Qt::LeftButton, {}, QPoint(300, 400));
+    QCOMPARE(canvas.page().elements().size(), size_t(1));
+    auto text = dynamic_cast<const QInkDoc::Text *>(canvas.page().elements().at(0).get());
+    QVERIFY(text);
+    QCOMPARE(text->m_text, QStringLiteral("Hi"));
+    const QPointF topLeft(text->m_transform.dx(), text->m_transform.dy());
+    QCOMPARE(topLeft, QPointF(120, 120) / zoom - QPointF(0, 12));
+    QCOMPARE(editTop, qRound(canvas.widget->getMousePosFromPagePos(topLeft, 0).y()));
+}
 
 #include "tst_commands.moc"

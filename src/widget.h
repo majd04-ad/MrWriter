@@ -308,6 +308,8 @@ private:
     void startTexting(QPointF mousePos);
     void stopTexting(QPointF mousePos);
     void startEditingText(QPointF mousePos, size_t index);
+    // The text editor's font for a text in font, at the current zoom.
+    QFont textEditFont(const QFont &font) const;
     void styleTextEdit(size_t pageNum);
 
     void startSelecting(QPointF mousePos);

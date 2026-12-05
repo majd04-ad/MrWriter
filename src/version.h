@@ -18,6 +18,9 @@
 // they open a file saved by a newer one.
 // 0 and 1: upstream MrWriter (1 in 2015, 0 from 2016 on, the same format), root element MrWriter.
 // 2: QInk, the same format with the root element named QInk. Both root names load.
-#define DOC_VERSION 2
+// 3: text point sizes are page units (1 point is 1 unit, as in a PDF). Before, text was drawn with
+//    the screen's DPI, so loading an older file multiplies its text sizes by 96/72, the size they
+//    had on Linux and Windows screens.
+#define DOC_VERSION 3
 
 #endif // VERSION_H

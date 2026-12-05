@@ -1258,7 +1258,8 @@ void Widget::startTexting(QPointF mousePos)
     m_firstMousePos = mousePos;
 
     size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(m_firstMousePos, pageNum) - QPointF(0.0, m_textEdit->font().pointSizeF() / 2.0 / m_zoom);
+    // The text's top is half its size above the pen; its point size is in page units.
+    QPointF pagePos = getPagePosFromMousePos(m_firstMousePos, pageNum) - QPointF(0.0, m_currentFont.pointSizeF() / 2.0);
 
     QTransform myTrans;
     myTrans = myTrans.translate(pagePos.x(), pagePos.y());
@@ -1267,15 +1268,24 @@ void Widget::startTexting(QPointF mousePos)
 
     m_currentText.m_font = m_currentFont;
 
-    QFont font = m_currentFont;
-    font.setPointSizeF(font.pointSizeF() * m_zoom);
-    m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y() - font.pointSizeF() / 2.0), 100, 100);
+    QFont font = textEditFont(m_currentFont);
+    m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y() - m_currentFont.pointSizeF() * m_zoom / 2.0), 100, 100);
     qCDebug(lcUi) << "Text editor font" << font << "word spacing" << font.wordSpacing() << "letter spacing" << font.letterSpacing();
     m_textEdit->setFont(font);
     styleTextEdit(pageNum);
     m_textEdit->setPlainText((""));
     m_textEdit->setFocus();
     m_textEdit->show();
+}
+
+QFont Widget::textEditFont(const QFont &font) const
+{
+    // As large as the text on the page at the current zoom: its point size is in page units.
+    QFont zoomed = font;
+    if (font.pointSizeF() > 0) {
+        zoomed.setPointSizeF(font.pointSizeF() * m_zoom);
+    }
+    return QInkDoc::Text::fontForDpi(zoomed, logicalDpiY());
 }
 
 void Widget::styleTextEdit(size_t pageNum)
@@ -1340,9 +1350,7 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     mousePos = getMousePosFromPagePos(QPointF(m_currentText.m_transform.m31(), m_currentText.m_transform.m32()), pageNum);
 
     m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y()), 100, 100);
-    QFont font = m_currentText.m_font;
-    font.setPointSizeF(font.pointSizeF() * m_zoom);
-    m_textEdit->setFont(font);
+    m_textEdit->setFont(textEditFont(m_currentText.m_font));
     styleTextEdit(pageNum);
     m_textEdit->setPlainText(m_currentText.m_text);
     m_textEdit->setFocus();

@@ -90,6 +90,8 @@ private Q_SLOTS:
     void seeThroughStrokeIsEvenlySeeThrough();
     void imageGeometryFollowsTransform();
     void textGeometryFollowsTransform();
+    void textIsMeasuredInPoints();
+    void textPaintsInPointsOnAnyDevice();
     void selectionTransformMovesElements();
     void selectionFinalizeWrapsElements();
     void selectionGrabZones();
@@ -361,6 +363,68 @@ void TestModel::imageGeometryFollowsTransform()
     QVERIFY(!image.containedInPolygon(lasso(QRectF(50, 50, 10, 10), true)));
     // A clockwise lasso that only touches the image's edge selects it.
     QVERIFY(image.containedInPolygon(lasso(QRectF(0, 0, 10, 20), true)));
+}
+
+// The bounding box of the dark pixels of image.
+QRect inkRect(const QImage &image)
+{
+    QRect ink;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (qGray(image.pixel(x, y)) < 128) {
+                ink |= QRect(x, y, 1, 1);
+            }
+        }
+    }
+    return ink;
+}
+
+void TestModel::textIsMeasuredInPoints()
+{
+    // A text's point size is in page units, as in a PDF: 72 points take 72 units, whatever the
+    // screen's DPI (96 on Linux and Windows, 72 on macOS). A font sized in pixels is measured in
+    // pixels on any device, so it is the reference.
+    QInkDoc::Text text;
+    text.m_text = QStringLiteral("Hg");
+    text.m_font.setPointSizeF(72);
+    QFont reference = text.m_font;
+    reference.setPixelSize(72);
+    const QRectF expected = QFontMetricsF(reference).boundingRect(QRectF(0, 0, 5, 5), Qt::AlignLeft, text.m_text);
+
+    const QRectF rect = text.boundingRect();
+    QVERIFY2(qAbs(rect.height() - expected.height()) <= 1, qPrintable(QStringLiteral("height %1, expected %2").arg(rect.height()).arg(expected.height())));
+    QVERIFY2(qAbs(rect.width() - expected.width()) <= 2, qPrintable(QStringLiteral("width %1, expected %2").arg(rect.width()).arg(expected.width())));
+}
+
+void TestModel::textPaintsInPointsOnAnyDevice()
+{
+    // Painted on a device of 96 DPI, as screens on Linux, and of 72 DPI, as a PDF, a text covers
+    // the same part of the page.
+    QInkDoc::Text text;
+    text.m_text = QStringLiteral("H");
+    text.m_color = Qt::black;
+    text.m_font.setPointSizeF(72);
+    QList<QRect> inks;
+    for (const int dotsPerMeter : {3780, 2835}) { // 96 and 72 DPI
+        QImage image(300, 200, QImage::Format_ARGB32_Premultiplied);
+        image.setDotsPerMeterX(dotsPerMeter);
+        image.setDotsPerMeterY(dotsPerMeter);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        text.paint(painter, 1.0);
+        painter.end();
+        inks.append(inkRect(image));
+    }
+    QVERIFY(!inks.at(1).isEmpty());
+    QVERIFY2(qAbs(inks.at(0).height() - inks.at(1).height()) <= 1,
+             qPrintable(QStringLiteral("ink %1 high at 96 DPI, %2 at 72 DPI").arg(inks.at(0).height()).arg(inks.at(1).height())));
+    QVERIFY(qAbs(inks.at(0).top() - inks.at(1).top()) <= 1);
+    QVERIFY(qAbs(inks.at(0).width() - inks.at(1).width()) <= 1);
+    // Measured and painted alike: the ink lies within the text's bounding box.
+    for (const QRect &ink : inks) {
+        QVERIFY2(text.boundingRect().adjusted(-1, -1, 1, 1).contains(QRectF(ink)),
+                 qPrintable(QStringLiteral("ink %1,%2 %3x%4").arg(ink.x()).arg(ink.y()).arg(ink.width()).arg(ink.height())));
+    }
 }
 
 void TestModel::textGeometryFollowsTransform()

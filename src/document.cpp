@@ -200,13 +200,15 @@ bool Document::loadQInk(QString fileName)
     pages.clear();
 
     int strokeCount = 0;
+    // Files without a docversion are upstream MrWriter's, which wrote 0 or 1.
+    int docVersion = 0;
 
     while (!reader.atEnd()) {
         reader.readNext();
         // The root element: QInk, or MrWriter in files saved before the rename.
         if ((reader.name() == u"QInk" || reader.name() == u"MrWriter") && reader.tokenType() == QXmlStreamReader::StartElement) {
             QXmlStreamAttributes attributes = reader.attributes();
-            const int docVersion = attributes.value("docversion").toInt();
+            docVersion = attributes.value("docversion").toInt();
             if (docVersion > DOC_VERSION) {
                 m_fromNewerVersion = true;
                 qCWarning(lcDocument) << fileName << "has document version" << docVersion << "but this build knows" << DOC_VERSION;
@@ -249,6 +251,11 @@ bool Document::loadQInk(QString fileName)
         if (reader.name() == u"text" && reader.tokenType() == QXmlStreamReader::StartElement) {
             Text newText;
             newText.fromXml(reader);
+            // Before docversion 3, text was drawn with the screen's DPI: a font of 12 points was
+            // 16 units high on Linux and Windows. It keeps that size now that points are units.
+            if (docVersion < 3 && newText.m_font.pointSizeF() > 0) {
+                newText.m_font.setPointSizeF(newText.m_font.pointSizeF() * 96.0 / 72.0);
+            }
             pages.back().appendElement(newText.clone());
         }
     }

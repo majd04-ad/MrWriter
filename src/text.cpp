@@ -5,10 +5,28 @@
 #include "logging.h"
 #include "qinkdoc.h"
 #include "tools.h"
+#include <QImage>
 #include <QtDebug>
 
 namespace QInkDoc
 {
+
+namespace
+{
+
+// A device of 72 DPI, on which a font's points are pixels: text is measured on it in page units.
+const QPaintDevice *pointDevice()
+{
+    static const QImage device = [] {
+        QImage image(1, 1, QImage::Format_ARGB32_Premultiplied);
+        image.setDotsPerMeterX(2835); // 72 DPI
+        image.setDotsPerMeterY(2835);
+        return image;
+    }();
+    return &device;
+}
+
+}
 
 Text::Text()
 {
@@ -24,8 +42,8 @@ void Text::paint(QPainter &painter, qreal zoom, bool last)
     QTransform newTransform = QInk::reallyScaleTransform(m_transform, zoom);
     painter.setTransform(newTransform, true);
 
-    painter.setFont(m_font);
-    qCDebug(lcElements) << "Painting text at point size" << painter.font().pointSizeF();
+    painter.setFont(fontForDpi(m_font, painter.device()->logicalDpiY()));
+    qCDebug(lcElements) << "Painting text of" << m_font.pointSizeF() << "points at device point size" << painter.font().pointSizeF();
     painter.drawText(textRect(), m_text);
     painter.setTransform(oldTransform);
 }
@@ -106,9 +124,18 @@ QRectF Text::boundingRect() const
     return rect;
 }
 
+QFont Text::fontForDpi(const QFont &font, qreal dpi)
+{
+    QFont scaled = font;
+    if (font.pointSizeF() > 0 && dpi > 0) { // a font sized in pixels needs no scaling
+        scaled.setPointSizeF(font.pointSizeF() * 72.0 / dpi);
+    }
+    return scaled;
+}
+
 QRectF Text::textRect() const
 {
-    QFontMetricsF fontMetrics(m_font);
+    QFontMetricsF fontMetrics(m_font, pointDevice());
     return fontMetrics.boundingRect(QRectF(0, 0, 5, 5), Qt::AlignLeft, m_text);
 }
 
