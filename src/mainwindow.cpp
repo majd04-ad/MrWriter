@@ -41,7 +41,8 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
-    mainWidget = new Widget(this);
+    scrollArea = new QScrollArea(this);
+    mainWidget = new Widget(scrollArea);
     connect(mainWidget, &Widget::select, this, &MainWindow::select);
     connect(mainWidget, &Widget::rectSelect, this, &MainWindow::rectSelect);
     connect(mainWidget, &Widget::pen, this, &MainWindow::pen);
@@ -62,15 +63,11 @@ MainWindow::MainWindow(QWidget *parent)
 
     mainWidget->setAttribute(Qt::WA_AcceptTouchEvents);
 
-    scrollArea = new QScrollArea(this);
-    scrollArea->setWidget(mainWidget);
     scrollArea->viewport()->setAttribute(Qt::WA_AcceptTouchEvents);
     scrollArea->setAlignment(Qt::AlignHCenter);
 
     loadMyGeometry();
     setCentralWidget(scrollArea);
-
-    mainWidget->m_scrollArea = scrollArea;
 
     QWidget *sep1 = new QWidget();
     sep1->setFixedWidth(10);

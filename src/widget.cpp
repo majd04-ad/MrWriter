@@ -73,10 +73,26 @@ std::optional<std::pair<qreal, qreal>> clipLine(QPointF from, QPointF to, const 
     return std::pair{t0, t1};
 }
 
+// Whether the pen of a tablet is near the screen, so that the mouse events it also causes are to
+// be ignored. Without a TabletApplication (as in the tests) there is no tablet.
+bool tabletInUse()
+{
+    auto app = dynamic_cast<TabletApplication *>(qApp);
+    return app && app->isUsingTablet();
 }
 
-Widget::Widget(QWidget *parent)
-    : QWidget(parent)
+// The clipboard of all windows, deleted along with the application object.
+std::unique_ptr<MrDoc::Selection> sharedClipboard;
+
+void deleteSharedClipboard()
+{
+    sharedClipboard.reset();
+}
+
+}
+
+Widget::Widget(QScrollArea *scrollArea)
+    : m_scrollArea(scrollArea)
 {
     AppSettings settings;
 
@@ -142,15 +158,24 @@ Widget::Widget(QWidget *parent)
     m_currentCOSPos.setY(0.0);
     setGeometry(getWidgetGeometry());
 
-    parent->updateGeometry();
-    parent->update();
-
     m_updateTimer = new QTimer(this);
     connect(m_updateTimer, &QTimer::timeout, this, &Widget::updateWhileDrawing);
 
     m_updateDirtyTimer = new QTimer(this);
     connect(m_updateDirtyTimer, &QTimer::timeout, this, &Widget::updateAllDirtyBuffers);
     m_updateDirtyTimer->setInterval(15);
+
+    m_scrollArea->setWidget(this);
+}
+
+MrDoc::Selection &Widget::clipboard()
+{
+    if (!sharedClipboard) {
+        sharedClipboard = std::make_unique<MrDoc::Selection>();
+        // Copied text holds fonts, which must not outlive the application.
+        qAddPostRoutine(deleteSharedClipboard);
+    }
+    return *sharedClipboard;
 }
 
 void Widget::enableInput()
@@ -731,7 +756,7 @@ void Widget::tabletEvent(QTabletEvent *event)
 
 void Widget::mousePressEvent(QMouseEvent *event)
 {
-    bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
+    bool usingTablet = tabletInUse();
 
     if (!usingTablet) {
         if (!m_penDown) {
@@ -753,7 +778,7 @@ void Widget::mousePressEvent(QMouseEvent *event)
 
 void Widget::mouseMoveEvent(QMouseEvent *event)
 {
-    bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
+    bool usingTablet = tabletInUse();
 
     if (!usingTablet) {
         if (!m_penDown) {
@@ -775,7 +800,7 @@ void Widget::mouseMoveEvent(QMouseEvent *event)
 
 void Widget::mouseReleaseEvent(QMouseEvent *event)
 {
-    bool usingTablet = static_cast<TabletApplication *>(qApp)->isUsingTablet();
+    bool usingTablet = tabletInUse();
 
     if (!usingTablet) {
         if (!m_penDown) {

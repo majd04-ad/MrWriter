@@ -6,7 +6,6 @@
 
 #include <QApplication>
 
-#include "selection.h"
 #include <QMainWindow>
 #include <QVector>
 
@@ -18,8 +17,6 @@ public:
     bool isUsingTablet();
 
     QVector<QMainWindow *> mainWindows;
-
-    MrDoc::Selection clipboard;
 
 public slots:
     void exit();

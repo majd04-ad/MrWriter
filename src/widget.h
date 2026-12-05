@@ -20,8 +20,8 @@
 
 #include "document.h"
 #include "mrdoc.h"
+#include "selection.h"
 #include "stroke.h"
-#include "tabletapplication.h"
 #include "text.h"
 
 class Widget : public QWidget
@@ -67,7 +67,8 @@ public:
     # PUBLIC FUNCTIONS
     ##############################################################################*/
 public:
-    explicit Widget(QWidget *parent = nullptr);
+    // Makes the canvas and puts it into the scroll area, which shows it from then on.
+    explicit Widget(QScrollArea *scrollArea);
 
     bool inputEnabled();
 
@@ -237,7 +238,9 @@ public:
     QFont m_currentFont;
 
     MrDoc::Selection m_currentSelection;
-    MrDoc::Selection &m_clipboard = static_cast<TabletApplication *>(qApp)->clipboard;
+    // The elements copied or cut, shared by all windows so that they can be pasted in any.
+    static MrDoc::Selection &clipboard();
+    MrDoc::Selection &m_clipboard = clipboard();
 
     size_t m_selectingOnPage;
 

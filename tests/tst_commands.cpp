@@ -12,7 +12,6 @@
 #include "quickmenu.h"
 #include "selection.h"
 #include "stroke.h"
-#include "tabletapplication.h"
 #include "text.h"
 #include "widget.h"
 
@@ -83,8 +82,6 @@ struct Canvas {
     {
         area.resize(800, 600);
         widget = new Widget(&area);
-        area.setWidget(widget);
-        widget->m_scrollArea = &area;
         area.show();
 
         MrDoc::Document document;
@@ -158,6 +155,7 @@ class TestCommands : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void initTestCase();
     void addElement();
     void insertElement();
     void removeElement();
@@ -179,6 +177,8 @@ private Q_SLOTS:
     void otherPagesStayVisibleWhileDrawing();
     void quickMenuIsPopupAtPen();
     void windowClosesWithQuickMenuOpen();
+    void widgetLivesInItsScrollArea();
+    void clipboardIsSharedBetweenWindows();
 };
 
 void TestCommands::addElement()
@@ -451,11 +451,11 @@ void TestCommands::pasteCutDelete()
     canvas.select(QRectF(0, 0, 100, 100));
     const QByteArray selected = snapshot(canvas.widget->m_currentSelection);
 
-    // Cut moves the selection to the application's clipboard.
+    // Cut moves the selection to the clipboard.
     canvas.stack().push(new CutCommand(canvas.widget));
     QCOMPARE(canvas.widget->currentState(), State::IDLE);
     QVERIFY(canvas.widget->m_currentSelection.empty());
-    QCOMPARE(snapshot(static_cast<TabletApplication *>(qApp)->clipboard), selected);
+    QCOMPARE(snapshot(Widget::clipboard()), selected);
     canvas.stack().undo();
     QCOMPARE(canvas.widget->currentState(), State::SELECTED);
     QCOMPARE(snapshot(canvas.widget->m_currentSelection), selected);
@@ -652,16 +652,34 @@ void TestCommands::windowClosesWithQuickMenuOpen()
     delete window;
 }
 
-int main(int argc, char **argv)
+// Not undo commands: how a Widget is set up. It puts itself into the scroll area it is made for.
+void TestCommands::widgetLivesInItsScrollArea()
 {
-    // Widget refers to the clipboard of the running TabletApplication, so the
-    // tests need one instead of the QApplication that QTEST_MAIN would create.
-    // Test mode keeps QSettings away from the user's real configuration.
-    QStandardPaths::setTestModeEnabled(true);
-    TabletApplication app(argc, argv);
-    TestCommands test;
-    QTEST_SET_MAIN_SOURCE_PATH
-    return QTest::qExec(&test, argc, argv);
+    Canvas canvas;
+    QCOMPARE(canvas.area.widget(), canvas.widget);
+    QCOMPARE(canvas.widget->parentWidget(), canvas.area.viewport());
+    QCOMPARE(canvas.widget->m_scrollArea, &canvas.area);
 }
+
+// Elements copied in one window can be pasted in another.
+void TestCommands::clipboardIsSharedBetweenWindows()
+{
+    Canvas first{QString()};
+    first.page().appendElement(strokeAt(10, 10));
+    first.select(QRectF(0, 0, 100, 100));
+    const QByteArray selected = snapshot(first.widget->m_currentSelection);
+    first.widget->copy();
+
+    Canvas second{QString()};
+    QCOMPARE(snapshot(second.widget->m_clipboard), selected);
+}
+
+void TestCommands::initTestCase()
+{
+    // Keeps settings away from the user's real configuration.
+    QStandardPaths::setTestModeEnabled(true);
+}
+
+QTEST_MAIN(TestCommands)
 
 #include "tst_commands.moc"
