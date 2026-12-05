@@ -220,6 +220,7 @@ private slots:
     void toolActionsChooseTheTool();
     void penActionsSetThePen();
     void penActionsChangeTheSelection();
+    void quickMenuChoosesTools();
     void quickMenuChoosesColors();
 };
 
@@ -771,6 +772,39 @@ void TestInput::penActionsChangeTheSelection()
     QCOMPARE(stroke->color, QInkDoc::red);
     QCOMPARE(stroke->penWidth, 2.26);
     QCOMPARE(stroke->pattern, QInkDoc::dashLinePattern);
+}
+
+void TestInput::quickMenuChoosesTools()
+{
+    // The quick menu's tool buttons choose a tool as the main window's actions do, and close the
+    // menu. The button of the tool in use is checked.
+    Window w;
+    const QList<std::tuple<QString, Tool, QString>> tools = {{"penButton", Tool::PEN, "Pen"},
+                                                             {"rulerButton", Tool::RULER, "Ruler"},
+                                                             {"circleButton", Tool::CIRCLE, "Circle"},
+                                                             {"rectButton", Tool::RECT, "Rectangle"},
+                                                             {"textButton", Tool::TEXT, "Text"},
+                                                             {"eraserButton", Tool::ERASER, "Eraser"},
+                                                             {"strokeEraserButton", Tool::STROKE_ERASER, "Stroke Eraser"},
+                                                             {"selectButton", Tool::SELECT, "Select"},
+                                                             {"rectSelectButton", Tool::RECT_SELECT, "Rectangular Select"},
+                                                             {"handButton", Tool::HAND, "Hand"}};
+    for (const auto &[name, tool, text] : tools) {
+        QuickMenu *menu = w.openQuickMenu();
+        QVERIFY(menu);
+        auto button = menu->findChild<QToolButton *>(name);
+        QVERIFY2(button, qPrintable(name));
+        button->click();
+        QCOMPARE(w.canvas->currentTool(), tool);
+        QCOMPARE(w.checkedTool(), text);
+        QTRY_VERIFY(!w.window.findChild<QuickMenu *>());
+
+        menu = w.openQuickMenu();
+        QVERIFY(menu);
+        QVERIFY2(menu->findChild<QToolButton *>(name)->isChecked(), qPrintable(name));
+        menu->close();
+        QTRY_VERIFY(!w.window.findChild<QuickMenu *>());
+    }
 }
 
 void TestInput::quickMenuChoosesColors()

@@ -148,6 +148,7 @@ void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
         ui->rulerButton->setChecked(currentTool == Widget::Tool::RULER);
         ui->circleButton->setChecked(currentTool == Widget::Tool::CIRCLE);
         ui->rectButton->setChecked(currentTool == Widget::Tool::RECT);
+        ui->textButton->setChecked(currentTool == Widget::Tool::TEXT);
         ui->eraserButton->setChecked(currentTool == Widget::Tool::ERASER);
         ui->strokeEraserButton->setChecked(currentTool == Widget::Tool::STROKE_ERASER);
         ui->selectButton->setChecked(currentTool == Widget::Tool::SELECT);
