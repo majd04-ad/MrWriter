@@ -27,14 +27,18 @@ standard names.
   drawn when shown, with Breeze's text colour replaced by the palette's text
   colour and its accent by the palette's highlight, so they suit light and
   dark themes and follow a change between them. Breeze's red icons (delete,
-  remove page, stroke eraser) stay red.
+  remove page) stay red.
 - As many icons as possible are Breeze's, even where the name is not a
   freedesktop standard one: snap to grid is Inkscape's
   `snap-grid-guide-intersections`, the pencil and dot cursor choices are
   `draw-calligraphic` and `highlight-pointer-spot`.
-- Next page on the last page (which adds a page) has no icon in Breeze. QInk
-  always shows its own for it, drawn in the Breeze style from `go-down` and
-  `list-add`.
+- Two bundled icons are put together from Breeze parts, with an emblem in the
+  bottom right corner as Breeze marks its icons: next page on the last page
+  (which adds a page, and has no Breeze icon) is `go-down` with Breeze's plus
+  emblem; the stroke eraser, which Breeze draws as the same trash can as
+  delete, is `draw-eraser` with Breeze's red X emblem. QInk always shows its
+  own next page icon. Its stroke eraser shows only where the theme has none:
+  Breeze's theme still shows its trash can there.
 - Oxygen, the other KDE theme, was not taken as the bundled set: it has 31 of
   the 35 icons (no lasso, hand, snap to grid or dot), as PNGs in fixed sizes
   and full colour, which cannot follow a dark palette.
@@ -55,7 +59,7 @@ standard names.
   icons, and the rest are QInk's.
 - The look depends on the theme, so the manual's tool table, which shows the
   Breeze icons, says the desktop's may differ.
-- The 16 px Breeze icons (show grid, stroke eraser, dot cursor) are drawn
+- The 16 px Breeze icons (show grid, dot cursor) are drawn
   larger than they were made for.
 - Packages need Qt SVG, which the Linux CI installs. The deploy tools bundle
   it, with its plugins, because QInk links it.

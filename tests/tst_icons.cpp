@@ -152,13 +152,17 @@ void TestIcons::bundledIconsTakeThePaletteAccent()
     QCOMPARE(opaqueColors(imageOf(snap, QIcon::Disabled)), only(QColor(0x80, 0x80, 0x80)));
 }
 
-// Breeze draws delete, remove and the stroke eraser in its red, which no palette colour replaces.
+// Breeze draws delete and remove in its red, which no palette colour replaces. The stroke eraser
+// is the eraser with a red X, so that it does not look like delete.
 void TestIcons::redBundledIconsStayRed()
 {
     TextColors colors(QColor(0xff, 0x80, 0x00), QColor(0x40, 0x80, 0x40));
-    for (const char *name : {"edit-delete", "list-remove", "draw-eraser-delete-objects"}) {
-        QVERIFY2(opaqueColors(imageOf(Icons::bundled(QLatin1String(name)))) == only(QColor(0xda, 0x44, 0x53)), name);
+    const QColor red(0xda, 0x44, 0x53);
+    for (const char *name : {"edit-delete", "list-remove"}) {
+        QVERIFY2(opaqueColors(imageOf(Icons::bundled(QLatin1String(name)))) == only(red), name);
     }
+    QCOMPARE(opaqueColors(imageOf(Icons::bundled(QStringLiteral("draw-eraser-delete-objects")))),
+             (QSet<QRgb>{QColor(0xff, 0x80, 0x00).rgb() & RGB_MASK, red.rgb() & RGB_MASK}));
 }
 
 void TestIcons::themedIconsFallBackToBundledOnes()

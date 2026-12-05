@@ -1,14 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<!--
+SPDX-FileCopyrightText: 2026 Majd Abu Diab
+SPDX-License-Identifier: LGPL-3.0-or-later
+Stroke eraser, drawn for QInk from the Breeze icons: draw-eraser unchanged, with the red X
+of document-replace as the emblem in the bottom right corner, where Breeze puts emblems.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <defs id="defs3051">
     <style type="text/css" id="current-color-scheme">
+      .ColorScheme-Text {
+        color:#232629;
+      }
       .ColorScheme-NegativeText {
         color:#da4453;
       }
       </style>
   </defs>
-  <path
-     style="fill:currentColor;fill-opacity:1;stroke:none" 
-     class="ColorScheme-NegativeText"
-     d="m5 2v2h1v-1h4v1h1v-2h-5zm-3 3v1h2v8h8v-8h2v-1zm3 1h6v7h-6z" 
-     />
+  <g transform="translate(1,1)">
+    <path style="fill:currentColor;fill-opacity:1;stroke:none" d="m16 4l-8 8 4 4 8-8-4-4m-10 10l-2 2 4 4 2-2-4-4" transform="translate(-1,-1)" class="ColorScheme-Text"/>
+    <path style="fill:currentColor;fill-opacity:1;stroke:none" d="M 14.707 14 L 14 14.707 L 15.793 16.5 L 14 18.293 L 14.707 19 L 16.5 17.207 L 18.293 19 L 19 18.293 L 17.207 16.5 L 19 14.707 L 18.293 14 L 16.5 15.793 Z" class="ColorScheme-NegativeText"/>
+  </g>
 </svg>
