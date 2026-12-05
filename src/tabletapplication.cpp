@@ -15,8 +15,10 @@ TabletApplication::TabletApplication(int &argc, char **argv)
 {
     // No organization name, so that MrWriter's folders are named after it alone (for example
     // ~/.config/MrWriter). Settings go through AppSettings.
-    QCoreApplication::setOrganizationDomain("unruhschuh.com");
     QCoreApplication::setApplicationName("MrWriter");
+    // Names the desktop entry (artwork/MrWriter.desktop), which Wayland uses as the app ID to
+    // match windows to MrWriter's name and icon.
+    QGuiApplication::setDesktopFileName(QStringLiteral("MrWriter"));
     QCoreApplication::setApplicationVersion(QStringLiteral("%1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION));
     AppSettings::migrateFromUpstream();
 }
