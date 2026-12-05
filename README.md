@@ -40,7 +40,7 @@ Releases on the [Releases page](https://github.com/majd04-ad/qink/releases) come
 
 * CMake 3.16 or newer
 * A C++20 compiler (GCC, Clang, Apple Clang or MSVC 2022)
-* Qt 6 with the Widgets, Gui, Core and Test modules (all part of Qt Base)
+* Qt 6.4 or newer with the Widgets, Gui, Core and Test modules (all part of Qt Base)
 * zlib
 
 Get the sources:

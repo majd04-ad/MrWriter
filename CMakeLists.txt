@@ -65,7 +65,8 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui Svg)
+# Qt 6.4 is the oldest Qt that CI builds and tests with (Ubuntu 24.04 LTS and Debian 12 ship it).
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Core Gui Svg)
 find_package(ZLIB REQUIRED)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
