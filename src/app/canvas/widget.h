@@ -92,17 +92,16 @@ public:
     // while it is down.
     Tool currentTool() const;
 
-    qreal currentPenWidth()
-    {
-        return m_currentPenWidth;
-    }
-
-    void setCurrentPenCursor(Widget::Cursor p_cursor);
-
-    Widget::Cursor currentPenCursor()
-    {
-        return m_currentPenCursor;
-    }
+    // The pen: its colour, width, line pattern and font, for what is drawn and written next. Each
+    // setter changes the selection as well, if there is one, as an undo step.
+    PenStyle penStyle() const override;
+    void setPenColor(const QColor &color);
+    void setPenWidth(qreal width);
+    void setPenPattern(const QVector<qreal> &pattern);
+    void setPenFont(const QFont &font);
+    // The cursor of the pen (and the rectangle) tool.
+    Cursor penCursor() const;
+    void setPenCursor(Cursor cursor);
 
     void updateAllPageBuffers(bool force = false);
     // Where the pages lie on the canvas at the current zoom.
@@ -113,11 +112,6 @@ public:
 
     void setCurrentState(State newState) override;
     State currentState();
-
-    void setCurrentFont(QFont font);
-    QFont currentFont() const;
-    void setCurrentColor(QColor newColor);
-    QColor currentColor();
 
     void setDocument(const QInkDoc::Document &newDocument);
 
@@ -137,8 +131,6 @@ public:
     bool snappingToGrid() const override;
 
     void rotateSelection(qreal angle);
-
-    QVector<qreal> currentPattern();
 
     /*##############################################################################
     # PUBLIC SLOTS
@@ -171,39 +163,18 @@ public slots:
     void pageAddBeginning();
     void pageAddEnd();
     void pageRemove();
-    void veryFine();
-    void fine();
-    void medium();
-    void thick();
-    void veryThick();
-    void setPencilCursorIcon();
-    void setDotCursorIcon();
-    void solidPattern();
-    void dashPattern();
-    void dashDotPattern();
-    void dotPattern();
 
     /*##############################################################################
     # SINGALS
     ##############################################################################*/
 signals:
 
-    // The canvas's tool, state or status text changed.
+    // The canvas's tool, pen, state or status text changed.
     void updateGUI();
 
     void modified();
 
     void quickmenu(QPointF pos); // pos: where the pen is, on the canvas
-
-    /*##############################################################################
-    # PUBLIC CONSTANTS
-    ##############################################################################*/
-public:
-    static constexpr qreal m_veryFinePenWidth = 0.42;
-    static constexpr qreal m_finePenWidth = 0.85;
-    static constexpr qreal m_mediumPenWidth = 1.41;
-    static constexpr qreal m_thickPenWidth = 2.26;
-    static constexpr qreal m_veryThickPenWidth = 5.67;
 
     /*******************************************************************************
      * PROTECTED FUNCTIONS
@@ -248,7 +219,6 @@ private:
 
     // ToolHost
     PageRenderer &renderer() override;
-    PenStyle penStyle() const override;
     void updateCanvas() override;
     void updateCanvas(const QRect &rect) override;
     void renderDirtyPages() override;
@@ -257,10 +227,6 @@ private:
     void setStatusText(const QString &text) override;
     void updateControls() override;
     void setInputEnabled(bool enabled) override;
-
-    void setPenCursor(const QString &p_resourceName);
-    void setCurrentPenWidth(qreal p_penWidth);
-    void setCurrentPattern(QVector<qreal> newPattern);
 
     void scrollDocumentToPageNum(size_t pageNum);
     // Pastes copies of elements in the middle of the view, as the selection.
@@ -281,10 +247,8 @@ private:
     QInkDoc::Editor m_editor;
     PageRenderer m_renderer; // renders m_editor's document: declared after it
 
-    QColor m_currentColor;
-    qreal m_currentPenWidth;
-    Widget::Cursor m_currentPenCursor;
-    QFont m_currentFont;
+    PenStyle m_pen;
+    Cursor m_penCursorChoice = Cursor::PENCIL;
 
     QInkDoc::Selection &m_clipboard = clipboard();
 
@@ -297,8 +261,6 @@ private:
     QTimer *m_updateDirtyTimer;
 
     bool m_inputEnabled = true;
-
-    QVector<qreal> m_currentPattern = QInkDoc::solidLinePattern;
 
     QCursor m_penCursor;
     QCursor m_circleCursor;

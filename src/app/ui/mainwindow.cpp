@@ -23,6 +23,7 @@
 #include "app/appsettings.h"
 #include "app/canvas/widget.h"
 #include "app/input/tabletapplication.h"
+#include "app/penpresets.h"
 #include "app/ui/icons.h"
 #include "app/ui/mainwindow.h"
 #include "app/ui/pagesettingsdialog.h"
@@ -32,6 +33,32 @@
 #include "core/formats/qinkdoc.h"
 #include "core/logging.h"
 #include "version.h"
+
+namespace
+{
+
+// The action of this value, or nullptr if none chooses it.
+template<typename T>
+QAction *actionOf(const std::vector<std::pair<T, QAction *>> &choices, const T &value)
+{
+    for (const auto &[choice, action] : choices) {
+        if (choice == value) {
+            return action;
+        }
+    }
+    return nullptr;
+}
+
+// Checks the action of the current value, and no other.
+template<typename T>
+void checkCurrent(const std::vector<std::pair<T, QAction *>> &choices, const T &current)
+{
+    for (const auto &[choice, action] : choices) {
+        action->setChecked(choice == current);
+    }
+}
+
+}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -371,72 +398,46 @@ void MainWindow::createActions()
     connect(handAct, &QAction::triggered, this, &MainWindow::hand);
     this->addAction(handAct); // add to make shortcut work if menubar is hidden
 
-    solidPatternAct = new QAction(Icons::linePattern(QInkDoc::solidLinePattern), tr("solid line"), this);
-    solidPatternAct->setStatusTip(tr("solid line"));
-    solidPatternAct->setCheckable(true);
-    connect(solidPatternAct, &QAction::triggered, mainWidget, &Widget::solidPattern);
+    for (const PenPresets::Pattern &preset : PenPresets::patterns()) {
+        auto action = new QAction(Icons::linePattern(preset.pattern), tr(preset.name), this);
+        action->setStatusTip(tr(preset.name));
+        action->setCheckable(true);
+        const QVector<qreal> pattern = preset.pattern;
+        connect(action, &QAction::triggered, mainWidget, [this, pattern] {
+            mainWidget->setPenPattern(pattern);
+        });
+        m_patternActions.emplace_back(pattern, action);
+    }
 
-    dashPatternAct = new QAction(Icons::linePattern(QInkDoc::dashLinePattern), tr("dash line"), this);
-    dashPatternAct->setStatusTip(tr("dash line"));
-    dashPatternAct->setCheckable(true);
-    connect(dashPatternAct, &QAction::triggered, mainWidget, &Widget::dashPattern);
+    // Their shortcuts work where the Pen Width menu or the toolbar is shown.
+    for (const PenPresets::Width &preset : PenPresets::widths()) {
+        auto action = new QAction(Icons::penWidth(preset.width), tr(preset.name), this);
+        action->setStatusTip(tr(preset.statusTip));
+        action->setShortcut(preset.shortcut);
+        action->setCheckable(true);
+        const qreal width = preset.width;
+        connect(action, &QAction::triggered, mainWidget, [this, width] {
+            mainWidget->setPenWidth(width);
+        });
+        m_widthActions.emplace_back(width, action);
+    }
 
-    dashDotPatternAct = new QAction(Icons::linePattern(QInkDoc::dashDotLinePattern), tr("dash dot line"), this);
-    dashDotPatternAct->setStatusTip(tr("dash dot line"));
-    dashDotPatternAct->setCheckable(true);
-    connect(dashDotPatternAct, &QAction::triggered, mainWidget, &Widget::dashDotPattern);
-
-    dotPatternAct = new QAction(Icons::linePattern(QInkDoc::dotLinePattern), tr("dot line"), this);
-    dotPatternAct->setStatusTip(tr("dot line"));
-    dotPatternAct->setCheckable(true);
-    connect(dotPatternAct, &QAction::triggered, mainWidget, &Widget::dotPattern);
-
-    veryFinePenWidthAct = new QAction(Icons::penWidth(Widget::m_veryFinePenWidth), tr("Very Fine"), this);
-    veryFinePenWidthAct->setStatusTip(tr("Very Fine Pen Width"));
-    veryFinePenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_1));
-    veryFinePenWidthAct->setCheckable(true);
-    veryFinePenWidthAct->setChecked(false);
-    connect(veryFinePenWidthAct, &QAction::triggered, mainWidget, &Widget::veryFine);
-
-    finePenWidthAct = new QAction(Icons::penWidth(Widget::m_finePenWidth), tr("Fine"), this);
-    finePenWidthAct->setStatusTip(tr("Fine Pen Width"));
-    finePenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_2));
-    finePenWidthAct->setCheckable(true);
-    finePenWidthAct->setChecked(false);
-    connect(finePenWidthAct, &QAction::triggered, mainWidget, &Widget::fine);
-
-    mediumPenWidthAct = new QAction(Icons::penWidth(Widget::m_mediumPenWidth), tr("Medium"), this);
-    mediumPenWidthAct->setStatusTip(tr("Medium Pen Width"));
-    mediumPenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_3));
-    mediumPenWidthAct->setCheckable(true);
-    mediumPenWidthAct->setChecked(false);
-    connect(mediumPenWidthAct, &QAction::triggered, mainWidget, &Widget::medium);
-
-    thickPenWidthAct = new QAction(Icons::penWidth(Widget::m_thickPenWidth), tr("Thick"), this);
-    thickPenWidthAct->setStatusTip(tr("Thick Pen Width"));
-    thickPenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_4));
-    thickPenWidthAct->setCheckable(true);
-    thickPenWidthAct->setChecked(false);
-    connect(thickPenWidthAct, &QAction::triggered, mainWidget, &Widget::thick);
-
-    veryThickPenWidthAct = new QAction(Icons::penWidth(Widget::m_veryThickPenWidth), tr("Very Thick"), this);
-    veryThickPenWidthAct->setStatusTip(tr("Very Thick Pen Width"));
-    veryThickPenWidthAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_5));
-    veryThickPenWidthAct->setCheckable(true);
-    veryThickPenWidthAct->setChecked(false);
-    connect(veryThickPenWidthAct, &QAction::triggered, mainWidget, &Widget::veryThick);
-
-    pencilIconAct = new QAction(Icons::themed("draw-calligraphic"), tr("Pencil Cursor"), this);
-    pencilIconAct->setStatusTip(tr("Pencil Cursor"));
-    pencilIconAct->setCheckable(true);
-    pencilIconAct->setChecked(false);
-    connect(pencilIconAct, &QAction::triggered, mainWidget, &Widget::setPencilCursorIcon);
-
-    dotIconAct = new QAction(Icons::themed("highlight-pointer-spot"), tr("Dot Cursor"), this);
-    dotIconAct->setStatusTip(tr("Dot Cursor"));
-    dotIconAct->setCheckable(true);
-    dotIconAct->setChecked(false);
-    connect(dotIconAct, &QAction::triggered, mainWidget, &Widget::setDotCursorIcon);
+    const struct {
+        Widget::Cursor cursor;
+        const char *icon;
+        const char *name;
+    } cursors[] = {{Widget::Cursor::PENCIL, "draw-calligraphic", QT_TR_NOOP("Pencil Cursor")},
+                   {Widget::Cursor::DOT, "highlight-pointer-spot", QT_TR_NOOP("Dot Cursor")}};
+    for (const auto &preset : cursors) {
+        auto action = new QAction(Icons::themed(preset.icon), tr(preset.name), this);
+        action->setStatusTip(tr(preset.name));
+        action->setCheckable(true);
+        const Widget::Cursor cursor = preset.cursor;
+        connect(action, &QAction::triggered, mainWidget, [this, cursor] {
+            mainWidget->setPenCursor(cursor);
+        });
+        m_cursorActions.emplace_back(cursor, action);
+    }
 
     toolbarAct = new QAction(tr("show Toolbar"), this);
     toolbarAct->setShortcut(QKeySequence(Qt::Key_T));
@@ -479,70 +480,20 @@ void MainWindow::createActions()
     connect(snapToGridAct, &QAction::triggered, this, &MainWindow::snapToGrid);
     this->addAction(snapToGridAct); // add to make shortcut work if menubar is hidden
 
-    // colorActions
-    blackAct = new QAction(Icons::colorSwatch(QInkDoc::black), tr("black"), this);
-    blackAct->setShortcut(QKeySequence(Qt::Key_Q));
-    blackAct->setStatusTip(tr("black"));
-    blackAct->setCheckable(true);
-    blackAct->setChecked(true);
-    connect(blackAct, &QAction::triggered, this, &MainWindow::black);
-    this->addAction(blackAct); // add to make shortcut work if menubar is hidden
-
-    redAct = new QAction(Icons::colorSwatch(QInkDoc::red), tr("red"), this);
-    redAct->setShortcut(QKeySequence(Qt::Key_W));
-    redAct->setStatusTip(tr("red"));
-    redAct->setCheckable(true);
-    connect(redAct, &QAction::triggered, this, &MainWindow::red);
-    this->addAction(redAct); // add to make shortcut work if menubar is hidden
-
-    greenAct = new QAction(Icons::colorSwatch(QInkDoc::green), tr("green"), this);
-    greenAct->setShortcut(QKeySequence(Qt::Key_E));
-    greenAct->setStatusTip(tr("green"));
-    greenAct->setCheckable(true);
-    connect(greenAct, &QAction::triggered, this, &MainWindow::green);
-    this->addAction(greenAct); // add to make shortcut work if menubar is hidden
-
-    blueAct = new QAction(Icons::colorSwatch(QInkDoc::blue), tr("blue"), this);
-    blueAct->setShortcut(QKeySequence(Qt::Key_R));
-    blueAct->setStatusTip(tr("blue"));
-    blueAct->setCheckable(true);
-    connect(blueAct, &QAction::triggered, this, &MainWindow::blue);
-    this->addAction(blueAct); // add to make shortcut work if menubar is hidden
-
-    grayAct = new QAction(Icons::colorSwatch(QInkDoc::gray), tr("gray"), this);
-    grayAct->setStatusTip(tr("gray"));
-    grayAct->setCheckable(true);
-    connect(grayAct, &QAction::triggered, this, &MainWindow::gray);
-
-    lightblueAct = new QAction(Icons::colorSwatch(QInkDoc::lightblue), tr("lightblue"), this);
-    lightblueAct->setStatusTip(tr("lightblue"));
-    lightblueAct->setCheckable(true);
-    connect(lightblueAct, &QAction::triggered, this, &MainWindow::lightblue);
-
-    lightgreenAct = new QAction(Icons::colorSwatch(QInkDoc::lightgreen), tr("lightgreen"), this);
-    lightgreenAct->setStatusTip(tr("lightgreen"));
-    lightgreenAct->setCheckable(true);
-    connect(lightgreenAct, &QAction::triggered, this, &MainWindow::lightgreen);
-
-    magentaAct = new QAction(Icons::colorSwatch(QInkDoc::magenta), tr("magenta"), this);
-    magentaAct->setStatusTip(tr("magenta"));
-    magentaAct->setCheckable(true);
-    connect(magentaAct, &QAction::triggered, this, &MainWindow::magenta);
-
-    orangeAct = new QAction(Icons::colorSwatch(QInkDoc::orange), tr("orange"), this);
-    orangeAct->setStatusTip(tr("orange"));
-    orangeAct->setCheckable(true);
-    connect(orangeAct, &QAction::triggered, this, &MainWindow::orange);
-
-    yellowAct = new QAction(Icons::colorSwatch(QInkDoc::yellow), tr("yellow"), this);
-    yellowAct->setStatusTip(tr("yellow"));
-    yellowAct->setCheckable(true);
-    connect(yellowAct, &QAction::triggered, this, &MainWindow::yellow);
-
-    whiteAct = new QAction(Icons::colorSwatch(QInkDoc::white), tr("white"), this);
-    whiteAct->setStatusTip(tr("white"));
-    whiteAct->setCheckable(true);
-    connect(whiteAct, &QAction::triggered, this, &MainWindow::white);
+    for (const PenPresets::Color &preset : PenPresets::colors()) {
+        auto action = new QAction(Icons::colorSwatch(preset.color), tr(preset.name), this);
+        action->setShortcut(preset.shortcut);
+        action->setStatusTip(tr(preset.name));
+        action->setCheckable(true);
+        const QColor color = preset.color;
+        connect(action, &QAction::triggered, this, [this, color] {
+            setPenColor(color);
+        });
+        if (!preset.shortcut.isEmpty()) {
+            this->addAction(action); // add to make shortcut work if menubar is hidden
+        }
+        m_colorActions.emplace_back(color, action);
+    }
 
     rotateAct = new QAction(tr("Rotate"), this);
     rotateAct->setStatusTip("Rotate Selection");
@@ -620,22 +571,20 @@ void MainWindow::createMenus()
     toolsMenu->addSeparator();
 
     penWidthMenu = toolsMenu->addMenu(tr("Pen Width"));
-    penWidthMenu->addAction(veryFinePenWidthAct);
-    penWidthMenu->addAction(finePenWidthAct);
-    penWidthMenu->addAction(mediumPenWidthAct);
-    penWidthMenu->addAction(thickPenWidthAct);
-    penWidthMenu->addAction(veryThickPenWidthAct);
+    for (const auto &[width, action] : m_widthActions) {
+        penWidthMenu->addAction(action);
+    }
 
     patternMenu = toolsMenu->addMenu(tr("Line Pattern"));
-    patternMenu->addAction(solidPatternAct);
-    patternMenu->addAction(dashPatternAct);
-    patternMenu->addAction(dashDotPatternAct);
-    patternMenu->addAction(dotPatternAct);
+    for (const auto &[pattern, action] : m_patternActions) {
+        patternMenu->addAction(action);
+    }
 
     toolsMenu->addSeparator();
     penIconMenu = toolsMenu->addMenu(tr("Pen Cursor"));
-    penIconMenu->addAction(pencilIconAct);
-    penIconMenu->addAction(dotIconAct);
+    for (const auto &[cursor, action] : m_cursorActions) {
+        penIconMenu->addAction(action);
+    }
 
     toolsMenu->addAction(fontAct);
 
@@ -761,9 +710,11 @@ void MainWindow::createToolBars()
 
     toolsToolBar->addSeparator();
 
-    toolsToolBar->addAction(finePenWidthAct);
-    toolsToolBar->addAction(mediumPenWidthAct);
-    toolsToolBar->addAction(thickPenWidthAct);
+    for (const PenPresets::Width &preset : PenPresets::widths()) {
+        if (preset.onToolBar) {
+            toolsToolBar->addAction(actionOf(m_widthActions, preset.width));
+        }
+    }
 
     toolsToolBar->addSeparator();
 
@@ -778,17 +729,9 @@ void MainWindow::createToolBars()
 
     toolsToolBar->addSeparator();
 
-    toolsToolBar->addAction(blackAct);
-    toolsToolBar->addAction(redAct);
-    toolsToolBar->addAction(greenAct);
-    toolsToolBar->addAction(blueAct);
-    toolsToolBar->addAction(grayAct);
-    toolsToolBar->addAction(lightblueAct);
-    toolsToolBar->addAction(lightgreenAct);
-    toolsToolBar->addAction(magentaAct);
-    toolsToolBar->addAction(orangeAct);
-    toolsToolBar->addAction(yellowAct);
-    toolsToolBar->addAction(whiteAct);
+    for (const auto &[color, action] : m_colorActions) {
+        toolsToolBar->addAction(action);
+    }
     toolsToolBar->setIconSize(iconSize);
 }
 
@@ -1116,11 +1059,10 @@ void MainWindow::text()
 void MainWindow::font()
 {
     bool ok;
-    QFont font = QFontDialog::getFont(&ok, mainWidget->currentFont(), this);
+    QFont font = QFontDialog::getFont(&ok, mainWidget->penStyle().font, this);
     if (ok) {
-        mainWidget->setCurrentFont(font);
+        mainWidget->setPenFont(font);
     }
-    updateGUI();
 }
 
 void MainWindow::eraser()
@@ -1192,70 +1134,9 @@ void MainWindow::quickmenuClose()
     updateGUI();
 }
 
-void MainWindow::black()
+void MainWindow::setPenColor(const QColor &color)
 {
-    mainWidget->setCurrentColor(QInkDoc::black);
-    updateGUI();
-}
-
-void MainWindow::blue()
-{
-    mainWidget->setCurrentColor(QInkDoc::blue);
-    updateGUI();
-}
-
-void MainWindow::red()
-{
-    mainWidget->setCurrentColor(QInkDoc::red);
-    updateGUI();
-}
-
-void MainWindow::green()
-{
-    mainWidget->setCurrentColor(QInkDoc::green);
-    updateGUI();
-}
-
-void MainWindow::gray()
-{
-    mainWidget->setCurrentColor(QInkDoc::gray);
-    updateGUI();
-}
-
-void MainWindow::lightblue()
-{
-    mainWidget->setCurrentColor(QInkDoc::lightblue);
-    updateGUI();
-}
-
-void MainWindow::lightgreen()
-{
-    mainWidget->setCurrentColor(QInkDoc::lightgreen);
-    updateGUI();
-}
-
-void MainWindow::magenta()
-{
-    mainWidget->setCurrentColor(QInkDoc::magenta);
-    updateGUI();
-}
-
-void MainWindow::orange()
-{
-    mainWidget->setCurrentColor(QInkDoc::orange);
-    updateGUI();
-}
-
-void MainWindow::yellow()
-{
-    mainWidget->setCurrentColor(QInkDoc::yellow);
-    updateGUI();
-}
-
-void MainWindow::white()
-{
-    mainWidget->setCurrentColor(QInkDoc::white);
-    updateGUI();
+    mainWidget->setPenColor(color);
 }
 
 void MainWindow::help()
@@ -1390,13 +1271,13 @@ void MainWindow::showEvent(QShowEvent *event)
 
     AppSettings settings;
     Widget::Cursor storedValue = static_cast<Widget::Cursor>(settings.value("cursorIcon").toInt());
-    mainWidget->setCurrentPenCursor(storedValue);
+    mainWidget->setPenCursor(storedValue);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     AppSettings settings;
-    settings.setValue("cursorIcon", static_cast<int>(mainWidget->currentPenCursor()));
+    settings.setValue("cursorIcon", static_cast<int>(mainWidget->penCursor()));
     if (maybeSave()) {
         event->accept();
         saveMyGeometry();
@@ -1435,19 +1316,14 @@ void MainWindow::updateGUI()
 {
     updatePageActions();
 
-    QColor currentColor = mainWidget->currentColor();
-
-    blackAct->setChecked(currentColor == QInkDoc::black);
-    blueAct->setChecked(currentColor == QInkDoc::blue);
-    redAct->setChecked(currentColor == QInkDoc::red);
-    greenAct->setChecked(currentColor == QInkDoc::green);
-    grayAct->setChecked(currentColor == QInkDoc::gray);
-    lightblueAct->setChecked(currentColor == QInkDoc::lightblue);
-    lightgreenAct->setChecked(currentColor == QInkDoc::lightgreen);
-    magentaAct->setChecked(currentColor == QInkDoc::magenta);
-    orangeAct->setChecked(currentColor == QInkDoc::orange);
-    yellowAct->setChecked(currentColor == QInkDoc::yellow);
-    whiteAct->setChecked(currentColor == QInkDoc::white);
+    const PenStyle pen = mainWidget->penStyle();
+    checkCurrent(m_colorActions, pen.color);
+    checkCurrent(m_widthActions, pen.width);
+    checkCurrent(m_patternActions, pen.pattern);
+    checkCurrent(m_cursorActions, mainWidget->penCursor());
+    if (QAction *patternAction = actionOf(m_patternActions, pen.pattern)) {
+        patternToolButton->setIcon(patternAction->icon());
+    }
 
     Widget::Tool currentTool = mainWidget->currentTool();
 
@@ -1467,34 +1343,6 @@ void MainWindow::updateGUI()
     if (eraserToolButton->defaultAction() != shownEraserAct) {
         eraserToolButton->setDefaultAction(shownEraserAct);
     }
-
-    qreal currentPenWidth = mainWidget->currentPenWidth();
-
-    veryFinePenWidthAct->setChecked(currentPenWidth == Widget::m_veryFinePenWidth);
-    finePenWidthAct->setChecked(currentPenWidth == Widget::m_finePenWidth);
-    mediumPenWidthAct->setChecked(currentPenWidth == Widget::m_mediumPenWidth);
-    thickPenWidthAct->setChecked(currentPenWidth == Widget::m_thickPenWidth);
-    veryThickPenWidthAct->setChecked(currentPenWidth == Widget::m_veryThickPenWidth);
-
-    Widget::Cursor currentCursorIcon = mainWidget->currentPenCursor();
-    pencilIconAct->setChecked(currentCursorIcon == Widget::Cursor::PENCIL);
-    dotIconAct->setChecked(currentCursorIcon == Widget::Cursor::DOT);
-
-    QVector<qreal> currentPattern = mainWidget->currentPattern();
-
-    solidPatternAct->setChecked(currentPattern == QInkDoc::solidLinePattern);
-    dashPatternAct->setChecked(currentPattern == QInkDoc::dashLinePattern);
-    dashDotPatternAct->setChecked(currentPattern == QInkDoc::dashDotLinePattern);
-    dotPatternAct->setChecked(currentPattern == QInkDoc::dotLinePattern);
-
-    if (currentPattern == QInkDoc::solidLinePattern)
-        patternToolButton->setIcon(solidPatternAct->icon());
-    if (currentPattern == QInkDoc::dashLinePattern)
-        patternToolButton->setIcon(dashPatternAct->icon());
-    if (currentPattern == QInkDoc::dashDotLinePattern)
-        patternToolButton->setIcon(dashDotPatternAct->icon());
-    if (currentPattern == QInkDoc::dotLinePattern)
-        patternToolButton->setIcon(dotPatternAct->icon());
 
     fullscreenAct->setChecked(isFullScreen());
     statusbarAct->setChecked(statusBar()->isVisible());
@@ -1520,10 +1368,10 @@ void MainWindow::updateGUI()
     }
 
     QPixmap pixmap(16, 16);
-    pixmap.fill(mainWidget->currentColor());
+    pixmap.fill(pen.color);
     colorStatus.setPixmap(pixmap);
 
-    penWidthStatus.setText(QString::number(mainWidget->currentPenWidth()));
+    penWidthStatus.setText(QString::number(pen.width));
 
     statusStatus.setText(mainWidget->statusText());
 
@@ -1621,7 +1469,7 @@ Widget::Tool MainWindow::currentTool()
 
 QColor MainWindow::currentColor()
 {
-    return mainWidget->currentColor();
+    return mainWidget->penStyle().color;
 }
 
 bool MainWindow::showingGrid()

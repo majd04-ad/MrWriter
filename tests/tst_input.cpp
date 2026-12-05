@@ -161,18 +161,31 @@ struct Window {
         return nullptr;
     }
 
-    // The tool the toolbar shows as chosen: the text of its one checked tool action.
-    QString checkedTool()
+    // The texts of those of these actions that are checked, such as the one tool the toolbar shows
+    // as chosen.
+    QString checked(const QStringList &texts)
     {
         QStringList checked;
-        for (const QString &tool :
-             QStringList{"Pen", "Ruler", "Circle", "Rectangle", "Text", "Eraser", "Stroke Eraser", "Select", "Rectangular Select", "Hand"}) {
-            QAction *toolAction = action(tool);
-            if (toolAction && toolAction->isChecked()) {
-                checked.append(tool);
+        for (const QString &text : texts) {
+            QAction *textAction = action(text);
+            if (textAction && textAction->isChecked()) {
+                checked.append(text);
             }
         }
         return checked.join(QStringLiteral(", "));
+    }
+
+    QString checkedTool()
+    {
+        return checked({"Pen", "Ruler", "Circle", "Rectangle", "Text", "Eraser", "Stroke Eraser", "Select", "Rectangular Select", "Hand"});
+    }
+
+    // Opens the quick menu with the pen's side button.
+    QuickMenu *openQuickMenu()
+    {
+        tablet(QEvent::TabletPress, {300, 300}, 0.5, QPointingDevice::PointerType::Pen, Qt::RightButton);
+        tablet(QEvent::TabletRelease, {300, 300}, 0.0, QPointingDevice::PointerType::Pen, Qt::RightButton);
+        return window.findChild<QuickMenu *>();
     }
 };
 
@@ -204,7 +217,21 @@ private slots:
     void panningKeepsTheSelection_data();
     void panningKeepsTheSelection();
     void otherButtonsDuringAStrokeChangeNothing();
+    void toolActionsChooseTheTool();
+    void penActionsSetThePen();
+    void penActionsChangeTheSelection();
+    void quickMenuChoosesColors();
 };
+
+namespace
+{
+
+const QStringList colorTexts = {"black", "red", "green", "blue", "gray", "lightblue", "lightgreen", "magenta", "orange", "yellow", "white"};
+const QStringList widthTexts = {"Very Fine", "Fine", "Medium", "Thick", "Very Thick"};
+const QStringList patternTexts = {"solid line", "dash line", "dash dot line", "dot line"};
+const QStringList cursorTexts = {"Pencil Cursor", "Dot Cursor"};
+
+}
 
 void TestInput::initTestCase()
 {
@@ -631,6 +658,148 @@ void TestInput::pointerInputLeavesOutTheMouseWhileThePenIsNear()
     QVERIFY(!input.fromMouse(mouseEvent(QEvent::MouseButtonPress)));
     Window::proximity(false);
     QVERIFY(input.fromMouse(mouseEvent(QEvent::MouseButtonPress)));
+}
+
+void TestInput::toolActionsChooseTheTool()
+{
+    // Each tool action chooses its tool and is then the only tool action checked. The eraser and
+    // select buttons show the eraser and the select tool chosen last.
+    Window w;
+    const QList<std::pair<QString, Tool>> tools = {{"Pen", Tool::PEN},
+                                                   {"Ruler", Tool::RULER},
+                                                   {"Circle", Tool::CIRCLE},
+                                                   {"Rectangle", Tool::RECT},
+                                                   {"Text", Tool::TEXT},
+                                                   {"Eraser", Tool::ERASER},
+                                                   {"Stroke Eraser", Tool::STROKE_ERASER},
+                                                   {"Select", Tool::SELECT},
+                                                   {"Rectangular Select", Tool::RECT_SELECT},
+                                                   {"Hand", Tool::HAND}};
+    for (const auto &[text, tool] : tools) {
+        QAction *toolAction = w.action(text);
+        QVERIFY2(toolAction, qPrintable(text));
+        toolAction->trigger();
+        QCOMPARE(w.canvas->currentTool(), tool);
+        QCOMPARE(w.checkedTool(), text);
+    }
+
+    QAction *strokeEraser = w.action(QStringLiteral("Stroke Eraser"));
+    QAction *select = w.action(QStringLiteral("Select"));
+    QAction *rectSelect = w.action(QStringLiteral("Rectangular Select"));
+    QCOMPARE(w.menuButton(strokeEraser)->defaultAction(), strokeEraser);
+    QCOMPARE(w.menuButton(select)->defaultAction(), rectSelect);
+    select->trigger();
+    QCOMPARE(w.menuButton(select)->defaultAction(), select);
+}
+
+void TestInput::penActionsSetThePen()
+{
+    // The colour, pen width, line pattern and pen cursor actions each set the pen, and the action
+    // for the pen's setting is the only one of its kind checked. A window starts with a black,
+    // medium, solid pen.
+    Window w;
+    QCOMPARE(w.checked(colorTexts), QStringLiteral("black"));
+    QCOMPARE(w.checked(widthTexts), QStringLiteral("Medium"));
+    QCOMPARE(w.checked(patternTexts), QStringLiteral("solid line"));
+
+    const QList<QColor> colors = {QInkDoc::black,
+                                  QInkDoc::red,
+                                  QInkDoc::green,
+                                  QInkDoc::blue,
+                                  QInkDoc::gray,
+                                  QInkDoc::lightblue,
+                                  QInkDoc::lightgreen,
+                                  QInkDoc::magenta,
+                                  QInkDoc::orange,
+                                  QInkDoc::yellow,
+                                  QInkDoc::white};
+    for (qsizetype i = colors.size() - 1; i >= 0; --i) {
+        QAction *colorAction = w.action(colorTexts.at(i));
+        QVERIFY2(colorAction, qPrintable(colorTexts.at(i)));
+        colorAction->trigger();
+        QCOMPARE(w.canvas->penStyle().color, colors.at(i));
+        QCOMPARE(w.checked(colorTexts), colorTexts.at(i));
+    }
+
+    const QList<qreal> widths = {0.42, 0.85, 1.41, 2.26, 5.67};
+    for (qsizetype i = 0; i < widths.size(); ++i) {
+        QAction *widthAction = w.action(widthTexts.at(i));
+        QVERIFY2(widthAction, qPrintable(widthTexts.at(i)));
+        widthAction->trigger();
+        QCOMPARE(w.canvas->penStyle().width, widths.at(i));
+        QCOMPARE(w.checked(widthTexts), widthTexts.at(i));
+    }
+
+    const QList<QVector<qreal>> patterns = {QInkDoc::solidLinePattern, QInkDoc::dashLinePattern, QInkDoc::dashDotLinePattern, QInkDoc::dotLinePattern};
+    for (qsizetype i = patterns.size() - 1; i >= 0; --i) {
+        QAction *patternAction = w.action(patternTexts.at(i));
+        QVERIFY2(patternAction, qPrintable(patternTexts.at(i)));
+        patternAction->trigger();
+        QCOMPARE(w.canvas->penStyle().pattern, patterns.at(i));
+        QCOMPARE(w.checked(patternTexts), patternTexts.at(i));
+    }
+
+    // The pen cursor is the cursor of the pen tool in use: the dot is larger than the pencil.
+    w.action(QStringLiteral("Dot Cursor"))->trigger();
+    QCOMPARE(w.canvas->penCursor(), Widget::Cursor::DOT);
+    QCOMPARE(w.checked(cursorTexts), QStringLiteral("Dot Cursor"));
+    QCOMPARE(w.canvas->cursor().pixmap().size(), QSize(48, 48));
+    w.action(QStringLiteral("Pencil Cursor"))->trigger();
+    QCOMPARE(w.canvas->penCursor(), Widget::Cursor::PENCIL);
+    QCOMPARE(w.checked(cursorTexts), QStringLiteral("Pencil Cursor"));
+    QCOMPARE(w.canvas->cursor().pixmap().size(), QSize(40, 40));
+}
+
+void TestInput::penActionsChangeTheSelection()
+{
+    // With a selection, choosing a colour, width or pattern changes the selection as well, each as
+    // one undo step.
+    Window w;
+    w.tabletStroke({{100, 100}, {200, 100}}, {1.0, 1.0});
+    w.canvas->selectAll();
+    QCOMPARE(w.canvas->currentState(), Widget::State::SELECTED);
+    const int depth = w.canvas->editor().undoStack().count();
+
+    w.action(QStringLiteral("red"))->trigger();
+    w.action(QStringLiteral("Thick"))->trigger();
+    w.action(QStringLiteral("dash line"))->trigger();
+    QCOMPARE(w.canvas->editor().undoStack().count(), depth + 3);
+
+    w.canvas->letGoSelection();
+    const Stroke *stroke = w.stroke(0);
+    QVERIFY(stroke);
+    QCOMPARE(stroke->color, QInkDoc::red);
+    QCOMPARE(stroke->penWidth, 2.26);
+    QCOMPARE(stroke->pattern, QInkDoc::dashLinePattern);
+}
+
+void TestInput::quickMenuChoosesColors()
+{
+    // The quick menu's colour buttons choose a colour as the main window's actions do, and close
+    // the menu. The button of the colour in use is checked.
+    Window w;
+    const QList<std::tuple<QString, QColor, QString>> colors = {{"redButton", QInkDoc::red, "red"},
+                                                                {"greenButton", QInkDoc::green, "green"},
+                                                                {"blueButton", QInkDoc::blue, "blue"},
+                                                                {"grayButton", QInkDoc::gray, "gray"},
+                                                                {"lightblueButton", QInkDoc::lightblue, "lightblue"},
+                                                                {"blackButton", QInkDoc::black, "black"}};
+    for (const auto &[name, color, text] : colors) {
+        QuickMenu *menu = w.openQuickMenu();
+        QVERIFY(menu);
+        auto button = menu->findChild<QToolButton *>(name);
+        QVERIFY2(button, qPrintable(name));
+        button->click();
+        QCOMPARE(w.canvas->penStyle().color, color);
+        QCOMPARE(w.checked(colorTexts), text);
+        QTRY_VERIFY(!w.window.findChild<QuickMenu *>());
+
+        menu = w.openQuickMenu();
+        QVERIFY(menu);
+        QVERIFY2(menu->findChild<QToolButton *>(name)->isChecked(), qPrintable(name));
+        menu->close();
+        QTRY_VERIFY(!w.window.findChild<QuickMenu *>());
+    }
 }
 
 QTEST_MAIN(TestInput)

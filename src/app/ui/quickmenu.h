@@ -5,10 +5,14 @@
 #define QUICKMENU_H
 
 #include "app/ui/mainwindow.h"
+#include <QColor>
 #include <QElapsedTimer>
+#include <QToolButton>
 #include <QWidget>
 
 #include <memory>
+#include <utility>
+#include <vector>
 
 namespace Ui
 {
@@ -27,6 +31,8 @@ public:
 
 private:
     void setIcons();
+    // The colour buttons and the colours they choose.
+    std::vector<std::pair<QToolButton *, QColor>> colorButtons() const;
 
     std::unique_ptr<Ui::QuickMenu> ui;
     QElapsedTimer elapsedTimer;

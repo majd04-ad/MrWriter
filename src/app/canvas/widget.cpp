@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/canvas/widget.h"
+#include "app/penpresets.h"
 #include "core/editing/commands.h"
 #include "core/logging.h"
 #include "core/model/image.h"
@@ -106,8 +107,9 @@ Widget::Widget(QScrollArea *scrollArea)
 
     m_editor.document() = QInkDoc::Document();
 
-    m_currentPenWidth = 1.41;
-    m_currentColor = QColor(0, 0, 0);
+    m_pen.color = QInkDoc::black;
+    m_pen.width = PenPresets::defaultWidth();
+    m_pen.pattern = QInkDoc::solidLinePattern;
     m_zoom = 1.0;
 
     m_showGrid = false;
@@ -162,11 +164,6 @@ PageRenderer::Settings Widget::renderSettings() const
 QString Widget::statusText() const
 {
     return m_statusText;
-}
-
-QFont Widget::currentFont() const
-{
-    return m_currentFont;
 }
 
 qreal Widget::zoom() const
@@ -249,7 +246,79 @@ PageRenderer &Widget::renderer()
 
 PenStyle Widget::penStyle() const
 {
-    return {m_currentColor, m_currentPenWidth, m_currentPattern, m_currentFont};
+    return m_pen;
+}
+
+void Widget::setPenColor(const QColor &color)
+{
+    m_pen.color = color;
+    if (m_currentState == State::SELECTED) {
+        m_editor.undoStack().push(new ChangeColorOfSelectionCommand(&m_editor, color));
+        m_editor.selection().updateBuffer(m_zoom);
+        update();
+    }
+    emit updateGUI();
+}
+
+void Widget::setPenWidth(qreal width)
+{
+    m_pen.width = width;
+    if (m_currentState == State::SELECTED) {
+        m_editor.undoStack().push(new ChangePenWidthOfSelectionCommand(&m_editor, width));
+        m_editor.selection().updateBuffer(m_zoom);
+        update();
+    }
+    emit updateGUI();
+}
+
+void Widget::setPenPattern(const QVector<qreal> &pattern)
+{
+    m_pen.pattern = pattern;
+    if (m_currentState == State::SELECTED) {
+        m_editor.undoStack().push(new ChangePatternOfSelectionCommand(&m_editor, pattern));
+        m_editor.selection().updateBuffer(m_zoom);
+        update();
+    }
+    emit updateGUI();
+}
+
+void Widget::setPenFont(const QFont &font)
+{
+    m_pen.font = font;
+    if (m_currentState == State::SELECTED) {
+        m_editor.undoStack().push(new ChangeFontOfSelectionCommand(&m_editor, font));
+        m_editor.selection().finalize();
+        m_editor.selection().updateBuffer(m_zoom);
+        update();
+    }
+    emit updateGUI();
+}
+
+Widget::Cursor Widget::penCursor() const
+{
+    return m_penCursorChoice;
+}
+
+void Widget::setPenCursor(Cursor cursor)
+{
+    QString image;
+    switch (cursor) {
+    case Cursor::PENCIL:
+        image = QStringLiteral(":/images/penCursor3.png");
+        break;
+    case Cursor::DOT:
+        image = QStringLiteral(":/images/dotCursor.png");
+        break;
+    }
+    if (image.isEmpty()) {
+        return; // not a cursor of this version, such as a setting stored by another
+    }
+    m_penCursorChoice = cursor;
+    QPixmap pixmap(image);
+    pixmap.setMask(pixmap.mask());
+    m_penCursor = QCursor(pixmap, -1, -1);
+    setCursor(toolCursor(currentTool()));
+    emit updateGUI();
 }
 
 void Widget::updateCanvas()
@@ -823,14 +892,6 @@ Widget::Tool Widget::currentTool() const
     return m_lentTool.value_or(m_currentTool);
 }
 
-void Widget::setPenCursor(const QString &p_resourceName)
-{
-    QPixmap penCursorBitmap = QPixmap(p_resourceName);
-    penCursorBitmap.setMask(penCursorBitmap.mask());
-    m_penCursor = QCursor(penCursorBitmap, -1, -1);
-    setCursor(toolCursor(currentTool()));
-}
-
 void Widget::setDocument(const QInkDoc::Document &newDocument)
 {
     m_editor.setDocument(newDocument);
@@ -985,78 +1046,6 @@ Widget::State Widget::currentState()
     return m_currentState;
 }
 
-void Widget::setCurrentFont(QFont font)
-{
-    m_currentFont = font;
-    if (m_currentState == State::SELECTED) {
-        auto changeFontCommand = new ChangeFontOfSelectionCommand(&m_editor, font);
-        m_editor.undoStack().push(changeFontCommand);
-        m_editor.selection().finalize();
-        m_editor.selection().updateBuffer(m_zoom);
-        update();
-    }
-}
-
-void Widget::setCurrentColor(QColor newColor)
-{
-    m_currentColor = newColor;
-    if (m_currentState == State::SELECTED) {
-        auto changeColorCommand = new ChangeColorOfSelectionCommand(&m_editor, newColor);
-        m_editor.undoStack().push(changeColorCommand);
-        m_editor.selection().updateBuffer(m_zoom);
-        update();
-    }
-}
-
-QColor Widget::currentColor()
-{
-    return m_currentColor;
-}
-
-void Widget::veryFine()
-{
-    setCurrentPenWidth(m_veryFinePenWidth);
-    emit updateGUI();
-}
-
-void Widget::fine()
-{
-    setCurrentPenWidth(m_finePenWidth);
-    emit updateGUI();
-}
-
-void Widget::medium()
-{
-    setCurrentPenWidth(m_mediumPenWidth);
-    emit updateGUI();
-}
-
-void Widget::thick()
-{
-    setCurrentPenWidth(m_thickPenWidth);
-    emit updateGUI();
-}
-
-void Widget::veryThick()
-{
-    setCurrentPenWidth(m_veryThickPenWidth);
-    emit updateGUI();
-}
-
-void Widget::setPencilCursorIcon()
-{
-    m_currentPenCursor = Widget::Cursor::PENCIL;
-    setPenCursor(":/images/penCursor3.png");
-    emit updateGUI();
-}
-
-void Widget::setDotCursorIcon()
-{
-    m_currentPenCursor = Widget::Cursor::DOT;
-    setPenCursor(":/images/dotCursor.png");
-    emit updateGUI();
-}
-
 void Widget::rotateSelection(qreal angle)
 {
     QTransform rotateTrans;
@@ -1070,66 +1059,6 @@ void Widget::rotateSelection(qreal angle)
     m_editor.selection().finalize();
     m_editor.selection().updateBuffer(m_zoom);
     update();
-}
-
-void Widget::setCurrentPattern(QVector<qreal> newPattern)
-{
-    m_currentPattern = newPattern;
-    emit updateGUI();
-    if (m_currentState == State::SELECTED) {
-        ChangePatternOfSelectionCommand *changePatternCommand = new ChangePatternOfSelectionCommand(&m_editor, newPattern);
-        m_editor.undoStack().push(changePatternCommand);
-        m_editor.selection().updateBuffer(m_zoom);
-        update();
-    }
-}
-
-QVector<qreal> Widget::currentPattern()
-{
-    return m_currentPattern;
-}
-
-void Widget::solidPattern()
-{
-    setCurrentPattern(QInkDoc::solidLinePattern);
-}
-
-void Widget::dashPattern()
-{
-    setCurrentPattern(QInkDoc::dashLinePattern);
-}
-
-void Widget::dashDotPattern()
-{
-    setCurrentPattern(QInkDoc::dashDotLinePattern);
-}
-
-void Widget::dotPattern()
-{
-    setCurrentPattern(QInkDoc::dotLinePattern);
-}
-
-void Widget::setCurrentPenWidth(qreal p_penWidth)
-{
-    m_currentPenWidth = p_penWidth;
-    if (m_currentState == State::SELECTED) {
-        ChangePenWidthOfSelectionCommand *changePenWidthCommand = new ChangePenWidthOfSelectionCommand(&m_editor, p_penWidth);
-        m_editor.undoStack().push(changePenWidthCommand);
-        m_editor.selection().updateBuffer(m_zoom);
-        update();
-    }
-}
-
-void Widget::setCurrentPenCursor(Widget::Cursor p_cursor)
-{
-    switch (p_cursor) {
-    case Widget::Cursor::PENCIL:
-        setPencilCursorIcon();
-        break;
-    case Widget::Cursor::DOT:
-        setDotCursorIcon();
-        break;
-    }
 }
 
 void Widget::dragEnterEvent(QDragEnterEvent *event)

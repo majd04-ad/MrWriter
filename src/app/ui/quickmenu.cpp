@@ -47,12 +47,19 @@ void QuickMenu::setIcons()
     ui->snapToGridButton->setIcon(Icons::themed("snap-grid-guide-intersections"));
     ui->fullscreenButton->setIcon(Icons::themed("view-fullscreen"));
 
-    ui->blackButton->setIcon(Icons::colorSwatch(QInkDoc::black));
-    ui->redButton->setIcon(Icons::colorSwatch(QInkDoc::red));
-    ui->greenButton->setIcon(Icons::colorSwatch(QInkDoc::green));
-    ui->blueButton->setIcon(Icons::colorSwatch(QInkDoc::blue));
-    ui->grayButton->setIcon(Icons::colorSwatch(QInkDoc::gray));
-    ui->lightblueButton->setIcon(Icons::colorSwatch(QInkDoc::lightblue));
+    for (const auto &[button, color] : colorButtons()) {
+        button->setIcon(Icons::colorSwatch(color));
+    }
+}
+
+std::vector<std::pair<QToolButton *, QColor>> QuickMenu::colorButtons() const
+{
+    return {{ui->blackButton, QInkDoc::black},
+            {ui->redButton, QInkDoc::red},
+            {ui->greenButton, QInkDoc::green},
+            {ui->blueButton, QInkDoc::blue},
+            {ui->grayButton, QInkDoc::gray},
+            {ui->lightblueButton, QInkDoc::lightblue}};
 }
 
 void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
@@ -99,24 +106,13 @@ void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
         connect(ui->textButton, &QAbstractButton::clicked, mainWindow, &MainWindow::letGoSelection);
         connect(ui->textButton, &QAbstractButton::clicked, this, &QuickMenu::close);
 
-        // color buttons
-        connect(ui->blackButton, &QAbstractButton::clicked, mainWindow, &MainWindow::black);
-        connect(ui->blackButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->blueButton, &QAbstractButton::clicked, mainWindow, &MainWindow::blue);
-        connect(ui->blueButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->redButton, &QAbstractButton::clicked, mainWindow, &MainWindow::red);
-        connect(ui->redButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->greenButton, &QAbstractButton::clicked, mainWindow, &MainWindow::green);
-        connect(ui->greenButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->grayButton, &QAbstractButton::clicked, mainWindow, &MainWindow::gray);
-        connect(ui->grayButton, &QAbstractButton::clicked, this, &QuickMenu::close);
-
-        connect(ui->lightblueButton, &QAbstractButton::clicked, mainWindow, &MainWindow::lightblue);
-        connect(ui->lightblueButton, &QAbstractButton::clicked, this, &QuickMenu::close);
+        for (const auto &[button, color] : colorButtons()) {
+            connect(button, &QAbstractButton::clicked, mainWindow, [mainWindow, color] {
+                mainWindow->setPenColor(color);
+            });
+            connect(button, &QAbstractButton::clicked, this, &QuickMenu::close);
+            button->setChecked(mainWindow->currentColor() == color);
+        }
 
         // copy paste cut buttons
         connect(ui->copyButton, &QAbstractButton::clicked, mainWindow, &MainWindow::copy);
@@ -145,15 +141,6 @@ void QuickMenu::setupSignalsAndSlots(MainWindow *mainWindow)
 
         // close event
         connect(this, &QuickMenu::closed, mainWindow, &MainWindow::quickmenuClose);
-
-        QColor currentColor = mainWindow->currentColor();
-
-        ui->blackButton->setChecked(currentColor == QInkDoc::black);
-        ui->blueButton->setChecked(currentColor == QInkDoc::blue);
-        ui->redButton->setChecked(currentColor == QInkDoc::red);
-        ui->greenButton->setChecked(currentColor == QInkDoc::green);
-        ui->grayButton->setChecked(currentColor == QInkDoc::gray);
-        ui->lightblueButton->setChecked(currentColor == QInkDoc::lightblue);
 
         Widget::Tool currentTool = mainWindow->currentTool();
 

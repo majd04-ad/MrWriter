@@ -1,8 +1,9 @@
-<!-- The cursor images Widget loads on construction, so that widget tests run
+<!-- The cursor images Widget loads, so that widget tests run
      without the application's full resource file. -->
 <RCC>
     <qresource prefix="/">
         <file alias="images/penCursor3.png">../artwork/images/penCursor3.png</file>
+        <file alias="images/dotCursor.png">../artwork/images/dotCursor.png</file>
         <file alias="images/circleCursor.png">../artwork/images/circleCursor.png</file>
         <file alias="images/circleCursorMask.png">../artwork/images/circleCursorMask.png</file>
         <file alias="images/rulerCursor.png">../artwork/images/rulerCursor.png</file>

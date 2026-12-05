@@ -6,6 +6,7 @@
 // palette's colours.
 
 #include "app/canvas/widget.h"
+#include "app/penpresets.h"
 #include "app/ui/icons.h"
 #include "app/ui/mainwindow.h"
 #include "app/ui/quickmenu.h"
@@ -200,20 +201,15 @@ void TestIcons::colorSwatchesShowTheirColor()
 void TestIcons::penWidthDotsGrowWithTheWidth()
 {
     TextColors colors(QColor(0x10, 0x20, 0x30), QColor(0x80, 0x80, 0x80));
-    const QVector<qreal> widths = {Widget::m_veryFinePenWidth,
-                                   Widget::m_finePenWidth,
-                                   Widget::m_mediumPenWidth,
-                                   Widget::m_thickPenWidth,
-                                   Widget::m_veryThickPenWidth};
     int previous = 0;
-    for (const qreal width : widths) {
-        const QImage image = imageOf(Icons::penWidth(width));
+    for (const PenPresets::Width &preset : PenPresets::widths()) {
+        const QImage image = imageOf(Icons::penWidth(preset.width));
         QCOMPARE(opaqueColors(image), only(QColor(0x10, 0x20, 0x30)));
         QVERIFY(opaquePixels(image) > previous);
         previous = opaquePixels(image);
     }
     // The thickest fits.
-    const QImage thickest = imageOf(Icons::penWidth(Widget::m_veryThickPenWidth));
+    const QImage thickest = imageOf(Icons::penWidth(PenPresets::widths().back().width));
     QCOMPARE(qAlpha(thickest.pixel(0, 24)), 0);
     QCOMPARE(qAlpha(thickest.pixel(24, 0)), 0);
 }

@@ -659,7 +659,7 @@ void TestCommands::textEditorShowsTextColors()
 
     Canvas canvas;
     canvas.page().setBackgroundColor(QColor(255, 250, 220));
-    canvas.widget->setCurrentColor(QInkDoc::red);
+    canvas.widget->setPenColor(QInkDoc::red);
     canvas.widget->setCurrentTool(Widget::Tool::TEXT);
     QTest::mouseClick(canvas.widget, Qt::LeftButton, {}, QPoint(120, 120));
 
@@ -1344,7 +1344,7 @@ void TestCommands::textEditorMatchesThePage()
     canvas.widget->zoomTo(zoom);
     QFont font(QStringLiteral("Sans Serif"));
     font.setPointSizeF(24);
-    canvas.widget->setCurrentFont(font);
+    canvas.widget->setPenFont(font);
     canvas.widget->setCurrentTool(Widget::Tool::TEXT);
     QTest::mouseClick(canvas.widget, Qt::LeftButton, {}, QPoint(120, 120));
 

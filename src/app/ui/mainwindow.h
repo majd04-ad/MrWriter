@@ -11,6 +11,9 @@
 #include <QScrollArea>
 #include <QToolButton>
 
+#include <utility>
+#include <vector>
+
 #include "app/canvas/widget.h"
 #include "core/formats/xopp.h"
 
@@ -34,6 +37,7 @@ public:
 
     Widget::Tool currentTool();
     QColor currentColor();
+    void setPenColor(const QColor &color);
 
     bool showingGrid();
     bool snappingToGrid();
@@ -67,12 +71,6 @@ public slots:
     void fullscreen();
     void showGrid();
     void snapToGrid();
-    void black();
-    void blue();
-    void red();
-    void green();
-    void gray();
-    void lightblue();
 
     // Saves the document as <its name>.qink in its folder (an opened .moj or .xoj file is left as
     // it is), or asks for a file name if it has none yet.
@@ -108,12 +106,6 @@ private slots:
 
     void pageSettings();
     void settings();
-
-    void lightgreen();
-    void magenta();
-    void orange();
-    void yellow();
-    void white();
 
     void rotate();
 
@@ -213,21 +205,7 @@ private:
     QAction *rectSelectAct;
     QAction *handAct;
 
-    QAction *solidPatternAct;
-    QAction *dashPatternAct;
-    QAction *dashDotPatternAct;
-    QAction *dotPatternAct;
-
     QAction *rotateAct;
-
-    QAction *veryFinePenWidthAct;
-    QAction *finePenWidthAct;
-    QAction *mediumPenWidthAct;
-    QAction *thickPenWidthAct;
-    QAction *veryThickPenWidthAct;
-
-    QAction *pencilIconAct;
-    QAction *dotIconAct;
 
     QAction *toolbarAct;
     QAction *statusbarAct;
@@ -238,18 +216,14 @@ private:
     QAction *showGridAct;
     QAction *snapToGridAct;
 
-    // color actions
-    QAction *blackAct;
-    QAction *blueAct;
-    QAction *redAct;
-    QAction *greenAct;
-    QAction *grayAct;
-    QAction *lightblueAct;
-    QAction *lightgreenAct;
-    QAction *magentaAct;
-    QAction *orangeAct;
-    QAction *yellowAct;
-    QAction *whiteAct;
+    // Actions that each choose a value of a setting, such as a colour. The one of the current
+    // value is checked.
+    template<typename T>
+    using Choices = std::vector<std::pair<T, QAction *>>;
+    Choices<QColor> m_colorActions;
+    Choices<qreal> m_widthActions;
+    Choices<QVector<qreal>> m_patternActions;
+    Choices<Widget::Cursor> m_cursorActions;
 
     QAction *helpAct;
     QAction *aboutAct;
