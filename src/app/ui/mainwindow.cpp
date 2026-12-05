@@ -63,24 +63,24 @@ void checkCurrent(const std::vector<std::pair<T, QAction *>> &choices, const T &
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
-    scrollArea = new QScrollArea(this);
-    mainWidget = new Widget(scrollArea);
+    m_scrollArea = new QScrollArea(this);
+    m_mainWidget = new Widget(m_scrollArea);
 
-    connect(mainWidget, &Widget::updateGUI, this, &MainWindow::updateGUI);
+    connect(m_mainWidget, &Widget::updateGUI, this, &MainWindow::updateGUI);
     // Page adds and removals, and their undo and redo, all go through the undo stack.
-    connect(&mainWidget->editor().undoStack(), &QUndoStack::indexChanged, this, &MainWindow::updatePageActions);
+    connect(&m_mainWidget->editor().undoStack(), &QUndoStack::indexChanged, this, &MainWindow::updatePageActions);
 
-    connect(mainWidget, &Widget::modified, this, &MainWindow::modified);
+    connect(m_mainWidget, &Widget::modified, this, &MainWindow::modified);
 
-    connect(mainWidget, &Widget::quickmenu, this, &MainWindow::quickmenu);
+    connect(m_mainWidget, &Widget::quickmenu, this, &MainWindow::quickmenu);
 
-    mainWidget->setAttribute(Qt::WA_AcceptTouchEvents);
+    m_mainWidget->setAttribute(Qt::WA_AcceptTouchEvents);
 
-    scrollArea->viewport()->setAttribute(Qt::WA_AcceptTouchEvents);
-    scrollArea->setAlignment(Qt::AlignHCenter);
+    m_scrollArea->viewport()->setAttribute(Qt::WA_AcceptTouchEvents);
+    m_scrollArea->setAlignment(Qt::AlignHCenter);
 
     loadMyGeometry();
-    setCentralWidget(scrollArea);
+    setCentralWidget(m_scrollArea);
 
     QWidget *sep1 = new QWidget();
     sep1->setFixedWidth(10);
@@ -89,13 +89,13 @@ MainWindow::MainWindow(QWidget *parent)
     QWidget *sep3 = new QWidget();
     sep3->setFixedWidth(10);
 
-    statusBar()->addPermanentWidget(&statusStatus);
+    statusBar()->addPermanentWidget(&m_statusStatus);
     statusBar()->addPermanentWidget(sep1);
-    statusBar()->addPermanentWidget(&colorStatus);
+    statusBar()->addPermanentWidget(&m_colorStatus);
     statusBar()->addPermanentWidget(sep2);
-    statusBar()->addPermanentWidget(&penWidthStatus);
+    statusBar()->addPermanentWidget(&m_penWidthStatus);
     statusBar()->addPermanentWidget(sep3);
-    statusBar()->addPermanentWidget(&pageStatus);
+    statusBar()->addPermanentWidget(&m_pageStatus);
 
     createActions();
     createMenus();
@@ -112,10 +112,10 @@ MainWindow::~MainWindow()
 void MainWindow::setTitle()
 {
     QString docName;
-    if (mainWidget->editor().document().docName().isEmpty()) {
+    if (m_mainWidget->editor().document().docName().isEmpty()) {
         docName = tr("untitled");
     } else {
-        docName = mainWidget->editor().document().docName();
+        docName = m_mainWidget->editor().document().docName();
     }
     QString title = PRODUCT_NAME;
     title.append(" - ");
@@ -126,201 +126,201 @@ void MainWindow::setTitle()
 
 void MainWindow::createActions()
 {
-    newWindowAct = new QAction(tr("New &Window"), this);
-    newWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_N));
-    newWindowAct->setStatusTip(tr("New Window"));
-    connect(newWindowAct, &QAction::triggered, this, &MainWindow::newWindow);
-    this->addAction(newWindowAct);
+    m_newWindowAct = new QAction(tr("New &Window"), this);
+    m_newWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_N));
+    m_newWindowAct->setStatusTip(tr("New Window"));
+    connect(m_newWindowAct, &QAction::triggered, this, &MainWindow::newWindow);
+    this->addAction(m_newWindowAct);
 
-    cloneWindowAct = new QAction(tr("Clone Window"), this);
-    cloneWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_C));
-    cloneWindowAct->setStatusTip(tr("Clone Window"));
-    connect(cloneWindowAct, &QAction::triggered, this, &MainWindow::cloneWindow);
-    this->addAction(cloneWindowAct);
+    m_cloneWindowAct = new QAction(tr("Clone Window"), this);
+    m_cloneWindowAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Modifier::SHIFT | Qt::Key_C));
+    m_cloneWindowAct->setStatusTip(tr("Clone Window"));
+    connect(m_cloneWindowAct, &QAction::triggered, this, &MainWindow::cloneWindow);
+    this->addAction(m_cloneWindowAct);
 
-    closeWindowAct = new QAction(tr("Close Window"), this);
-    closeWindowAct->setShortcut(QKeySequence(QKeySequence::Close));
-    closeWindowAct->setStatusTip(tr("Close Window"));
-    connect(closeWindowAct, &QAction::triggered, this, &MainWindow::close);
-    this->addAction(closeWindowAct);
+    m_closeWindowAct = new QAction(tr("Close Window"), this);
+    m_closeWindowAct->setShortcut(QKeySequence(QKeySequence::Close));
+    m_closeWindowAct->setStatusTip(tr("Close Window"));
+    connect(m_closeWindowAct, &QAction::triggered, this, &MainWindow::close);
+    this->addAction(m_closeWindowAct);
 
-    newFileAct = new QAction(Icons::themed("document-new"), tr("&New file"), this);
-    newFileAct->setShortcuts(QKeySequence::New);
-    newFileAct->setStatusTip(tr("New File"));
-    connect(newFileAct, &QAction::triggered, this, &MainWindow::newFile);
-    this->addAction(newFileAct); // add to make shortcut work if menubar is hidden
+    m_newFileAct = new QAction(Icons::themed("document-new"), tr("&New file"), this);
+    m_newFileAct->setShortcuts(QKeySequence::New);
+    m_newFileAct->setStatusTip(tr("New File"));
+    connect(m_newFileAct, &QAction::triggered, this, &MainWindow::newFile);
+    this->addAction(m_newFileAct); // add to make shortcut work if menubar is hidden
 
-    openFileAct = new QAction(Icons::themed("document-open"), tr("&Open file"), this);
-    openFileAct->setShortcuts(QKeySequence::Open);
-    openFileAct->setStatusTip(tr("Open File"));
-    connect(openFileAct, &QAction::triggered, this, &MainWindow::openFile);
-    this->addAction(openFileAct);
+    m_openFileAct = new QAction(Icons::themed("document-open"), tr("&Open file"), this);
+    m_openFileAct->setShortcuts(QKeySequence::Open);
+    m_openFileAct->setStatusTip(tr("Open File"));
+    connect(m_openFileAct, &QAction::triggered, this, &MainWindow::openFile);
+    this->addAction(m_openFileAct);
 
-    saveFileAct = new QAction(Icons::themed("document-save"), tr("&Save file"), this);
-    saveFileAct->setShortcuts(QKeySequence::Save);
-    saveFileAct->setStatusTip(tr("Save File"));
-    connect(saveFileAct, &QAction::triggered, this, &MainWindow::saveFile);
-    this->addAction(saveFileAct);
+    m_saveFileAct = new QAction(Icons::themed("document-save"), tr("&Save file"), this);
+    m_saveFileAct->setShortcuts(QKeySequence::Save);
+    m_saveFileAct->setStatusTip(tr("Save File"));
+    connect(m_saveFileAct, &QAction::triggered, this, &MainWindow::saveFile);
+    this->addAction(m_saveFileAct);
 
-    saveFileAsAct = new QAction(tr("&Save file as"), this);
-    saveFileAsAct->setShortcuts(QKeySequence::SaveAs);
-    saveFileAsAct->setStatusTip(tr("Save File as"));
-    connect(saveFileAsAct, &QAction::triggered, this, &MainWindow::saveFileAs);
-    this->addAction(saveFileAsAct);
+    m_saveFileAsAct = new QAction(tr("&Save file as"), this);
+    m_saveFileAsAct->setShortcuts(QKeySequence::SaveAs);
+    m_saveFileAsAct->setStatusTip(tr("Save File as"));
+    connect(m_saveFileAsAct, &QAction::triggered, this, &MainWindow::saveFileAs);
+    this->addAction(m_saveFileAsAct);
 
-    exportPDFAct = new QAction(Icons::themed("document-export"), tr("Export PDF"), this);
-    exportPDFAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_E));
-    exportPDFAct->setStatusTip(tr("Export PDF"));
-    connect(exportPDFAct, &QAction::triggered, this, &MainWindow::exportPDF);
+    m_exportPDFAct = new QAction(Icons::themed("document-export"), tr("Export PDF"), this);
+    m_exportPDFAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_E));
+    m_exportPDFAct->setStatusTip(tr("Export PDF"));
+    connect(m_exportPDFAct, &QAction::triggered, this, &MainWindow::exportPDF);
 
-    importXournalAct = new QAction(tr("Import Xournal++ or Xournal File"), this);
-    importXournalAct->setStatusTip(tr("Import a Xournal++ (.xopp) or Xournal (.xoj) file"));
-    connect(importXournalAct, &QAction::triggered, this, &MainWindow::importXournal);
+    m_importXournalAct = new QAction(tr("Import Xournal++ or Xournal File"), this);
+    m_importXournalAct->setStatusTip(tr("Import a Xournal++ (.xopp) or Xournal (.xoj) file"));
+    connect(m_importXournalAct, &QAction::triggered, this, &MainWindow::importXournal);
 
-    exportXournalppAct = new QAction(tr("Export Xournal++ File"), this);
-    exportXournalppAct->setStatusTip(tr("Export a Xournal++ (.xopp) file"));
-    connect(exportXournalppAct, &QAction::triggered, this, &MainWindow::exportXournalpp);
+    m_exportXournalppAct = new QAction(tr("Export Xournal++ File"), this);
+    m_exportXournalppAct->setStatusTip(tr("Export a Xournal++ (.xopp) file"));
+    connect(m_exportXournalppAct, &QAction::triggered, this, &MainWindow::exportXournalpp);
 
-    exitAct = new QAction(tr("E&xit"), this);
-    exitAct->setShortcuts(QKeySequence::Quit);
-    exitAct->setStatusTip(tr("Exit QInk"));
-    connect(exitAct, &QAction::triggered, this, &MainWindow::exit);
-    this->addAction(exitAct); // add to make shortcut work if menubar is hidden
+    m_exitAct = new QAction(tr("E&xit"), this);
+    m_exitAct->setShortcuts(QKeySequence::Quit);
+    m_exitAct->setStatusTip(tr("Exit QInk"));
+    connect(m_exitAct, &QAction::triggered, this, &MainWindow::exit);
+    this->addAction(m_exitAct); // add to make shortcut work if menubar is hidden
 
-    undoAct = mainWidget->editor().undoStack().createUndoAction(this);
-    undoAct->setIcon(Icons::themed("edit-undo"));
-    undoAct->setShortcut(QKeySequence::Undo);
-    undoAct->setStatusTip(tr("Undo"));
-    disconnect(undoAct, &QAction::triggered, nullptr, nullptr);
-    connect(undoAct, &QAction::triggered, mainWidget, &Widget::undo);
-    this->addAction(undoAct); // add to make shortcut work if menubar is hidden
+    m_undoAct = m_mainWidget->editor().undoStack().createUndoAction(this);
+    m_undoAct->setIcon(Icons::themed("edit-undo"));
+    m_undoAct->setShortcut(QKeySequence::Undo);
+    m_undoAct->setStatusTip(tr("Undo"));
+    disconnect(m_undoAct, &QAction::triggered, nullptr, nullptr);
+    connect(m_undoAct, &QAction::triggered, m_mainWidget, &Widget::undo);
+    this->addAction(m_undoAct); // add to make shortcut work if menubar is hidden
 
-    redoAct = mainWidget->editor().undoStack().createRedoAction(this);
-    redoAct->setIcon(Icons::themed("edit-redo"));
-    redoAct->setShortcut(QKeySequence::Redo);
-    redoAct->setStatusTip(tr("Redo"));
-    disconnect(redoAct, &QAction::triggered, nullptr, nullptr);
-    connect(redoAct, &QAction::triggered, mainWidget, &Widget::redo);
-    this->addAction(redoAct); // add to make shortcut work if menubar is hidden
+    m_redoAct = m_mainWidget->editor().undoStack().createRedoAction(this);
+    m_redoAct->setIcon(Icons::themed("edit-redo"));
+    m_redoAct->setShortcut(QKeySequence::Redo);
+    m_redoAct->setStatusTip(tr("Redo"));
+    disconnect(m_redoAct, &QAction::triggered, nullptr, nullptr);
+    connect(m_redoAct, &QAction::triggered, m_mainWidget, &Widget::redo);
+    this->addAction(m_redoAct); // add to make shortcut work if menubar is hidden
 
-    selectAllAct = new QAction(tr("Select &All"), this);
-    selectAllAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_A));
-    selectAllAct->setToolTip(tr("Select All"));
-    connect(selectAllAct, &QAction::triggered, mainWidget, &Widget::selectAll);
-    this->addAction(selectAllAct);
+    m_selectAllAct = new QAction(tr("Select &All"), this);
+    m_selectAllAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_A));
+    m_selectAllAct->setToolTip(tr("Select All"));
+    connect(m_selectAllAct, &QAction::triggered, m_mainWidget, &Widget::selectAll);
+    this->addAction(m_selectAllAct);
 
-    copyAct = new QAction(Icons::themed("edit-copy"), tr("&Copy"), this);
-    copyAct->setShortcuts(QKeySequence::Copy);
-    copyAct->setStatusTip(tr("Copy"));
-    connect(copyAct, &QAction::triggered, mainWidget, &Widget::copy);
-    this->addAction(copyAct); // add to make shortcut work if menubar is hidden
+    m_copyAct = new QAction(Icons::themed("edit-copy"), tr("&Copy"), this);
+    m_copyAct->setShortcuts(QKeySequence::Copy);
+    m_copyAct->setStatusTip(tr("Copy"));
+    connect(m_copyAct, &QAction::triggered, m_mainWidget, &Widget::copy);
+    this->addAction(m_copyAct); // add to make shortcut work if menubar is hidden
 
-    pasteAct = new QAction(Icons::themed("edit-paste"), tr("&Paste"), this);
-    pasteAct->setShortcuts(QKeySequence::Paste);
-    pasteAct->setStatusTip(tr("Paste"));
-    connect(pasteAct, &QAction::triggered, mainWidget, &Widget::paste);
-    this->addAction(pasteAct); // add to make shortcut work if menubar is hidden
+    m_pasteAct = new QAction(Icons::themed("edit-paste"), tr("&Paste"), this);
+    m_pasteAct->setShortcuts(QKeySequence::Paste);
+    m_pasteAct->setStatusTip(tr("Paste"));
+    connect(m_pasteAct, &QAction::triggered, m_mainWidget, &Widget::paste);
+    this->addAction(m_pasteAct); // add to make shortcut work if menubar is hidden
 
-    pasteImageAct = new QAction(tr("Paste &Image"), this);
-    pasteImageAct->setStatusTip(tr("Paste"));
-    connect(pasteImageAct, &QAction::triggered, mainWidget, &Widget::pasteImage);
+    m_pasteImageAct = new QAction(tr("Paste &Image"), this);
+    m_pasteImageAct->setStatusTip(tr("Paste"));
+    connect(m_pasteImageAct, &QAction::triggered, m_mainWidget, &Widget::pasteImage);
 
-    pasteTextAct = new QAction(tr("Paste &Text"), this);
-    pasteTextAct->setStatusTip(tr("Paste"));
-    connect(pasteTextAct, &QAction::triggered, mainWidget, &Widget::pasteText);
+    m_pasteTextAct = new QAction(tr("Paste &Text"), this);
+    m_pasteTextAct->setStatusTip(tr("Paste"));
+    connect(m_pasteTextAct, &QAction::triggered, m_mainWidget, &Widget::pasteText);
 
-    cutAct = new QAction(Icons::themed("edit-cut"), tr("Cut"), this);
-    cutAct->setShortcuts(QKeySequence::Cut);
-    cutAct->setStatusTip(tr("Cut"));
-    connect(cutAct, &QAction::triggered, mainWidget, &Widget::cut);
-    this->addAction(cutAct); // add to make shortcut work if menubar is hidden
+    m_cutAct = new QAction(Icons::themed("edit-cut"), tr("Cut"), this);
+    m_cutAct->setShortcuts(QKeySequence::Cut);
+    m_cutAct->setStatusTip(tr("Cut"));
+    connect(m_cutAct, &QAction::triggered, m_mainWidget, &Widget::cut);
+    this->addAction(m_cutAct); // add to make shortcut work if menubar is hidden
 
-    deleteAct = new QAction(Icons::themed("edit-delete"), tr("Delete"), this);
-    deleteAct->setShortcut(QKeySequence::Delete);
-    deleteAct->setStatusTip(tr("Delete"));
-    connect(deleteAct, &QAction::triggered, mainWidget, &Widget::deleteSlot);
-    this->addAction(deleteAct); // add to make shortcut work if menubar is hidden
+    m_deleteAct = new QAction(Icons::themed("edit-delete"), tr("Delete"), this);
+    m_deleteAct->setShortcut(QKeySequence::Delete);
+    m_deleteAct->setStatusTip(tr("Delete"));
+    connect(m_deleteAct, &QAction::triggered, m_mainWidget, &Widget::deleteSlot);
+    this->addAction(m_deleteAct); // add to make shortcut work if menubar is hidden
 
-    toTheBackAct = new QAction(tr("To the back"), this);
-    toTheBackAct->setStatusTip(tr("To the back"));
-    connect(toTheBackAct, &QAction::triggered, mainWidget, &Widget::toTheBack);
+    m_toTheBackAct = new QAction(tr("To the back"), this);
+    m_toTheBackAct->setStatusTip(tr("To the back"));
+    connect(m_toTheBackAct, &QAction::triggered, m_mainWidget, &Widget::toTheBack);
 
-    zoomInAct = new QAction(Icons::themed("zoom-in"), tr("Zoom &In"), this);
-    zoomInAct->setShortcut(QKeySequence::ZoomIn);
-    zoomInAct->setStatusTip(tr("Zoom In"));
-    connect(zoomInAct, &QAction::triggered, this, &MainWindow::zoomIn);
-    this->addAction(zoomInAct); // add to make shortcut work if menubar is hidden
+    m_zoomInAct = new QAction(Icons::themed("zoom-in"), tr("Zoom &In"), this);
+    m_zoomInAct->setShortcut(QKeySequence::ZoomIn);
+    m_zoomInAct->setStatusTip(tr("Zoom In"));
+    connect(m_zoomInAct, &QAction::triggered, this, &MainWindow::zoomIn);
+    this->addAction(m_zoomInAct); // add to make shortcut work if menubar is hidden
 
-    zoomOutAct = new QAction(Icons::themed("zoom-out"), tr("Zoom &Out"), this);
-    zoomOutAct->setShortcut(QKeySequence::ZoomOut);
-    zoomOutAct->setStatusTip(tr("Zoom Out"));
-    connect(zoomOutAct, &QAction::triggered, this, &MainWindow::zoomOut);
-    this->addAction(zoomOutAct); // add to make shortcut work if menubar is hidden
+    m_zoomOutAct = new QAction(Icons::themed("zoom-out"), tr("Zoom &Out"), this);
+    m_zoomOutAct->setShortcut(QKeySequence::ZoomOut);
+    m_zoomOutAct->setStatusTip(tr("Zoom Out"));
+    connect(m_zoomOutAct, &QAction::triggered, this, &MainWindow::zoomOut);
+    this->addAction(m_zoomOutAct); // add to make shortcut work if menubar is hidden
 
-    zoomFitWidthAct = new QAction(Icons::themed("zoom-fit-width"), tr("Zoom to fit width"), this);
-    zoomFitWidthAct->setStatusTip(tr("Zoom to fit width"));
-    zoomFitWidthAct->setShortcut(QKeySequence(Qt::Key_Z));
-    connect(zoomFitWidthAct, &QAction::triggered, this, &MainWindow::zoomFitWidth);
-    this->addAction(zoomFitWidthAct); // add to make shortcut work if menubar is hidden
+    m_zoomFitWidthAct = new QAction(Icons::themed("zoom-fit-width"), tr("Zoom to fit width"), this);
+    m_zoomFitWidthAct->setStatusTip(tr("Zoom to fit width"));
+    m_zoomFitWidthAct->setShortcut(QKeySequence(Qt::Key_Z));
+    connect(m_zoomFitWidthAct, &QAction::triggered, this, &MainWindow::zoomFitWidth);
+    this->addAction(m_zoomFitWidthAct); // add to make shortcut work if menubar is hidden
 
-    zoomFitHeightAct = new QAction(Icons::themed("zoom-fit-height"), tr("Zoom to fit Height"), this);
-    zoomFitHeightAct->setStatusTip(tr("Zoom to fit Height"));
-    zoomFitHeightAct->setShortcut(QKeySequence(Qt::Key_X));
-    connect(zoomFitHeightAct, &QAction::triggered, this, &MainWindow::zoomFitHeight);
-    this->addAction(zoomFitHeightAct); // add to make shortcut work if menubar is hidden
+    m_zoomFitHeightAct = new QAction(Icons::themed("zoom-fit-height"), tr("Zoom to fit Height"), this);
+    m_zoomFitHeightAct->setStatusTip(tr("Zoom to fit Height"));
+    m_zoomFitHeightAct->setShortcut(QKeySequence(Qt::Key_X));
+    connect(m_zoomFitHeightAct, &QAction::triggered, this, &MainWindow::zoomFitHeight);
+    this->addAction(m_zoomFitHeightAct); // add to make shortcut work if menubar is hidden
 
-    pageFirstAct = new QAction(Icons::themed("go-top"), tr("First Page"), this);
-    pageFirstAct->setStatusTip(tr("First Page"));
-    connect(pageFirstAct, &QAction::triggered, mainWidget, &Widget::pageFirst);
+    m_pageFirstAct = new QAction(Icons::themed("go-top"), tr("First Page"), this);
+    m_pageFirstAct->setStatusTip(tr("First Page"));
+    connect(m_pageFirstAct, &QAction::triggered, m_mainWidget, &Widget::pageFirst);
 
-    pageLastAct = new QAction(Icons::themed("go-bottom"), tr("Last Page"), this);
-    pageLastAct->setStatusTip(tr("Last Page"));
-    connect(pageLastAct, &QAction::triggered, mainWidget, &Widget::pageLast);
+    m_pageLastAct = new QAction(Icons::themed("go-bottom"), tr("Last Page"), this);
+    m_pageLastAct->setStatusTip(tr("Last Page"));
+    connect(m_pageLastAct, &QAction::triggered, m_mainWidget, &Widget::pageLast);
 
-    pageUpAct = new QAction(Icons::themed("go-up"), tr("Page &Up"), this);
-    pageUpAct->setStatusTip(tr("Page Up"));
-    pageUpAct->setShortcut(QKeySequence(Qt::Key_Up));
-    connect(pageUpAct, &QAction::triggered, mainWidget, &Widget::pageUp);
-    this->addAction(pageUpAct);
+    m_pageUpAct = new QAction(Icons::themed("go-up"), tr("Page &Up"), this);
+    m_pageUpAct->setStatusTip(tr("Page Up"));
+    m_pageUpAct->setShortcut(QKeySequence(Qt::Key_Up));
+    connect(m_pageUpAct, &QAction::triggered, m_mainWidget, &Widget::pageUp);
+    this->addAction(m_pageUpAct);
 
-    pageDownAct = new QAction(Icons::themed("go-down"), tr("Page &Down"), this);
-    pageDownAct->setStatusTip(tr("Page Down"));
-    pageDownAct->setShortcut(QKeySequence(Qt::Key_Down));
-    connect(pageDownAct, &QAction::triggered, mainWidget, &Widget::pageDown);
-    this->addAction(pageDownAct);
+    m_pageDownAct = new QAction(Icons::themed("go-down"), tr("Page &Down"), this);
+    m_pageDownAct->setStatusTip(tr("Page Down"));
+    m_pageDownAct->setShortcut(QKeySequence(Qt::Key_Down));
+    connect(m_pageDownAct, &QAction::triggered, m_mainWidget, &Widget::pageDown);
+    this->addAction(m_pageDownAct);
 
-    pageAddBeforeAct = new QAction(tr("New Page &Before"), this);
-    pageAddBeforeAct->setStatusTip(tr("New Page before current Page"));
-    connect(pageAddBeforeAct, &QAction::triggered, mainWidget, &Widget::pageAddBefore);
+    m_pageAddBeforeAct = new QAction(tr("New Page &Before"), this);
+    m_pageAddBeforeAct->setStatusTip(tr("New Page before current Page"));
+    connect(m_pageAddBeforeAct, &QAction::triggered, m_mainWidget, &Widget::pageAddBefore);
 
-    pageAddAfterAct = new QAction(tr("New Page &After"), this);
-    pageAddAfterAct->setStatusTip(tr("New Page after current Page"));
-    connect(pageAddAfterAct, &QAction::triggered, mainWidget, &Widget::pageAddAfter);
+    m_pageAddAfterAct = new QAction(tr("New Page &After"), this);
+    m_pageAddAfterAct->setStatusTip(tr("New Page after current Page"));
+    connect(m_pageAddAfterAct, &QAction::triggered, m_mainWidget, &Widget::pageAddAfter);
 
-    pageAddEndAct = new QAction(tr("New Page at &End"), this);
-    pageAddEndAct->setStatusTip(tr("New Page after last Page"));
-    connect(pageAddEndAct, &QAction::triggered, mainWidget, &Widget::pageAddEnd);
+    m_pageAddEndAct = new QAction(tr("New Page at &End"), this);
+    m_pageAddEndAct->setStatusTip(tr("New Page after last Page"));
+    connect(m_pageAddEndAct, &QAction::triggered, m_mainWidget, &Widget::pageAddEnd);
 
-    pageAddBeginningAct = new QAction(tr("New Page at Beginning"), this);
-    pageAddBeginningAct->setStatusTip(tr("New Page before first Page"));
-    connect(pageAddBeginningAct, &QAction::triggered, mainWidget, &Widget::pageAddBeginning);
+    m_pageAddBeginningAct = new QAction(tr("New Page at Beginning"), this);
+    m_pageAddBeginningAct->setStatusTip(tr("New Page before first Page"));
+    connect(m_pageAddBeginningAct, &QAction::triggered, m_mainWidget, &Widget::pageAddBeginning);
 
-    pageAddAct = new QAction(Icons::themed("list-add"), tr("Add Page"), this);
-    pageAddAct->setToolTip(tr("Add a page after the current page (the arrow offers other places)"));
-    pageAddAct->setStatusTip(tr("New Page after current Page"));
-    connect(pageAddAct, &QAction::triggered, mainWidget, &Widget::pageAddAfter);
+    m_pageAddAct = new QAction(Icons::themed("list-add"), tr("Add Page"), this);
+    m_pageAddAct->setToolTip(tr("Add a page after the current page (the arrow offers other places)"));
+    m_pageAddAct->setStatusTip(tr("New Page after current Page"));
+    connect(m_pageAddAct, &QAction::triggered, m_mainWidget, &Widget::pageAddAfter);
 
-    pageRemoveAct = new QAction(Icons::themed("list-remove"), tr("Remove Current Page"), this);
-    pageRemoveAct->setStatusTip(tr("Remove Current Page"));
-    connect(pageRemoveAct, &QAction::triggered, mainWidget, &Widget::pageRemove);
+    m_pageRemoveAct = new QAction(Icons::themed("list-remove"), tr("Remove Current Page"), this);
+    m_pageRemoveAct->setStatusTip(tr("Remove Current Page"));
+    connect(m_pageRemoveAct, &QAction::triggered, m_mainWidget, &Widget::pageRemove);
 
-    pageSettingsAct = new QAction(tr("Page Settings"), this);
-    pageSettingsAct->setStatusTip(tr("Page Settings"));
-    connect(pageSettingsAct, &QAction::triggered, this, &MainWindow::pageSettings);
+    m_pageSettingsAct = new QAction(tr("Page Settings"), this);
+    m_pageSettingsAct->setStatusTip(tr("Page Settings"));
+    connect(m_pageSettingsAct, &QAction::triggered, this, &MainWindow::pageSettings);
 
-    settingsAct = new QAction(tr("Settings"), this);
-    settingsAct->setStatusTip(tr("Settings"));
-    connect(settingsAct, &QAction::triggered, this, &MainWindow::settings);
+    m_settingsAct = new QAction(tr("Settings"), this);
+    m_settingsAct->setStatusTip(tr("Settings"));
+    connect(m_settingsAct, &QAction::triggered, this, &MainWindow::settings);
 
     // In the order of the Tools menu. Their shortcuts work while the menu bar is hidden as well,
     // the Stroke Eraser's where the toolbar is shown.
@@ -368,17 +368,17 @@ void MainWindow::createActions()
         m_toolActions.emplace_back(tool, action);
     }
 
-    fontAct = new QAction(tr("Select Font"), this);
-    fontAct->setStatusTip(tr("Select Font"));
-    connect(fontAct, &QAction::triggered, this, &MainWindow::font);
+    m_fontAct = new QAction(tr("Select Font"), this);
+    m_fontAct->setStatusTip(tr("Select Font"));
+    connect(m_fontAct, &QAction::triggered, this, &MainWindow::font);
 
     for (const PenPresets::Pattern &preset : PenPresets::patterns()) {
         auto action = new QAction(Icons::linePattern(preset.pattern), tr(preset.name), this);
         action->setStatusTip(tr(preset.name));
         action->setCheckable(true);
         const QVector<qreal> pattern = preset.pattern;
-        connect(action, &QAction::triggered, mainWidget, [this, pattern] {
-            mainWidget->setPenPattern(pattern);
+        connect(action, &QAction::triggered, m_mainWidget, [this, pattern] {
+            m_mainWidget->setPenPattern(pattern);
         });
         m_patternActions.emplace_back(pattern, action);
     }
@@ -390,8 +390,8 @@ void MainWindow::createActions()
         action->setShortcut(preset.shortcut);
         action->setCheckable(true);
         const qreal width = preset.width;
-        connect(action, &QAction::triggered, mainWidget, [this, width] {
-            mainWidget->setPenWidth(width);
+        connect(action, &QAction::triggered, m_mainWidget, [this, width] {
+            m_mainWidget->setPenWidth(width);
         });
         m_widthActions.emplace_back(width, action);
     }
@@ -407,52 +407,52 @@ void MainWindow::createActions()
         action->setStatusTip(tr(preset.name));
         action->setCheckable(true);
         const Widget::Cursor cursor = preset.cursor;
-        connect(action, &QAction::triggered, mainWidget, [this, cursor] {
-            mainWidget->setPenCursor(cursor);
+        connect(action, &QAction::triggered, m_mainWidget, [this, cursor] {
+            m_mainWidget->setPenCursor(cursor);
         });
         m_cursorActions.emplace_back(cursor, action);
     }
 
-    toolbarAct = new QAction(tr("show Toolbar"), this);
-    toolbarAct->setShortcut(QKeySequence(Qt::Key_T));
-    toolbarAct->setCheckable(true);
-    toolbarAct->setChecked(true);
-    connect(toolbarAct, &QAction::triggered, this, &MainWindow::toolbar);
-    this->addAction(toolbarAct); // add to make shortcut work if menubar is hidden
+    m_toolbarAct = new QAction(tr("show Toolbar"), this);
+    m_toolbarAct->setShortcut(QKeySequence(Qt::Key_T));
+    m_toolbarAct->setCheckable(true);
+    m_toolbarAct->setChecked(true);
+    connect(m_toolbarAct, &QAction::triggered, this, &MainWindow::toolbar);
+    this->addAction(m_toolbarAct); // add to make shortcut work if menubar is hidden
 
-    statusbarAct = new QAction(tr("show Statusbar"), this);
-    statusbarAct->setShortcut(QKeySequence(Qt::Key_S));
-    statusbarAct->setCheckable(true);
-    statusbarAct->setChecked(true);
-    connect(statusbarAct, &QAction::triggered, this, &MainWindow::statusbar);
-    this->addAction(statusbarAct); // add to make shortcut work if menubar is hidden
+    m_statusbarAct = new QAction(tr("show Statusbar"), this);
+    m_statusbarAct->setShortcut(QKeySequence(Qt::Key_S));
+    m_statusbarAct->setCheckable(true);
+    m_statusbarAct->setChecked(true);
+    connect(m_statusbarAct, &QAction::triggered, this, &MainWindow::statusbar);
+    this->addAction(m_statusbarAct); // add to make shortcut work if menubar is hidden
 
-    fullscreenAct = new QAction(Icons::themed("view-fullscreen"), tr("show fullscreen"), this);
-    fullscreenAct->setShortcut(QKeySequence(Qt::Key_F));
-    fullscreenAct->setCheckable(true);
-    fullscreenAct->setChecked(false);
-    connect(fullscreenAct, &QAction::triggered, this, &MainWindow::fullscreen);
-    this->addAction(fullscreenAct); // add to make shortcut work if menubar is hidden
+    m_fullscreenAct = new QAction(Icons::themed("view-fullscreen"), tr("show fullscreen"), this);
+    m_fullscreenAct->setShortcut(QKeySequence(Qt::Key_F));
+    m_fullscreenAct->setCheckable(true);
+    m_fullscreenAct->setChecked(false);
+    connect(m_fullscreenAct, &QAction::triggered, this, &MainWindow::fullscreen);
+    this->addAction(m_fullscreenAct); // add to make shortcut work if menubar is hidden
 
-    maximizeAct = new QAction(tr("Maximize"), this);
-    maximizeAct->setShortcut(QKeySequence(Qt::Key_M));
-    connect(maximizeAct, &QAction::triggered, this, &MainWindow::maximize);
-    this->addAction(maximizeAct);
+    m_maximizeAct = new QAction(tr("Maximize"), this);
+    m_maximizeAct->setShortcut(QKeySequence(Qt::Key_M));
+    connect(m_maximizeAct, &QAction::triggered, this, &MainWindow::maximize);
+    this->addAction(m_maximizeAct);
 
     // grid actions
-    showGridAct = new QAction(Icons::themed("show-grid"), tr("show grid"), this);
-    showGridAct->setShortcut(QKeySequence(Qt::Key_G));
-    showGridAct->setCheckable(true);
-    showGridAct->setChecked(false);
-    connect(showGridAct, &QAction::triggered, this, &MainWindow::showGrid);
-    this->addAction(showGridAct); // add to make shortcut work if menubar is hidden
+    m_showGridAct = new QAction(Icons::themed("show-grid"), tr("show grid"), this);
+    m_showGridAct->setShortcut(QKeySequence(Qt::Key_G));
+    m_showGridAct->setCheckable(true);
+    m_showGridAct->setChecked(false);
+    connect(m_showGridAct, &QAction::triggered, this, &MainWindow::showGrid);
+    this->addAction(m_showGridAct); // add to make shortcut work if menubar is hidden
 
-    snapToGridAct = new QAction(Icons::themed("snap-grid-guide-intersections"), tr("snap to grid"), this);
-    snapToGridAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_G));
-    snapToGridAct->setCheckable(true);
-    snapToGridAct->setChecked(false);
-    connect(snapToGridAct, &QAction::triggered, this, &MainWindow::snapToGrid);
-    this->addAction(snapToGridAct); // add to make shortcut work if menubar is hidden
+    m_snapToGridAct = new QAction(Icons::themed("snap-grid-guide-intersections"), tr("snap to grid"), this);
+    m_snapToGridAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_G));
+    m_snapToGridAct->setCheckable(true);
+    m_snapToGridAct->setChecked(false);
+    connect(m_snapToGridAct, &QAction::triggered, this, &MainWindow::snapToGrid);
+    this->addAction(m_snapToGridAct); // add to make shortcut work if menubar is hidden
 
     for (const PenPresets::Color &preset : PenPresets::colors()) {
         auto action = new QAction(Icons::colorSwatch(preset.color), tr(preset.name), this);
@@ -469,109 +469,109 @@ void MainWindow::createActions()
         m_colorActions.emplace_back(color, action);
     }
 
-    rotateAct = new QAction(tr("Rotate"), this);
-    rotateAct->setStatusTip("Rotate Selection");
-    rotateAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_R));
-    connect(rotateAct, &QAction::triggered, this, &MainWindow::rotate);
-    this->addAction(rotateAct); // add to make shortcut work if menubar is hidden
+    m_rotateAct = new QAction(tr("Rotate"), this);
+    m_rotateAct->setStatusTip("Rotate Selection");
+    m_rotateAct->setShortcut(QKeySequence(Qt::Modifier::CTRL | Qt::Key_R));
+    connect(m_rotateAct, &QAction::triggered, this, &MainWindow::rotate);
+    this->addAction(m_rotateAct); // add to make shortcut work if menubar is hidden
 
-    helpAct = new QAction(tr("&Help"), this);
-    helpAct->setShortcut(QKeySequence(Qt::Key_F1));
-    connect(helpAct, &QAction::triggered, this, &MainWindow::help);
+    m_helpAct = new QAction(tr("&Help"), this);
+    m_helpAct->setShortcut(QKeySequence(Qt::Key_F1));
+    connect(m_helpAct, &QAction::triggered, this, &MainWindow::help);
 
-    aboutAct = new QAction(tr("&About"), this);
-    connect(aboutAct, &QAction::triggered, this, &MainWindow::about);
+    m_aboutAct = new QAction(tr("&About"), this);
+    connect(m_aboutAct, &QAction::triggered, this, &MainWindow::about);
 
-    aboutQtAct = new QAction(tr("About &Qt"), this);
-    connect(aboutQtAct, &QAction::triggered, qApp, &QApplication::aboutQt);
+    m_aboutQtAct = new QAction(tr("About &Qt"), this);
+    connect(m_aboutQtAct, &QAction::triggered, qApp, &QApplication::aboutQt);
 
-    QObject::connect(scrollArea->verticalScrollBar(), &QAbstractSlider::valueChanged, this, &MainWindow::verticalScrolling);
+    QObject::connect(m_scrollArea->verticalScrollBar(), &QAbstractSlider::valueChanged, this, &MainWindow::verticalScrolling);
 }
 
 void MainWindow::createMenus()
 {
-    fileMenu = menuBar()->addMenu(tr("&File"));
-    fileMenu->addAction(newWindowAct);
-    fileMenu->addAction(cloneWindowAct);
-    fileMenu->addAction(closeWindowAct);
-    fileMenu->addSeparator();
-    fileMenu->addAction(newFileAct);
-    fileMenu->addAction(openFileAct);
-    fileMenu->addAction(saveFileAct);
-    fileMenu->addAction(saveFileAsAct);
-    fileMenu->addAction(exportPDFAct);
-    fileMenu->addAction(importXournalAct);
-    fileMenu->addAction(exportXournalppAct);
-    fileMenu->addSeparator();
-    fileMenu->addAction(exitAct);
+    m_fileMenu = menuBar()->addMenu(tr("&File"));
+    m_fileMenu->addAction(m_newWindowAct);
+    m_fileMenu->addAction(m_cloneWindowAct);
+    m_fileMenu->addAction(m_closeWindowAct);
+    m_fileMenu->addSeparator();
+    m_fileMenu->addAction(m_newFileAct);
+    m_fileMenu->addAction(m_openFileAct);
+    m_fileMenu->addAction(m_saveFileAct);
+    m_fileMenu->addAction(m_saveFileAsAct);
+    m_fileMenu->addAction(m_exportPDFAct);
+    m_fileMenu->addAction(m_importXournalAct);
+    m_fileMenu->addAction(m_exportXournalppAct);
+    m_fileMenu->addSeparator();
+    m_fileMenu->addAction(m_exitAct);
 
-    editMenu = menuBar()->addMenu(tr("&Edit"));
-    editMenu->addAction(undoAct);
-    editMenu->addAction(redoAct);
-    editMenu->addSeparator();
-    editMenu->addAction(deleteAct);
-    editMenu->addAction(cutAct);
-    editMenu->addAction(copyAct);
-    editMenu->addAction(pasteAct);
-    editMenu->addAction(pasteImageAct);
-    editMenu->addAction(pasteTextAct);
-    editMenu->addSeparator();
-    editMenu->addAction(selectAllAct);
-    editMenu->addAction(toTheBackAct);
-    editMenu->addSeparator();
-    editMenu->addAction(rotateAct);
+    m_editMenu = menuBar()->addMenu(tr("&Edit"));
+    m_editMenu->addAction(m_undoAct);
+    m_editMenu->addAction(m_redoAct);
+    m_editMenu->addSeparator();
+    m_editMenu->addAction(m_deleteAct);
+    m_editMenu->addAction(m_cutAct);
+    m_editMenu->addAction(m_copyAct);
+    m_editMenu->addAction(m_pasteAct);
+    m_editMenu->addAction(m_pasteImageAct);
+    m_editMenu->addAction(m_pasteTextAct);
+    m_editMenu->addSeparator();
+    m_editMenu->addAction(m_selectAllAct);
+    m_editMenu->addAction(m_toTheBackAct);
+    m_editMenu->addSeparator();
+    m_editMenu->addAction(m_rotateAct);
 
-    pageMenu = menuBar()->addMenu(tr("&Page"));
-    pageMenu->addAction(pageAddBeforeAct);
-    pageMenu->addAction(pageAddAfterAct);
-    pageMenu->addAction(pageAddBeginningAct);
-    pageMenu->addAction(pageAddEndAct);
-    pageMenu->addSeparator();
-    pageMenu->addAction(pageRemoveAct);
-    pageMenu->addSeparator();
-    pageMenu->addAction(pageSettingsAct);
+    m_pageMenu = menuBar()->addMenu(tr("&Page"));
+    m_pageMenu->addAction(m_pageAddBeforeAct);
+    m_pageMenu->addAction(m_pageAddAfterAct);
+    m_pageMenu->addAction(m_pageAddBeginningAct);
+    m_pageMenu->addAction(m_pageAddEndAct);
+    m_pageMenu->addSeparator();
+    m_pageMenu->addAction(m_pageRemoveAct);
+    m_pageMenu->addSeparator();
+    m_pageMenu->addAction(m_pageSettingsAct);
 
-    toolsMenu = menuBar()->addMenu(tr("&Tools"));
+    m_toolsMenu = menuBar()->addMenu(tr("&Tools"));
     for (const auto &[tool, action] : m_toolActions) {
-        toolsMenu->addAction(action);
+        m_toolsMenu->addAction(action);
     }
-    toolsMenu->addSeparator();
+    m_toolsMenu->addSeparator();
 
-    penWidthMenu = toolsMenu->addMenu(tr("Pen Width"));
+    m_penWidthMenu = m_toolsMenu->addMenu(tr("Pen Width"));
     for (const auto &[width, action] : m_widthActions) {
-        penWidthMenu->addAction(action);
+        m_penWidthMenu->addAction(action);
     }
 
-    patternMenu = toolsMenu->addMenu(tr("Line Pattern"));
+    m_patternMenu = m_toolsMenu->addMenu(tr("Line Pattern"));
     for (const auto &[pattern, action] : m_patternActions) {
-        patternMenu->addAction(action);
+        m_patternMenu->addAction(action);
     }
 
-    toolsMenu->addSeparator();
-    penIconMenu = toolsMenu->addMenu(tr("Pen Cursor"));
+    m_toolsMenu->addSeparator();
+    m_penIconMenu = m_toolsMenu->addMenu(tr("Pen Cursor"));
     for (const auto &[cursor, action] : m_cursorActions) {
-        penIconMenu->addAction(action);
+        m_penIconMenu->addAction(action);
     }
 
-    toolsMenu->addAction(fontAct);
+    m_toolsMenu->addAction(m_fontAct);
 
-    viewMenu = menuBar()->addMenu(tr("&View"));
-    viewMenu->addAction(zoomInAct);
-    viewMenu->addAction(zoomOutAct);
-    viewMenu->addAction(zoomFitWidthAct);
-    viewMenu->addAction(zoomFitHeightAct);
-    viewMenu->addSeparator();
-    viewMenu->addAction(toolbarAct);
-    viewMenu->addAction(statusbarAct);
-    viewMenu->addAction(fullscreenAct);
-    viewMenu->addSeparator();
-    viewMenu->addAction(showGridAct);
-    viewMenu->addAction(snapToGridAct);
+    m_viewMenu = menuBar()->addMenu(tr("&View"));
+    m_viewMenu->addAction(m_zoomInAct);
+    m_viewMenu->addAction(m_zoomOutAct);
+    m_viewMenu->addAction(m_zoomFitWidthAct);
+    m_viewMenu->addAction(m_zoomFitHeightAct);
+    m_viewMenu->addSeparator();
+    m_viewMenu->addAction(m_toolbarAct);
+    m_viewMenu->addAction(m_statusbarAct);
+    m_viewMenu->addAction(m_fullscreenAct);
+    m_viewMenu->addSeparator();
+    m_viewMenu->addAction(m_showGridAct);
+    m_viewMenu->addAction(m_snapToGridAct);
 
-    helpMenu = menuBar()->addMenu(tr("&Help"));
-    helpMenu->addAction(helpAct);
-    helpMenu->addAction(aboutAct);
-    helpMenu->addAction(aboutQtAct);
+    m_helpMenu = menuBar()->addMenu(tr("&Help"));
+    m_helpMenu->addAction(m_helpAct);
+    m_helpMenu->addAction(m_aboutAct);
+    m_helpMenu->addAction(m_aboutQtAct);
 }
 
 void MainWindow::createToolBars()
@@ -583,128 +583,128 @@ void MainWindow::createToolBars()
         iconSize = QSize(24, 24);
     }
 
-    fileToolBar = addToolBar(tr("File"));
-    fileToolBar->setObjectName("fileToolBar");
+    m_fileToolBar = addToolBar(tr("File"));
+    m_fileToolBar->setObjectName("fileToolBar");
     if (QSysInfo::productType().compare("android") == 0) {
-        mainMenuButton = new QToolButton();
-        mainMenuButton->setText("Menu");
-        mainMenuButton->setPopupMode(QToolButton::InstantPopup);
-        mainMenu = new QMenu("Menu");
-        mainMenu->addMenu(fileMenu);
-        mainMenu->addMenu(editMenu);
-        mainMenu->addMenu(pageMenu);
-        mainMenu->addMenu(toolsMenu);
-        mainMenu->addMenu(viewMenu);
-        mainMenu->addMenu(helpMenu);
-        mainMenuButton->setMenu(mainMenu);
-        fileToolBar->addWidget(mainMenuButton);
+        m_mainMenuButton = new QToolButton();
+        m_mainMenuButton->setText("Menu");
+        m_mainMenuButton->setPopupMode(QToolButton::InstantPopup);
+        m_mainMenu = new QMenu("Menu");
+        m_mainMenu->addMenu(m_fileMenu);
+        m_mainMenu->addMenu(m_editMenu);
+        m_mainMenu->addMenu(m_pageMenu);
+        m_mainMenu->addMenu(m_toolsMenu);
+        m_mainMenu->addMenu(m_viewMenu);
+        m_mainMenu->addMenu(m_helpMenu);
+        m_mainMenuButton->setMenu(m_mainMenu);
+        m_fileToolBar->addWidget(m_mainMenuButton);
     }
-    fileToolBar->addAction(newFileAct);
-    fileToolBar->addAction(openFileAct);
-    fileToolBar->addAction(saveFileAct);
-    fileToolBar->addAction(exportPDFAct);
-    fileToolBar->setIconSize(iconSize);
+    m_fileToolBar->addAction(m_newFileAct);
+    m_fileToolBar->addAction(m_openFileAct);
+    m_fileToolBar->addAction(m_saveFileAct);
+    m_fileToolBar->addAction(m_exportPDFAct);
+    m_fileToolBar->setIconSize(iconSize);
 
-    editToolBar = addToolBar(tr("Edit"));
-    editToolBar->setObjectName("editToolBar");
-    editToolBar->addAction(deleteAct);
-    editToolBar->addAction(cutAct);
-    editToolBar->addAction(copyAct);
-    editToolBar->addAction(pasteAct);
-    editToolBar->addSeparator();
-    editToolBar->addAction(undoAct);
-    editToolBar->addAction(redoAct);
-    editToolBar->setIconSize(iconSize);
+    m_editToolBar = addToolBar(tr("Edit"));
+    m_editToolBar->setObjectName("editToolBar");
+    m_editToolBar->addAction(m_deleteAct);
+    m_editToolBar->addAction(m_cutAct);
+    m_editToolBar->addAction(m_copyAct);
+    m_editToolBar->addAction(m_pasteAct);
+    m_editToolBar->addSeparator();
+    m_editToolBar->addAction(m_undoAct);
+    m_editToolBar->addAction(m_redoAct);
+    m_editToolBar->setIconSize(iconSize);
 
-    viewToolBar = addToolBar(tr("View"));
-    viewToolBar->setObjectName("viewToolBar");
-    viewToolBar->addAction(pageFirstAct);
-    viewToolBar->addAction(pageUpAct);
-    viewToolBar->addAction(pageDownAct);
-    viewToolBar->addAction(pageLastAct);
-    viewToolBar->addSeparator();
-    viewToolBar->addAction(zoomOutAct);
-    viewToolBar->addAction(zoomFitWidthAct);
-    viewToolBar->addAction(zoomFitHeightAct);
-    viewToolBar->addAction(zoomInAct);
-    viewToolBar->addSeparator();
-    viewToolBar->addAction(showGridAct);
-    viewToolBar->addAction(snapToGridAct);
-    viewToolBar->addSeparator();
+    m_viewToolBar = addToolBar(tr("View"));
+    m_viewToolBar->setObjectName("viewToolBar");
+    m_viewToolBar->addAction(m_pageFirstAct);
+    m_viewToolBar->addAction(m_pageUpAct);
+    m_viewToolBar->addAction(m_pageDownAct);
+    m_viewToolBar->addAction(m_pageLastAct);
+    m_viewToolBar->addSeparator();
+    m_viewToolBar->addAction(m_zoomOutAct);
+    m_viewToolBar->addAction(m_zoomFitWidthAct);
+    m_viewToolBar->addAction(m_zoomFitHeightAct);
+    m_viewToolBar->addAction(m_zoomInAct);
+    m_viewToolBar->addSeparator();
+    m_viewToolBar->addAction(m_showGridAct);
+    m_viewToolBar->addAction(m_snapToGridAct);
+    m_viewToolBar->addSeparator();
     // A click adds a page after the current one; the arrow opens the menu with the other places.
-    pageAddMenu = new QMenu(this);
-    pageAddMenu->addAction(pageAddBeforeAct);
-    pageAddMenu->addAction(pageAddAfterAct);
-    pageAddMenu->addAction(pageAddBeginningAct);
-    pageAddMenu->addAction(pageAddEndAct);
-    pageAddToolButton = new QToolButton();
-    pageAddToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    pageAddToolButton->setDefaultAction(pageAddAct);
-    pageAddToolButton->setMenu(pageAddMenu);
-    pageAddToolButton->setPopupMode(QToolButton::MenuButtonPopup);
-    viewToolBar->addWidget(pageAddToolButton);
-    viewToolBar->addAction(pageRemoveAct);
-    viewToolBar->addSeparator();
-    viewToolBar->addAction(fullscreenAct);
-    viewToolBar->setIconSize(iconSize);
+    m_pageAddMenu = new QMenu(this);
+    m_pageAddMenu->addAction(m_pageAddBeforeAct);
+    m_pageAddMenu->addAction(m_pageAddAfterAct);
+    m_pageAddMenu->addAction(m_pageAddBeginningAct);
+    m_pageAddMenu->addAction(m_pageAddEndAct);
+    m_pageAddToolButton = new QToolButton();
+    m_pageAddToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_pageAddToolButton->setDefaultAction(m_pageAddAct);
+    m_pageAddToolButton->setMenu(m_pageAddMenu);
+    m_pageAddToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    m_viewToolBar->addWidget(m_pageAddToolButton);
+    m_viewToolBar->addAction(m_pageRemoveAct);
+    m_viewToolBar->addSeparator();
+    m_viewToolBar->addAction(m_fullscreenAct);
+    m_viewToolBar->setIconSize(iconSize);
 
     addToolBarBreak();
 
-    toolsToolBar = addToolBar(tr("Tools"));
-    toolsToolBar->setObjectName("toolsToolBar");
+    m_toolsToolBar = addToolBar(tr("Tools"));
+    m_toolsToolBar->setObjectName("toolsToolBar");
     for (const Widget::Tool tool : {Widget::Tool::PEN, Widget::Tool::RULER, Widget::Tool::CIRCLE, Widget::Tool::RECT, Widget::Tool::TEXT}) {
-        toolsToolBar->addAction(toolAction(tool));
+        m_toolsToolBar->addAction(toolAction(tool));
     }
 
-    eraserToolButton = new QToolButton();
-    eraserToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    eraserToolButton->setPopupMode(QToolButton::MenuButtonPopup);
-    eraserToolButton->addAction(toolAction(Widget::Tool::ERASER));
-    eraserToolButton->addAction(toolAction(Widget::Tool::STROKE_ERASER));
-    eraserToolButton->setDefaultAction(toolAction(Widget::Tool::ERASER));
+    m_eraserToolButton = new QToolButton();
+    m_eraserToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_eraserToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    m_eraserToolButton->addAction(toolAction(Widget::Tool::ERASER));
+    m_eraserToolButton->addAction(toolAction(Widget::Tool::STROKE_ERASER));
+    m_eraserToolButton->setDefaultAction(toolAction(Widget::Tool::ERASER));
     m_chosenEraserAct = toolAction(Widget::Tool::ERASER);
-    toolsToolBar->addWidget(eraserToolButton);
-    selectToolButton = new QToolButton();
-    selectToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    selectToolButton->setPopupMode(QToolButton::MenuButtonPopup);
-    selectToolButton->addAction(toolAction(Widget::Tool::SELECT));
-    selectToolButton->addAction(toolAction(Widget::Tool::RECT_SELECT));
-    selectToolButton->setDefaultAction(toolAction(Widget::Tool::SELECT));
-    toolsToolBar->addWidget(selectToolButton);
-    toolsToolBar->addAction(toolAction(Widget::Tool::HAND));
+    m_toolsToolBar->addWidget(m_eraserToolButton);
+    m_selectToolButton = new QToolButton();
+    m_selectToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_selectToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    m_selectToolButton->addAction(toolAction(Widget::Tool::SELECT));
+    m_selectToolButton->addAction(toolAction(Widget::Tool::RECT_SELECT));
+    m_selectToolButton->setDefaultAction(toolAction(Widget::Tool::SELECT));
+    m_toolsToolBar->addWidget(m_selectToolButton);
+    m_toolsToolBar->addAction(toolAction(Widget::Tool::HAND));
 
-    toolsToolBar->addSeparator();
+    m_toolsToolBar->addSeparator();
 
     for (const PenPresets::Width &preset : PenPresets::widths()) {
         if (preset.onToolBar) {
-            toolsToolBar->addAction(actionOf(m_widthActions, preset.width));
+            m_toolsToolBar->addAction(actionOf(m_widthActions, preset.width));
         }
     }
 
-    toolsToolBar->addSeparator();
+    m_toolsToolBar->addSeparator();
 
-    patternToolButton = new QToolButton();
-    patternToolButton->setMenu(patternMenu);
-    patternToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_patternToolButton = new QToolButton();
+    m_patternToolButton->setMenu(m_patternMenu);
+    m_patternToolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     // MenuButtonPopup draws the arrow that shows this button opens a list, like the eraser and
     // select buttons; a click on the icon opens the list as well.
-    patternToolButton->setPopupMode(QToolButton::MenuButtonPopup);
-    connect(patternToolButton, &QToolButton::clicked, patternToolButton, &QToolButton::showMenu);
-    toolsToolBar->addWidget(patternToolButton);
+    m_patternToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    connect(m_patternToolButton, &QToolButton::clicked, m_patternToolButton, &QToolButton::showMenu);
+    m_toolsToolBar->addWidget(m_patternToolButton);
 
-    toolsToolBar->addSeparator();
+    m_toolsToolBar->addSeparator();
 
     for (const auto &[color, action] : m_colorActions) {
-        toolsToolBar->addAction(action);
+        m_toolsToolBar->addAction(action);
     }
-    toolsToolBar->setIconSize(iconSize);
+    m_toolsToolBar->setIconSize(iconSize);
 }
 
 // slots
 void MainWindow::newFile()
 {
     if (maybeSave()) {
-        mainWidget->newFile();
+        m_mainWidget->newFile();
         updateGUI();
     } else {
         // ignore
@@ -719,10 +719,10 @@ void MainWindow::openFile()
 
     QString dir;
 
-    if (mainWidget->editor().document().path().isEmpty()) {
+    if (m_mainWidget->editor().document().path().isEmpty()) {
         dir = QDir::homePath();
     } else {
-        dir = mainWidget->editor().document().path();
+        dir = m_mainWidget->editor().document().path();
     }
 
     QString fileName = QFileDialog::getOpenFileName(this, tr("Open"), dir, tr("QInk Files (*.qink *.moj)"));
@@ -734,8 +734,8 @@ void MainWindow::openFile()
     QInkDoc::Document openDocument;
 
     if (openDocument.loadQInk(fileName)) {
-        mainWidget->letGoSelection();
-        mainWidget->setDocument(openDocument);
+        m_mainWidget->letGoSelection();
+        m_mainWidget->setDocument(openDocument);
         setTitle();
         modified();
         if (openDocument.isFromNewerVersion()) {
@@ -770,9 +770,9 @@ bool MainWindow::saveFileAs()
         return false;
     }
 
-    mainWidget->letGoSelection();
+    m_mainWidget->letGoSelection();
 
-    if (mainWidget->editor().document().saveQInk(fileName)) {
+    if (m_mainWidget->editor().document().saveQInk(fileName)) {
         modified();
         setTitle();
         return true;
@@ -785,12 +785,12 @@ bool MainWindow::saveFile()
 {
     QString dir;
     QString fileName;
-    if (mainWidget->editor().document().docName().isEmpty()) {
+    if (m_mainWidget->editor().document().docName().isEmpty()) {
         fileName = askForFileName();
     } else {
-        dir = mainWidget->editor().document().path();
+        dir = m_mainWidget->editor().document().path();
         dir.append('/');
-        dir.append(mainWidget->editor().document().docName());
+        dir.append(m_mainWidget->editor().document().docName());
         dir.append(".qink");
         fileName = dir;
     }
@@ -799,9 +799,9 @@ bool MainWindow::saveFile()
         return false;
     }
 
-    mainWidget->letGoSelection();
+    m_mainWidget->letGoSelection();
 
-    if (mainWidget->editor().document().saveQInk(fileName)) {
+    if (m_mainWidget->editor().document().saveQInk(fileName)) {
         modified();
         setTitle();
         return true;
@@ -813,12 +813,12 @@ bool MainWindow::saveFile()
 void MainWindow::exportPDF()
 {
     QString fileName;
-    if (mainWidget->editor().document().docName().isEmpty()) {
+    if (m_mainWidget->editor().document().docName().isEmpty()) {
         fileName = QDir::homePath();
     } else {
-        fileName = mainWidget->editor().document().path();
+        fileName = m_mainWidget->editor().document().path();
         fileName.append('/');
-        fileName.append(mainWidget->editor().document().docName());
+        fileName.append(m_mainWidget->editor().document().docName());
         fileName.append(".pdf");
     }
     fileName = QFileDialog::getSaveFileName(this, tr("Export PDF"), fileName, tr("Adobe PDF files (*.pdf)"));
@@ -827,7 +827,7 @@ void MainWindow::exportPDF()
         return;
     }
 
-    mainWidget->editor().document().exportPDF(fileName);
+    m_mainWidget->editor().document().exportPDF(fileName);
 }
 
 void MainWindow::importXournal()
@@ -836,7 +836,7 @@ void MainWindow::importXournal()
         return;
     }
 
-    const QString dir = mainWidget->editor().document().path().isEmpty() ? QDir::homePath() : mainWidget->editor().document().path();
+    const QString dir = m_mainWidget->editor().document().path().isEmpty() ? QDir::homePath() : m_mainWidget->editor().document().path();
     const QString fileName = QFileDialog::getOpenFileName(this, tr("Import Xournal++ or Xournal File"), dir, tr("Xournal++ and Xournal Files (*.xopp *.xoj)"));
     if (fileName.isNull()) {
         return;
@@ -846,8 +846,8 @@ void MainWindow::importXournal()
     QInkDoc::XoppLosses losses;
     const bool xopp = QFileInfo(fileName).suffix().compare(u"xopp", Qt::CaseInsensitive) == 0;
     if (xopp ? QInkDoc::loadXopp(openDocument, fileName, losses) : openDocument.loadXOJ(fileName)) {
-        mainWidget->letGoSelection();
-        mainWidget->setDocument(openDocument);
+        m_mainWidget->letGoSelection();
+        m_mainWidget->setDocument(openDocument);
         setTitle();
         modified();
         tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
@@ -861,8 +861,8 @@ void MainWindow::importXournal()
 bool MainWindow::exportXournalpp()
 {
     QString fileName = QDir::homePath();
-    if (!mainWidget->editor().document().docName().isEmpty()) {
-        fileName = mainWidget->editor().document().path() + QLatin1Char('/') + mainWidget->editor().document().docName() + QStringLiteral(".xopp");
+    if (!m_mainWidget->editor().document().docName().isEmpty()) {
+        fileName = m_mainWidget->editor().document().path() + QLatin1Char('/') + m_mainWidget->editor().document().docName() + QStringLiteral(".xopp");
     }
     fileName = QFileDialog::getSaveFileName(this, tr("Export Xournal++ File"), fileName, tr("Xournal++ Files (*.xopp)"));
     if (fileName.isNull()) {
@@ -872,9 +872,9 @@ bool MainWindow::exportXournalpp()
         fileName.append(QStringLiteral(".xopp"));
     }
 
-    mainWidget->letGoSelection();
+    m_mainWidget->letGoSelection();
     QInkDoc::XoppLosses losses;
-    if (!QInkDoc::saveXopp(mainWidget->editor().document(), fileName, losses)) {
+    if (!QInkDoc::saveXopp(m_mainWidget->editor().document(), fileName, losses)) {
         QMessageBox::warning(this, tr("Export Xournal++ File"), tr("Couldn't write %1.").arg(QDir::toNativeSeparators(fileName)));
         return false;
     }
@@ -936,70 +936,70 @@ void MainWindow::tellXoppLosses(const QString &title, const QString &intro, cons
 
 void MainWindow::zoomIn()
 {
-    mainWidget->zoomIn();
+    m_mainWidget->zoomIn();
 }
 
 void MainWindow::zoomOut()
 {
-    mainWidget->zoomOut();
+    m_mainWidget->zoomOut();
 }
 
 void MainWindow::zoomFitWidth()
 {
-    mainWidget->zoomFitWidth();
+    m_mainWidget->zoomFitWidth();
 }
 
 void MainWindow::zoomFitHeight()
 {
-    mainWidget->zoomFitHeight();
+    m_mainWidget->zoomFitHeight();
 }
 
 void MainWindow::undo()
 {
-    mainWidget->undo();
+    m_mainWidget->undo();
 }
 
 void MainWindow::redo()
 {
-    mainWidget->redo();
+    m_mainWidget->redo();
 }
 
 void MainWindow::copy()
 {
-    mainWidget->copy();
+    m_mainWidget->copy();
 }
 
 void MainWindow::cut()
 {
-    mainWidget->cut();
+    m_mainWidget->cut();
     updateGUI();
 }
 
 void MainWindow::paste()
 {
-    mainWidget->paste();
+    m_mainWidget->paste();
 }
 
 void MainWindow::deleteSlot()
 {
-    mainWidget->deleteSlot();
+    m_mainWidget->deleteSlot();
     updateGUI();
 }
 
 void MainWindow::letGoSelection()
 {
-    mainWidget->letGoSelection();
+    m_mainWidget->letGoSelection();
 }
 
 void MainWindow::setTool(Widget::Tool tool)
 {
-    mainWidget->setCurrentTool(tool);
+    m_mainWidget->setCurrentTool(tool);
     // The eraser and select buttons show the eraser and the select tool chosen last.
     if (tool == Widget::Tool::ERASER || tool == Widget::Tool::STROKE_ERASER) {
         m_chosenEraserAct = toolAction(tool);
     }
     if (tool == Widget::Tool::SELECT || tool == Widget::Tool::RECT_SELECT) {
-        selectToolButton->setDefaultAction(toolAction(tool));
+        m_selectToolButton->setDefaultAction(toolAction(tool));
     }
     updateGUI();
 }
@@ -1012,27 +1012,27 @@ QAction *MainWindow::toolAction(Widget::Tool tool) const
 void MainWindow::font()
 {
     bool ok;
-    QFont font = QFontDialog::getFont(&ok, mainWidget->penStyle().font, this);
+    QFont font = QFontDialog::getFont(&ok, m_mainWidget->penStyle().font, this);
     if (ok) {
-        mainWidget->setPenFont(font);
+        m_mainWidget->setPenFont(font);
     }
 }
 
 void MainWindow::modified()
 {
-    setWindowModified(mainWidget->editor().document().documentChanged());
+    setWindowModified(m_mainWidget->editor().document().documentChanged());
     updatePageActions();
 }
 
 void MainWindow::updatePageActions()
 {
     // Widget::pageRemove() keeps the last page, so the button would do nothing.
-    pageRemoveAct->setEnabled(mainWidget->editor().document().pages.size() > 1);
+    m_pageRemoveAct->setEnabled(m_mainWidget->editor().document().pages.size() > 1);
 }
 
 void MainWindow::quickmenu(QPointF pos)
 {
-    mainWidget->disableInput();
+    m_mainWidget->disableInput();
     // A popup of this window (an xdg_popup on Wayland), centered on the pen. Its position is
     // given relative to the canvas, which Wayland compositors can place exactly, unlike the
     // global cursor position.
@@ -1043,19 +1043,19 @@ void MainWindow::quickmenu(QPointF pos)
     // make it larger than designed (on Windows it is).
     quickMenu->ensurePolished();
     quickMenu->layout()->activate();
-    quickMenu->move(mainWidget->mapToGlobal(pos.toPoint()) - QPoint(quickMenu->width() / 2, quickMenu->height() / 2));
+    quickMenu->move(m_mainWidget->mapToGlobal(pos.toPoint()) - QPoint(quickMenu->width() / 2, quickMenu->height() / 2));
     quickMenu->show();
 }
 
 void MainWindow::quickmenuClose()
 {
-    mainWidget->enableInput();
+    m_mainWidget->enableInput();
     updateGUI();
 }
 
 void MainWindow::setPenColor(const QColor &color)
 {
-    mainWidget->setPenColor(color);
+    m_mainWidget->setPenColor(color);
 }
 
 void MainWindow::help()
@@ -1109,22 +1109,22 @@ void MainWindow::about()
 void MainWindow::toolbar()
 {
     bool vis;
-    if (toolbarAct->isChecked()) {
+    if (m_toolbarAct->isChecked()) {
         vis = true;
     } else {
         vis = false;
     }
-    fileToolBar->setVisible(vis);
-    editToolBar->setVisible(vis);
-    viewToolBar->setVisible(vis);
-    toolsToolBar->setVisible(vis);
+    m_fileToolBar->setVisible(vis);
+    m_editToolBar->setVisible(vis);
+    m_viewToolBar->setVisible(vis);
+    m_toolsToolBar->setVisible(vis);
     updateGUI();
 }
 
 void MainWindow::statusbar()
 {
     bool vis;
-    if (statusbarAct->isChecked()) {
+    if (m_statusbarAct->isChecked()) {
         vis = true;
     } else {
         vis = false;
@@ -1138,65 +1138,65 @@ void MainWindow::fullscreen()
     if (!isFullScreen()) {
         showFullScreen();
         menuBar()->hide();
-        fullscreenAct->setChecked(true);
+        m_fullscreenAct->setChecked(true);
     } else {
         showNormal();
         menuBar()->show();
-        fullscreenAct->setChecked(false);
+        m_fullscreenAct->setChecked(false);
     }
 }
 
 void MainWindow::showGrid()
 {
-    mainWidget->toggleGrid();
+    m_mainWidget->toggleGrid();
     updateGUI();
 }
 
 void MainWindow::snapToGrid()
 {
-    mainWidget->toggleSnapToGrid();
+    m_mainWidget->toggleSnapToGrid();
     updateGUI();
 }
 
 void MainWindow::verticalScrolling()
 {
-    size_t pageNum = mainWidget->currentPage();
+    size_t pageNum = m_mainWidget->currentPage();
 
-    if (pageNum == mainWidget->editor().document().pages.size() - 1) {
-        pageDownAct->setIcon(Icons::bundled("go-down-add-page"));
-        pageDownAct->setText(tr("Page Down (add Page)"));
-        pageDownAct->setStatusTip(tr("Page Down (add Page)"));
+    if (pageNum == m_mainWidget->editor().document().pages.size() - 1) {
+        m_pageDownAct->setIcon(Icons::bundled("go-down-add-page"));
+        m_pageDownAct->setText(tr("Page Down (add Page)"));
+        m_pageDownAct->setStatusTip(tr("Page Down (add Page)"));
     } else {
-        pageDownAct->setIcon(Icons::themed("go-down"));
-        pageDownAct->setText(tr("Page Down"));
-        pageDownAct->setStatusTip(tr("Page Down"));
+        m_pageDownAct->setIcon(Icons::themed("go-down"));
+        m_pageDownAct->setText(tr("Page Down"));
+        m_pageDownAct->setStatusTip(tr("Page Down"));
     }
 
-    size_t Npages = mainWidget->editor().document().pages.size();
+    size_t Npages = m_mainWidget->editor().document().pages.size();
 
     QString statusMsg = QString("%1 / %2").arg(QString::number(pageNum + 1), QString::number(Npages));
 
-    pageStatus.setText(statusMsg);
+    m_pageStatus.setText(statusMsg);
 
-    mainWidget->updateAllPageBuffers();
-    mainWidget->update();
+    m_mainWidget->updateAllPageBuffers();
+    m_mainWidget->update();
 }
 
 void MainWindow::showEvent(QShowEvent *event)
 {
     qCDebug(lcUi) << "Main window shown";
     QMainWindow::showEvent(event);
-    mainWidget->zoomFitWidth();
+    m_mainWidget->zoomFitWidth();
 
     AppSettings settings;
     Widget::Cursor storedValue = static_cast<Widget::Cursor>(settings.value("cursorIcon").toInt());
-    mainWidget->setPenCursor(storedValue);
+    m_mainWidget->setPenCursor(storedValue);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     AppSettings settings;
-    settings.setValue("cursorIcon", static_cast<int>(mainWidget->penCursor()));
+    settings.setValue("cursorIcon", static_cast<int>(m_mainWidget->penCursor()));
     if (maybeSave()) {
         event->accept();
         saveMyGeometry();
@@ -1216,7 +1216,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 bool MainWindow::maybeSave()
 {
-    if (mainWidget->editor().document().documentChanged()) {
+    if (m_mainWidget->editor().document().documentChanged()) {
         QMessageBox::StandardButton ret;
         ret = QMessageBox::warning(this,
                                    tr("Application"),
@@ -1235,52 +1235,52 @@ void MainWindow::updateGUI()
 {
     updatePageActions();
 
-    const PenStyle pen = mainWidget->penStyle();
+    const PenStyle pen = m_mainWidget->penStyle();
     checkCurrent(m_colorActions, pen.color);
     checkCurrent(m_widthActions, pen.width);
     checkCurrent(m_patternActions, pen.pattern);
-    checkCurrent(m_cursorActions, mainWidget->penCursor());
+    checkCurrent(m_cursorActions, m_mainWidget->penCursor());
     if (QAction *patternAction = actionOf(m_patternActions, pen.pattern)) {
-        patternToolButton->setIcon(patternAction->icon());
+        m_patternToolButton->setIcon(patternAction->icon());
     }
 
-    const Widget::Tool currentTool = mainWidget->currentTool();
+    const Widget::Tool currentTool = m_mainWidget->currentTool();
     checkCurrent(m_toolActions, currentTool);
     QAction *shownEraserAct = currentTool == Widget::Tool::ERASER || currentTool == Widget::Tool::STROKE_ERASER ? toolAction(currentTool) : m_chosenEraserAct;
-    if (eraserToolButton->defaultAction() != shownEraserAct) {
-        eraserToolButton->setDefaultAction(shownEraserAct);
+    if (m_eraserToolButton->defaultAction() != shownEraserAct) {
+        m_eraserToolButton->setDefaultAction(shownEraserAct);
     }
 
-    fullscreenAct->setChecked(isFullScreen());
-    statusbarAct->setChecked(statusBar()->isVisible());
+    m_fullscreenAct->setChecked(isFullScreen());
+    m_statusbarAct->setChecked(statusBar()->isVisible());
 
-    showGridAct->setChecked(mainWidget->showingGrid());
-    snapToGridAct->setChecked(mainWidget->snappingToGrid());
+    m_showGridAct->setChecked(m_mainWidget->showingGrid());
+    m_snapToGridAct->setChecked(m_mainWidget->snappingToGrid());
 
-    if (mainWidget->currentState() == Widget::State::SELECTED) {
-        cutAct->setEnabled(true);
-        copyAct->setEnabled(true);
-        deleteAct->setEnabled(true);
-        toTheBackAct->setEnabled(true);
+    if (m_mainWidget->currentState() == Widget::State::SELECTED) {
+        m_cutAct->setEnabled(true);
+        m_copyAct->setEnabled(true);
+        m_deleteAct->setEnabled(true);
+        m_toTheBackAct->setEnabled(true);
     } else {
-        cutAct->setDisabled(true);
-        copyAct->setDisabled(true);
-        deleteAct->setDisabled(true);
-        toTheBackAct->setDisabled(true);
+        m_cutAct->setDisabled(true);
+        m_copyAct->setDisabled(true);
+        m_deleteAct->setDisabled(true);
+        m_toTheBackAct->setDisabled(true);
     }
     if (!Widget::clipboard().empty()) {
-        pasteAct->setEnabled(true);
+        m_pasteAct->setEnabled(true);
     } else {
-        pasteAct->setDisabled(true);
+        m_pasteAct->setDisabled(true);
     }
 
     QPixmap pixmap(16, 16);
     pixmap.fill(pen.color);
-    colorStatus.setPixmap(pixmap);
+    m_colorStatus.setPixmap(pixmap);
 
-    penWidthStatus.setText(QString::number(pen.width));
+    m_penWidthStatus.setText(QString::number(pen.width));
 
-    statusStatus.setText(mainWidget->statusText());
+    m_statusStatus.setText(m_mainWidget->statusText());
 
     verticalScrolling();
     setTitle();
@@ -1289,7 +1289,7 @@ void MainWindow::updateGUI()
 void MainWindow::rotate()
 {
     qreal angle = QInputDialog::getDouble(this, tr("Rotate"), tr("Degrees:"), 0, -2147483647, 2147483647, 10);
-    mainWidget->rotateSelection(angle);
+    m_mainWidget->rotateSelection(angle);
 }
 
 void MainWindow::newWindow()
@@ -1302,17 +1302,17 @@ void MainWindow::newWindow()
 void MainWindow::cloneWindow()
 {
     MainWindow *window = new MainWindow();
-    window->mainWidget->cloneFrom(*mainWidget);
+    window->m_mainWidget->cloneFrom(*m_mainWidget);
 
     window->show();
 
-    window->mainWidget->setGeometry(window->mainWidget->getWidgetGeometry());
-    window->scrollArea->updateGeometry();
-    window->scrollArea->verticalScrollBar()->setValue(scrollArea->verticalScrollBar()->value());
-    window->scrollArea->horizontalScrollBar()->setValue(scrollArea->horizontalScrollBar()->value());
+    window->m_mainWidget->setGeometry(window->m_mainWidget->getWidgetGeometry());
+    window->m_scrollArea->updateGeometry();
+    window->m_scrollArea->verticalScrollBar()->setValue(m_scrollArea->verticalScrollBar()->value());
+    window->m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value());
 
-    window->mainWidget->update();
-    window->mainWidget->updateGUI();
+    window->m_mainWidget->update();
+    window->m_mainWidget->updateGUI();
 
     static_cast<TabletApplication *>(qApp)->mainWindows.append(window);
 }
@@ -1339,13 +1339,13 @@ bool MainWindow::loadFile(const QString &fileName)
 
 bool MainWindow::loadXOJ(const QString &fileName)
 {
-    return mainWidget->editor().document().loadXOJ(fileName);
+    return m_mainWidget->editor().document().loadXOJ(fileName);
 }
 
 bool MainWindow::loadXopp(const QString &fileName)
 {
     QInkDoc::XoppLosses losses;
-    if (!QInkDoc::loadXopp(mainWidget->editor().document(), fileName, losses)) {
+    if (!QInkDoc::loadXopp(m_mainWidget->editor().document(), fileName, losses)) {
         return false;
     }
     tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
@@ -1354,8 +1354,8 @@ bool MainWindow::loadXopp(const QString &fileName)
 
 bool MainWindow::loadQInk(const QString &fileName)
 {
-    const bool loaded = mainWidget->editor().document().loadQInk(fileName);
-    if (loaded && mainWidget->editor().document().isFromNewerVersion()) {
+    const bool loaded = m_mainWidget->editor().document().loadQInk(fileName);
+    if (loaded && m_mainWidget->editor().document().isFromNewerVersion()) {
         warnAboutNewerVersion();
     }
     return loaded;
@@ -1371,37 +1371,37 @@ void MainWindow::warnAboutNewerVersion()
 
 Widget::Tool MainWindow::currentTool()
 {
-    return mainWidget->currentTool();
+    return m_mainWidget->currentTool();
 }
 
 QColor MainWindow::currentColor()
 {
-    return mainWidget->penStyle().color;
+    return m_mainWidget->penStyle().color;
 }
 
 bool MainWindow::showingGrid()
 {
-    return mainWidget->showingGrid();
+    return m_mainWidget->showingGrid();
 }
 
 bool MainWindow::snappingToGrid()
 {
-    return mainWidget->snappingToGrid();
+    return m_mainWidget->snappingToGrid();
 }
 
 void MainWindow::pageSettings()
 {
-    size_t pageNum = mainWidget->currentPage();
-    qreal width = mainWidget->editor().document().pages[pageNum].width();
-    qreal height = mainWidget->editor().document().pages[pageNum].height();
-    PageSettingsDialog pageDialog(QSizeF(width, height), mainWidget->editor().document().pages[pageNum].backgroundColor(), this);
+    size_t pageNum = m_mainWidget->currentPage();
+    qreal width = m_mainWidget->editor().document().pages[pageNum].width();
+    qreal height = m_mainWidget->editor().document().pages[pageNum].height();
+    PageSettingsDialog pageDialog(QSizeF(width, height), m_mainWidget->editor().document().pages[pageNum].backgroundColor(), this);
     pageDialog.setWindowModality(Qt::WindowModal);
     if (pageDialog.exec() == QDialog::Accepted) {
         if (pageDialog.currentPageSize.isValid()) {
             qCDebug(lcUi) << "Page settings accepted: size" << pageDialog.currentPageSize << "background" << pageDialog.backgroundColor;
             ChangePageSettingsCommand *cpsCommand =
-                new ChangePageSettingsCommand(&mainWidget->editor(), pageNum, pageDialog.currentPageSize, pageDialog.backgroundColor);
-            mainWidget->editor().undoStack().push(cpsCommand);
+                new ChangePageSettingsCommand(&m_mainWidget->editor(), pageNum, pageDialog.currentPageSize, pageDialog.backgroundColor);
+            m_mainWidget->editor().undoStack().push(cpsCommand);
         }
     }
 }

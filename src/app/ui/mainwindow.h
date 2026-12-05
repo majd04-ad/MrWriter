@@ -117,9 +117,9 @@ private slots:
 
 private:
     // widgets
-    Widget *mainWidget;
+    Widget *m_mainWidget;
     QPointer<QDialog> m_helpDialog; // the manual, while it is open
-    QScrollArea *scrollArea;
+    QScrollArea *m_scrollArea;
 
     bool loadXOJ(const QString &fileName);
     bool loadXopp(const QString &fileName);
@@ -134,70 +134,70 @@ private:
     QString askForFileName();
     void warnAboutNewerVersion();
 
-    QLabel statusStatus;
-    QLabel pageStatus;
-    QLabel penWidthStatus;
-    QLabel colorStatus;
+    QLabel m_statusStatus;
+    QLabel m_pageStatus;
+    QLabel m_penWidthStatus;
+    QLabel m_colorStatus;
 
     // actions
-    QAction *newWindowAct;
-    QAction *cloneWindowAct;
-    QAction *closeWindowAct;
-    QAction *newFileAct;
-    QAction *openFileAct;
-    QAction *saveFileAct;
-    QAction *saveFileAsAct;
-    QAction *exportPDFAct;
-    QAction *exitAct;
+    QAction *m_newWindowAct;
+    QAction *m_cloneWindowAct;
+    QAction *m_closeWindowAct;
+    QAction *m_newFileAct;
+    QAction *m_openFileAct;
+    QAction *m_saveFileAct;
+    QAction *m_saveFileAsAct;
+    QAction *m_exportPDFAct;
+    QAction *m_exitAct;
 
-    QAction *importXournalAct;
-    QAction *exportXournalppAct;
+    QAction *m_importXournalAct;
+    QAction *m_exportXournalppAct;
 
-    QAction *undoAct;
-    QAction *redoAct;
+    QAction *m_undoAct;
+    QAction *m_redoAct;
 
-    QAction *selectAllAct;
-    QAction *copyAct;
-    QAction *pasteAct;
-    QAction *pasteImageAct;
-    QAction *pasteTextAct;
-    QAction *cutAct;
-    QAction *deleteAct;
-    QAction *toTheBackAct;
+    QAction *m_selectAllAct;
+    QAction *m_copyAct;
+    QAction *m_pasteAct;
+    QAction *m_pasteImageAct;
+    QAction *m_pasteTextAct;
+    QAction *m_cutAct;
+    QAction *m_deleteAct;
+    QAction *m_toTheBackAct;
 
-    QAction *zoomInAct;
-    QAction *zoomOutAct;
-    QAction *zoomFitWidthAct;
-    QAction *zoomFitHeightAct;
+    QAction *m_zoomInAct;
+    QAction *m_zoomOutAct;
+    QAction *m_zoomFitWidthAct;
+    QAction *m_zoomFitHeightAct;
 
-    QAction *pageFirstAct;
-    QAction *pageLastAct;
-    QAction *pageUpAct;
-    QAction *pageDownAct;
+    QAction *m_pageFirstAct;
+    QAction *m_pageLastAct;
+    QAction *m_pageUpAct;
+    QAction *m_pageDownAct;
 
-    QAction *pageAddAct;
-    QAction *pageAddEndAct;
-    QAction *pageAddBeginningAct;
-    QAction *pageAddBeforeAct;
-    QAction *pageAddAfterAct;
+    QAction *m_pageAddAct;
+    QAction *m_pageAddEndAct;
+    QAction *m_pageAddBeginningAct;
+    QAction *m_pageAddBeforeAct;
+    QAction *m_pageAddAfterAct;
 
-    QAction *pageRemoveAct;
+    QAction *m_pageRemoveAct;
 
-    QAction *pageSettingsAct;
-    QAction *settingsAct;
+    QAction *m_pageSettingsAct;
+    QAction *m_settingsAct;
 
-    QAction *fontAct;
+    QAction *m_fontAct;
 
-    QAction *rotateAct;
+    QAction *m_rotateAct;
 
-    QAction *toolbarAct;
-    QAction *statusbarAct;
-    QAction *fullscreenAct;
-    QAction *maximizeAct;
+    QAction *m_toolbarAct;
+    QAction *m_statusbarAct;
+    QAction *m_fullscreenAct;
+    QAction *m_maximizeAct;
 
     // grid actions
-    QAction *showGridAct;
-    QAction *snapToGridAct;
+    QAction *m_showGridAct;
+    QAction *m_snapToGridAct;
 
     // Actions that each choose a value of a setting, such as a colour. The one of the current
     // value is checked.
@@ -209,36 +209,36 @@ private:
     Choices<QVector<qreal>> m_patternActions;
     Choices<Widget::Cursor> m_cursorActions;
 
-    QAction *helpAct;
-    QAction *aboutAct;
-    QAction *aboutQtAct;
+    QAction *m_helpAct;
+    QAction *m_aboutAct;
+    QAction *m_aboutQtAct;
 
-    QToolBar *fileToolBar;
-    QToolBar *editToolBar;
-    QToolBar *viewToolBar;
-    QToolBar *toolsToolBar;
+    QToolBar *m_fileToolBar;
+    QToolBar *m_editToolBar;
+    QToolBar *m_viewToolBar;
+    QToolBar *m_toolsToolBar;
 
-    QToolButton *patternToolButton;
-    QToolButton *eraserToolButton;
+    QToolButton *m_patternToolButton;
+    QToolButton *m_eraserToolButton;
     // The eraser button shows the eraser in use, or else the one chosen last.
     QAction *m_chosenEraserAct = nullptr;
-    QToolButton *selectToolButton;
-    QToolButton *pageAddToolButton;
+    QToolButton *m_selectToolButton;
+    QToolButton *m_pageAddToolButton;
 
-    QMenu *fileMenu;
-    QMenu *editMenu;
-    QMenu *pageMenu;
-    QMenu *pageAddMenu;
-    QMenu *toolsMenu;
-    QMenu *penWidthMenu;
-    QMenu *patternMenu;
-    QMenu *viewMenu;
-    QMenu *helpMenu;
-    QMenu *penIconMenu;
+    QMenu *m_fileMenu;
+    QMenu *m_editMenu;
+    QMenu *m_pageMenu;
+    QMenu *m_pageAddMenu;
+    QMenu *m_toolsMenu;
+    QMenu *m_penWidthMenu;
+    QMenu *m_patternMenu;
+    QMenu *m_viewMenu;
+    QMenu *m_helpMenu;
+    QMenu *m_penIconMenu;
 
     // for android
-    QToolButton *mainMenuButton;
-    QMenu *mainMenu;
+    QToolButton *m_mainMenuButton;
+    QMenu *m_mainMenu;
 };
 
 #endif // MAINWINDOW_H
