@@ -997,6 +997,8 @@ void Widget::startRuling(QPointF mousePos)
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
     }
+    m_drawingOnPage = pageNum;
+    pagePos = limitToDrawingPage(pagePos); // shapes stay whole on their page
 
     MrDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
@@ -1009,7 +1011,6 @@ void Widget::startRuling(QPointF mousePos)
 
     m_previousMousePos = mousePos;
     m_firstMousePos = mousePos;
-    m_drawingOnPage = pageNum;
 
     m_currentPageOverlay = QPixmap(m_pageBuffer[m_drawingOnPage].size());
     m_currentPageOverlay.fill(Qt::transparent);
@@ -1024,6 +1025,7 @@ void Widget::continueRuling(QPointF mousePos)
         pagePos = pagePosToGrid(pagePos);
         previousPagePos = pagePosToGrid(previousPagePos);
     }
+    pagePos = rulerEnd(m_currentStroke.points.first(), pagePos);
 
     QPointF oldPagePos = pagePos;
 
@@ -1059,6 +1061,7 @@ void Widget::stopRuling(QPointF mousePos)
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
     }
+    pagePos = rulerEnd(m_currentStroke.points.first(), pagePos);
 
     if (m_currentStroke.points.length() > 1) {
         m_currentStroke.points.removeAt(1);
@@ -1122,7 +1125,13 @@ void Widget::continueCircling(QPointF mousePos)
     m_currentStroke.points.clear();
     m_currentStroke.pressures.clear();
 
-    qreal radius = QLineF(firstPagePos, pagePos).length();
+    // The circle stays whole on its page: its center is on the page, and its radius stops where the
+    // circle touches the page edge.
+    firstPagePos = limitToDrawingPage(firstPagePos);
+    const QRectF page = drawingPageRect();
+    const qreal maxRadius =
+        std::min({firstPagePos.x() - page.left(), page.right() - firstPagePos.x(), firstPagePos.y() - page.top(), page.bottom() - firstPagePos.y()});
+    qreal radius = std::min(QLineF(firstPagePos, pagePos).length(), maxRadius);
     qreal phi0 = QLineF(firstPagePos, pagePos).angle() * M_PI / 180.0;
 
     int N = 100;
@@ -1200,6 +1209,10 @@ void Widget::continueRecting(QPointF mousePos)
 
     m_currentStroke.points.clear();
     m_currentStroke.pressures.clear();
+
+    // The rectangle stays whole on its page: its corners stop at the page edge.
+    firstPagePos = limitToDrawingPage(firstPagePos);
+    pagePos = limitToDrawingPage(pagePos);
 
     m_currentStroke.points.append(QPointF(firstPagePos.x(), firstPagePos.y()));
     m_currentStroke.points.append(QPointF(firstPagePos.x(), pagePos.y()));
@@ -1375,6 +1388,21 @@ QRectF Widget::pageBounds(size_t pageNum) const
 {
     const auto &page = m_currentDocument.pages.at(pageNum);
     return QRectF(0.0, 0.0, page.width(), page.height());
+}
+
+QPointF Widget::limitToDrawingPage(QPointF pagePos) const
+{
+    const QRectF rect = drawingPageRect();
+    return QPointF(std::clamp(pagePos.x(), rect.left(), rect.right()), std::clamp(pagePos.y(), rect.top(), rect.bottom()));
+}
+
+QPointF Widget::rulerEnd(QPointF start, QPointF pagePos) const
+{
+    const auto onPage = clipLine(start, pagePos, drawingPageRect());
+    if (!onPage) {
+        return start;
+    }
+    return limitToDrawingPage(start + onPage->second * (pagePos - start));
 }
 
 bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)

@@ -285,6 +285,10 @@ private:
     void stopDrawing(QPointF mousePos, qreal pressure);
     QRectF drawingPageRect() const;
     QRectF pageBounds(size_t pageNum) const;
+    // Ruler lines, circles and rectangles stay whole on the page they are drawn on: a position off
+    // the page moves to the nearest point on it, and a ruler line ends where it meets the edge.
+    QPointF limitToDrawingPage(QPointF pagePos) const;
+    QPointF rulerEnd(QPointF start, QPointF pagePos) const;
     bool chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos);
     void startStrokePart(QPointF pagePos, qreal pressure);
     void finishStrokePart();

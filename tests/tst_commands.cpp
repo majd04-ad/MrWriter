@@ -178,6 +178,8 @@ private Q_SLOTS:
     void penResumesOnReturnToPage();
     void penDownOffPage_data();
     void penDownOffPage();
+    void shapesStayOnPage_data();
+    void shapesStayOnPage();
     void otherPagesStayVisibleWhileDrawing();
     void quickMenuIsPopupAtPen();
     void windowClosesWithQuickMenuOpen();
@@ -675,6 +677,45 @@ void TestCommands::penDownOffPage()
     QCOMPARE(drawn.last(), points.last());
     QVERIFY(drawn.contains(points.at(1)));
     QCOMPARE(canvas.stack().count(), depth + 1);
+}
+
+// Ruler lines, circles and rectangles stay whole on their page (595 x 842): dragged past the
+// edge, the ruler line ends where it meets the edge, the rectangle's corner stops at the edge,
+// and the circle's radius stops where the circle touches the edge.
+void TestCommands::shapesStayOnPage_data()
+{
+    QTest::addColumn<Widget::Tool>("tool");
+    QTest::addColumn<QPointF>("from");
+    QTest::addColumn<QPointF>("to");
+    QTest::addColumn<QPointF>("expected"); // a point the shape has
+
+    QTest::newRow("ruler down across the gap") << Widget::Tool::RULER << QPointF(100, 700) << QPointF(100, 900) << QPointF(100, 842);
+    QTest::newRow("ruler out of the corner") << Widget::Tool::RULER << QPointF(500, 700) << QPointF(700, 900) << QPointF(595, 795);
+    QTest::newRow("rectangle out of the corner") << Widget::Tool::RECT << QPointF(500, 700) << QPointF(700, 900) << QPointF(595, 842);
+    QTest::newRow("circle past the bottom") << Widget::Tool::CIRCLE << QPointF(300, 800) << QPointF(300, 900) << QPointF(258, 800);
+}
+
+void TestCommands::shapesStayOnPage()
+{
+    QFETCH(Widget::Tool, tool);
+    QFETCH(QPointF, from);
+    QFETCH(QPointF, to);
+    QFETCH(QPointF, expected);
+
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.widget->setCurrentTool(tool);
+    canvas.draw({from, (from + to) / 2, to});
+
+    QCOMPARE(canvas.page(0).elements().size(), size_t(1));
+    QVERIFY(canvas.page(1).elements().empty());
+    const QPolygonF points = canvas.stroke(0, 0)->points;
+    bool hasExpected = false;
+    for (const QPointF &point : points) {
+        QVERIFY2(QRectF(0, 0, 595, 842).contains(point), qPrintable(QStringLiteral("point %1,%2 is off the page").arg(point.x()).arg(point.y())));
+        hasExpected = hasExpected || QLineF(point, expected).length() < 0.01;
+    }
+    QVERIFY2(hasExpected, qPrintable(QStringLiteral("no point at %1,%2").arg(expected.x()).arg(expected.y())));
 }
 
 void TestCommands::otherPagesStayVisibleWhileDrawing()
