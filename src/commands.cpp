@@ -3,9 +3,7 @@
 
 #include "commands.h"
 #include "element.h"
-#include "tools.h"
 #include <QCoreApplication>
-#include <QDebug>
 #include <memory>
 
 namespace

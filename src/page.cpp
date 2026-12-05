@@ -2,11 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "page.h"
-#include "qinkdoc.h"
 #include "stroke.h"
 #include "text.h"
-#include "tools.h"
-#include <QDebug>
 
 #include <cmath>
 #include <memory>
@@ -196,17 +193,6 @@ std::vector<QPair<std::unique_ptr<Element>, size_t>> Page::getElements(QPolygonF
     }
 
     return elementsAndPositions;
-}
-
-std::vector<QPair<std::unique_ptr<Element>, size_t>> Page::removeElements(QPolygonF selectionPolygon)
-{
-    auto removedElementsAndPositions = getElements(selectionPolygon);
-
-    for (auto &eAndP : removedElementsAndPositions) {
-        removeElementAt(eAndP.second);
-    }
-
-    return removedElementsAndPositions;
 }
 
 void Page::removeElementAt(size_t i)

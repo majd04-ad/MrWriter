@@ -7,14 +7,11 @@
 #define MIN_ZOOM 0.1
 #define MAX_ZOOM 10.0
 
-#include <QMutex>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QTabletEvent>
-#include <QTime>
 #include <QTimer>
-#include <QUndoStack>
 #include <QVector>
 #include <QWidget>
 
@@ -109,7 +106,6 @@ public:
     size_t lastVisiblePage() const;
 
     void updateAllPageBuffers(bool force = false);
-    void updateImageBuffer(size_t buffNum);
     void updateBuffer(size_t i);
     void updateBufferRegion(size_t buffNum, QRectF const &clipRect);
     void drawGrid(QPainter &painter, size_t buffNum);
@@ -228,8 +224,6 @@ public:
     QInkDoc::Editor m_editor;
     std::vector<QPixmap> m_pageBuffer;
     QPixmap m_currentPageOverlay;
-    std::vector<QImage> m_pageImageBuffer;
-    QMutex m_pageImageBufferMutex;
 
     QColor m_currentColor;
     qreal m_currentPenWidth;
@@ -344,8 +338,6 @@ private slots:
     | PRIVATE MEMBERS
     ------------------------------------------------------------------------------*/
 private:
-    QTime m_timer;
-
     QTimer *m_updateTimer;
     QTimer *m_updateDirtyTimer;
 
@@ -388,8 +380,6 @@ private:
     bool m_showGrid;
     bool m_snapToGrid;
     qreal m_gridWidth;
-
-    qreal m_currentDashOffset;
 
     qreal m_minWidthMultiplier = 0.0;
     qreal m_maxWidthMultiplier = 1.25;

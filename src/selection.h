@@ -34,7 +34,6 @@ public:
     void setSelectionPolygon(QPolygonF selectionPolygon);
     QPolygonF selectionPolygon() const;
 
-    bool containsPoint(QPointF pagePos);
 
     GrabZone grabZone(QPointF pagePos, qreal zoom);
 

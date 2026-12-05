@@ -11,7 +11,6 @@
 #include <QInputDialog>
 #include <QMenuBar>
 #include <QMessageBox>
-#include <QPageSize>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStatusBar>
@@ -22,8 +21,6 @@
 #include <QVBoxLayout>
 #include <qdebug.h>
 
-#include <iostream>
-#include <memory>
 
 #include "appsettings.h"
 #include "commands.h"
@@ -34,8 +31,6 @@
 #include "quickmenu.h"
 #include "settingsdialog.h"
 #include "tabletapplication.h"
-#include "ui_quickmenu.h"
-#include "ui_settingsdialog.h"
 #include "version.h"
 #include "widget.h"
 
@@ -1092,12 +1087,6 @@ void MainWindow::deleteSlot()
     updateGUI();
 }
 
-void MainWindow::toTheBack()
-{
-    mainWidget->toTheBack();
-    updateGUI();
-}
-
 void MainWindow::letGoSelection()
 {
     mainWidget->letGoSelection();
@@ -1643,11 +1632,6 @@ Widget::Tool MainWindow::currentTool()
 QColor MainWindow::currentColor()
 {
     return mainWidget->currentColor();
-}
-
-Widget::State MainWindow::currentState()
-{
-    return mainWidget->currentState();
 }
 
 bool MainWindow::showingGrid()

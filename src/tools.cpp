@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "tools.h"
-#include <QDebug>
 #include <QImage>
 #include <QLineF>
 #include <QRgb>

@@ -6,7 +6,6 @@
 
 #include "page.h"
 
-#include <QVector>
 
 namespace QInkDoc
 {
@@ -30,12 +29,9 @@ public:
     bool isFromNewerVersion() const;
     bool saveQInk(QString fileName);
 
-    void paintPage(size_t pageNum, QPainter &painter, qreal zoom);
-
     bool setDocName(QString docName);
     QString docName();
 
-    bool setPath(QString path);
     QString path();
 
     bool documentChanged();

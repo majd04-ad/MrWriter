@@ -4,7 +4,6 @@
 #include "mainwindow.h"
 #include "tabletapplication.h"
 #include <QCommandLineParser>
-#include <QDebug>
 #include <QMessageBox>
 
 int main(int argc, char *argv[])

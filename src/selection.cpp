@@ -7,8 +7,6 @@
 #include "tools.h"
 
 #include <QDebug>
-#include <QtMath>
-#include <iostream>
 
 namespace QInkDoc
 {
@@ -39,11 +37,6 @@ void Selection::setSelectionPolygon(QPolygonF selectionPolygon)
 QPolygonF Selection::selectionPolygon() const
 {
     return m_selectionPolygon;
-}
-
-bool Selection::containsPoint(QPointF pagePos)
-{
-    return m_selectionPolygon.containsPoint(pagePos, Qt::OddEvenFill);
 }
 
 Selection::GrabZone Selection::grabZone(QPointF pagePos, qreal zoom)

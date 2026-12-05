@@ -34,7 +34,6 @@ public:
 
     Widget::Tool currentTool();
     QColor currentColor();
-    Widget::State currentState();
 
     bool showingGrid();
     bool snappingToGrid();
@@ -98,7 +97,6 @@ private slots:
     void zoomFitWidth();
     void zoomFitHeight();
 
-    void toTheBack();
 
     void font();
 

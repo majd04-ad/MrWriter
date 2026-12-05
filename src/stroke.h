@@ -4,7 +4,6 @@
 #ifndef STROKE_H
 #define STROKE_H
 
-#include <QObject>
 #include <QPainter>
 #include <QVector2D>
 #include <QVector>

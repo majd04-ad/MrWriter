@@ -4,10 +4,8 @@
 #include "pagesettingsdialog.h"
 
 #include <QColorDialog>
-#include <QDebug>
 #include <QFormLayout>
 #include <QPageSize>
-#include <QVector>
 
 PageSettingsDialog::PageSettingsDialog(const QSizeF &newPageSize, const QColor &newBackgroundColor, QWidget *parent)
     : QDialog(parent)

@@ -4,7 +4,6 @@
 #include "image.h"
 #include "tools.h"
 #include <QBuffer>
-#include <QDebug>
 
 namespace QInkDoc
 {

@@ -244,7 +244,11 @@ void TestModel::removeAndReinsertKeepsOrder()
         page.appendElement(strokeAt(x, 10));
     }
 
-    const auto removed = page.removeElements(lasso(QRectF(-5, 0, 40, 40), false));
+    // As the selection command does: take the lassoed elements off the page, then put them back.
+    const auto removed = page.getElements(lasso(QRectF(-5, 0, 40, 40), false));
+    for (const auto &elementAndPosition : removed) {
+        page.removeElementAt(elementAndPosition.second);
+    }
     QCOMPARE(removed.size(), size_t(3));
     QCOMPARE(firstXs(page), QList<qreal>({100, 200}));
 
@@ -446,12 +450,12 @@ void TestModel::selectionTransformMovesElements()
     selection.appendElement(strokeAt(10, 10));
     selection.setSelectionPolygon(QPolygonF(QRectF(0, 0, 30, 30)));
     QVERIFY(!selection.empty());
-    QVERIFY(selection.containsPoint(QPointF(15, 15)));
+    QVERIFY(selection.selectionPolygon().containsPoint(QPointF(15, 15), Qt::OddEvenFill));
 
     selection.transform(QTransform::fromTranslate(100, 200), 3);
     QCOMPARE(selection.pageNum(), size_t(3));
     QCOMPARE(selection.boundingRect(), QRectF(100, 200, 30, 30));
-    QVERIFY(!selection.containsPoint(QPointF(15, 15)));
+    QVERIFY(!selection.selectionPolygon().containsPoint(QPointF(15, 15), Qt::OddEvenFill));
     QCOMPARE(firstX(selection, 0), 110.0);
     QCOMPARE(dynamic_cast<const Stroke *>(selection.elements().at(0).get())->points.first().y(), 210.0);
 

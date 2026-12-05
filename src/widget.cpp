@@ -13,19 +13,16 @@
 #include <QBitmap>
 #include <QClipboard>
 #include <QDebug>
-#include <QFileDialog>
+#include <QFileInfo>
 #include <QFontMetrics>
 #include <QImage>
 #include <QImageReader>
-#include <QLayout>
 #include <QMimeData>
 #include <QMouseEvent>
-#include <QPdfWriter>
 #include <QPixmap>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTimer>
-#include <QUndoCommand>
 #include <qmath.h>
 
 #include <algorithm>
@@ -266,36 +263,6 @@ void Widget::updateAllPageBuffers(bool force)
             m_pageBuffer.at(pageNum) = QPixmap(0, 0);
         }
     }
-}
-
-/**
- * @brief Widget::updateImageBuffer for concurrent update with QFuture in Widget::updateAllPageBuffers() since QPixmap cannot be used concurrently
- */
-void Widget::updateImageBuffer(size_t buffNum)
-{
-    const auto &page = m_editor.document().pages.at(buffNum);
-    int pixelWidth = page.pixelWidth(m_zoom, devicePixelRatio());
-    int pixelHeight = page.pixelHeight(m_zoom, devicePixelRatio());
-    QImage image(pixelWidth, pixelHeight, QImage::Format_ARGB32_Premultiplied);
-    image.setDevicePixelRatio(devicePixelRatio());
-
-    image.fill(page.backgroundColor());
-
-    QPainter painter;
-    painter.begin(&image);
-    painter.setRenderHints(RENDER_HINTS);
-
-    if (m_showGrid) {
-        drawGrid(painter, buffNum);
-    }
-
-    m_editor.document().pages[buffNum].paint(painter, m_zoom);
-
-    painter.end();
-
-    m_pageImageBufferMutex.lock();
-    m_pageImageBuffer.at(buffNum) = image;
-    m_pageImageBufferMutex.unlock();
 }
 
 void Widget::updateBuffer(size_t buffNum)
@@ -591,7 +558,6 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
                 return;
             }
         }
-        if (eventType == QEvent::MouseMove) { }
         if (eventType == QEvent::MouseButtonRelease) {
             setPreviousTool();
         }
@@ -631,7 +597,6 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::SELECTING) {
-        if (eventType == QEvent::MouseButtonPress) { }
         if (eventType == QEvent::MouseMove) {
             continueSelecting(mousePos);
             return;
@@ -645,7 +610,6 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (m_currentState == State::DRAWING) {
-        if (eventType == QEvent::MouseButtonPress) { }
         if (eventType == QEvent::MouseMove) {
             continueDrawing(mousePos, pressure);
             return;
@@ -982,8 +946,7 @@ void Widget::stopSelecting(QPointF mousePos)
 {
     size_t pageNum = m_selectingOnPage;
 
-    if (m_editor.selection().selectionPolygon().length() < 3) // && currentTool == Widget::tool::SELECT)
-    {
+    if (m_editor.selection().selectionPolygon().length() < 3) {
         double s = 10.0;
         QPolygonF selectionPolygon;
         selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(-s, -s), pageNum));
@@ -1067,7 +1030,6 @@ void Widget::continueRuling(QPointF mousePos)
 
     QPointF oldPagePos = pagePos;
 
-    m_currentDashOffset = 0.0;
 
     if (m_currentStroke.points.length() > 1) {
         oldPagePos = m_currentStroke.points.at(1);
@@ -1155,7 +1117,6 @@ void Widget::continueCircling(QPointF mousePos)
         firstPagePos = pagePosToGrid(firstPagePos);
     }
 
-    m_currentDashOffset = 0.0;
 
     QInkDoc::Stroke oldStroke = m_currentStroke;
 
@@ -1239,7 +1200,6 @@ void Widget::continueRecting(QPointF mousePos)
         firstPagePos = pagePosToGrid(firstPagePos);
     }
 
-    m_currentDashOffset = 0.0;
 
     QInkDoc::Stroke oldStroke = m_currentStroke;
 
@@ -1408,7 +1368,6 @@ void Widget::startDrawing(QPointF mousePos, qreal pressure)
     size_t pageNum = getPageFromMousePos(mousePos);
     QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
 
-    m_currentDashOffset = 0.0;
 
     m_currentState = State::DRAWING;
     m_drawingOnPage = pageNum;

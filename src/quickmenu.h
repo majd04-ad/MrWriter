@@ -6,7 +6,6 @@
 
 #include "mainwindow.h"
 #include <QElapsedTimer>
-#include <QMainWindow>
 #include <QtWidgets/QWidget>
 
 namespace Ui
@@ -35,7 +34,6 @@ protected:
     virtual void closeEvent(QCloseEvent *event) override;
 
 signals:
-    void pen();
     // The menu was closed (not merely deleted along with its window).
     void closed();
 };

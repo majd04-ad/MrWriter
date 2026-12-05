@@ -7,8 +7,6 @@
 #include <QPolygonF>
 #include <QTransform>
 
-#define DEBUG_PRINT_EXPR(var) qDebug() << #var << " = " << var << " in " << __FILE__ "/" << __func__ << ":" << __LINE__
-
 namespace QInk
 {
 

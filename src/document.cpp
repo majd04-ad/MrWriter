@@ -17,7 +17,6 @@
 #include <QPageSize>
 #include <QPdfWriter>
 #include <QXmlStreamReader>
-#include <iostream>
 
 // static members
 
@@ -31,11 +30,6 @@ Document::Document()
         pages.push_back(nextPage);
     }
     setDocumentChanged(false);
-}
-
-void Document::paintPage(size_t pageNum, QPainter &painter, qreal zoom)
-{
-    pages[pageNum].paint(painter, zoom);
 }
 
 // The PDF page size of a document page: its size in points, without snapping to a standard
@@ -349,12 +343,6 @@ bool Document::setDocName(QString docName)
 QString Document::docName()
 {
     return m_docName;
-}
-
-bool Document::setPath(QString path)
-{
-    m_path = path;
-    return true;
 }
 
 QString Document::path()
