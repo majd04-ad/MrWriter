@@ -25,7 +25,6 @@
 #include <qmath.h>
 
 #include <algorithm>
-#include <array>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -37,34 +36,6 @@
 
 namespace
 {
-
-// The part of the line from `from` to `to` that lies in `rect`, given as the fractions t0 <= t1 of
-// the way from `from` to `to` where it enters and leaves the rectangle (Liang-Barsky clipping),
-// or nothing if the line misses the rectangle.
-std::optional<std::pair<qreal, qreal>> clipLine(QPointF from, QPointF to, const QRectF &rect)
-{
-    const qreal dx = to.x() - from.x();
-    const qreal dy = to.y() - from.y();
-    const std::array<qreal, 4> p = {-dx, dx, -dy, dy};
-    const std::array<qreal, 4> q = {from.x() - rect.left(), rect.right() - from.x(), from.y() - rect.top(), rect.bottom() - from.y()};
-    qreal t0 = 0.0;
-    qreal t1 = 1.0;
-    for (size_t i = 0; i < p.size(); ++i) {
-        if (p[i] == 0.0) {
-            if (q[i] < 0.0) {
-                return std::nullopt; // parallel to this edge and outside it
-            }
-        } else if (p[i] < 0.0) {
-            t0 = std::max(t0, q[i] / p[i]);
-        } else {
-            t1 = std::min(t1, q[i] / p[i]);
-        }
-    }
-    if (t0 > t1) {
-        return std::nullopt;
-    }
-    return std::pair{t0, t1};
-}
 
 // The clipboard of all windows, deleted along with the application object.
 std::unique_ptr<QInkDoc::Selection> sharedClipboard;
@@ -296,6 +267,21 @@ void Widget::updateAllDirtyBuffers()
     update();
 }
 
+PageRenderer &Widget::renderer()
+{
+    return m_renderer;
+}
+
+PenStyle Widget::penStyle() const
+{
+    return {m_currentColor, m_currentPenWidth, m_currentPattern, m_currentFont};
+}
+
+void Widget::updateCanvas()
+{
+    update();
+}
+
 void Widget::renderDirtyPages()
 {
     updateAllDirtyBuffers();
@@ -360,8 +346,8 @@ void Widget::paintEvent(QPaintEvent *event)
 
         painter.drawPixmap(rectTarget, buffers.at(i), rectSource);
 
-        if ((m_currentState == State::CIRCLING || m_currentState == State::RECTING || m_currentState == State::RULING) && i == m_drawingOnPage) {
-            painter.drawPixmap(rectTarget, m_currentPageOverlay, rectSource);
+        for (const ShapeTool *shapeTool : {&m_rulerTool, &m_circleTool, &m_rectTool}) {
+            shapeTool->paintOverPage(painter, i, rectTarget, rectSource);
         }
 
         if ((m_currentState == State::SELECTING || m_currentState == State::SELECTED || m_currentState == State::MOVING_SELECTION
@@ -542,11 +528,11 @@ void Widget::handlePointer(const PointerEvent &event)
 
     if (m_currentState == State::RULING) {
         if (phase == Phase::Move) {
-            continueRuling(mousePos);
+            m_rulerTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            stopRuling(mousePos);
+            m_rulerTool.release(toolEvent);
             setPreviousTool();
             return;
         }
@@ -554,11 +540,11 @@ void Widget::handlePointer(const PointerEvent &event)
 
     if (m_currentState == State::CIRCLING) {
         if (phase == Phase::Move) {
-            continueCircling(mousePos);
+            m_circleTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            stopCircling(mousePos);
+            m_circleTool.release(toolEvent);
             setPreviousTool();
             return;
         }
@@ -566,11 +552,11 @@ void Widget::handlePointer(const PointerEvent &event)
 
     if (m_currentState == State::RECTING) {
         if (phase == Phase::Move) {
-            continueRecting(mousePos);
+            m_rectTool.move(toolEvent);
             return;
         }
         if (phase == Phase::Release) {
-            stopRecting(mousePos);
+            m_rectTool.release(toolEvent);
             setPreviousTool();
             return;
         }
@@ -584,15 +570,15 @@ void Widget::handlePointer(const PointerEvent &event)
                     return;
                 }
                 if (m_currentTool == Tool::RULER) {
-                    startRuling(mousePos);
+                    m_rulerTool.press(toolEvent);
                     return;
                 }
                 if (m_currentTool == Tool::CIRCLE) {
-                    startCircling(mousePos);
+                    m_circleTool.press(toolEvent);
                     return;
                 }
                 if (m_currentTool == Tool::RECT) {
-                    startRecting(mousePos);
+                    m_rectTool.press(toolEvent);
                     return;
                 }
                 if (m_currentTool == Tool::ERASER) {
@@ -811,269 +797,12 @@ void Widget::letGoSelection()
     }
 }
 
-QPointF Widget::pagePosToGrid(QPointF pagePos)
+QPointF Widget::pagePosToGrid(QPointF pagePos) const
 {
     QPointF pagePosOnGrid;
     pagePosOnGrid.setX(round(pagePos.x() / (m_gridWidth / 2.0)) * (m_gridWidth / 2.0));
     pagePosOnGrid.setY(round(pagePos.y() / (m_gridWidth / 2.0)) * (m_gridWidth / 2.0));
     return pagePosOnGrid;
-}
-
-void Widget::startRuling(QPointF mousePos)
-{
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-
-    if (m_snapToGrid) {
-        pagePos = pagePosToGrid(pagePos);
-    }
-    m_drawingOnPage = pageNum;
-    pagePos = limitToDrawingPage(pagePos); // shapes stay whole on their page
-
-    QInkDoc::Stroke newStroke;
-    newStroke.pattern = m_currentPattern;
-    newStroke.points.append(pagePos);
-    newStroke.pressures.append(1);
-    newStroke.penWidth = m_currentPenWidth;
-    newStroke.color = m_currentColor;
-    m_currentStroke = newStroke;
-    m_currentState = State::RULING;
-
-    m_previousMousePos = mousePos;
-    m_firstMousePos = mousePos;
-
-    m_currentPageOverlay = m_renderer.emptyOverlay(m_drawingOnPage);
-}
-
-void Widget::continueRuling(QPointF mousePos)
-{
-    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
-    QPointF previousPagePos = pageLayout().toPage(m_previousMousePos, m_drawingOnPage);
-
-    if (m_snapToGrid) {
-        pagePos = pagePosToGrid(pagePos);
-        previousPagePos = pagePosToGrid(previousPagePos);
-    }
-    pagePos = rulerEnd(m_currentStroke.points.first(), pagePos);
-
-    QPointF oldPagePos = pagePos;
-
-    if (m_currentStroke.points.length() > 1) {
-        oldPagePos = m_currentStroke.points.at(1);
-        m_currentStroke.points.removeAt(1);
-        m_currentStroke.pressures.removeAt(1);
-    }
-
-    m_currentStroke.points.append(pagePos);
-    m_currentStroke.pressures.append(1);
-
-    QPainter painter;
-    painter.begin(&m_currentPageOverlay);
-#if !(defined(_WIN32) || defined(_WIN64)) // turn off antialiasing on windows to speed up drawing
-    painter.setRenderHints(PageRenderer::RenderHints);
-#endif
-
-    m_currentPageOverlay.fill(Qt::transparent);
-    m_currentStroke.paint(painter, m_zoom);
-
-    update();
-
-    m_previousMousePos = mousePos;
-}
-
-void Widget::stopRuling(QPointF mousePos)
-{
-    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
-
-    if (m_snapToGrid) {
-        pagePos = pagePosToGrid(pagePos);
-    }
-    pagePos = rulerEnd(m_currentStroke.points.first(), pagePos);
-
-    if (m_currentStroke.points.length() > 1) {
-        m_currentStroke.points.removeAt(1);
-        m_currentStroke.pressures.removeAt(1);
-    }
-
-    m_currentStroke.points.append(pagePos);
-    m_currentStroke.pressures.append(1);
-
-    AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
-    m_editor.undoStack().push(addCommand);
-
-    m_currentState = State::IDLE;
-
-    QTransform scaleTrans;
-    scaleTrans = scaleTrans.scale(m_zoom, m_zoom);
-
-    QRect clipRect = scaleTrans.mapRect(m_currentStroke.points.boundingRect()).toRect();
-    int clipRad = static_cast<int>(m_zoom * m_currentPenWidth / 2) + 2;
-    clipRect = clipRect.normalized().adjusted(-clipRad, -clipRad, clipRad, clipRad);
-    m_renderer.renderRegion(m_drawingOnPage, clipRect, renderSettings());
-    update();
-}
-
-void Widget::startCircling(QPointF mousePos)
-{
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-
-    QInkDoc::Stroke newStroke;
-    newStroke.pattern = m_currentPattern;
-    newStroke.penWidth = m_currentPenWidth;
-    newStroke.color = m_currentColor;
-    m_currentStroke = newStroke;
-    m_currentState = State::CIRCLING;
-
-    m_previousMousePos = mousePos;
-    m_firstMousePos = mousePos;
-    m_drawingOnPage = pageNum;
-
-    m_currentPageOverlay = m_renderer.emptyOverlay(m_drawingOnPage);
-}
-
-void Widget::continueCircling(QPointF mousePos)
-{
-    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
-    QPointF firstPagePos = pageLayout().toPage(m_firstMousePos, m_drawingOnPage);
-
-    if (m_snapToGrid) {
-        pagePos = pagePosToGrid(pagePos);
-        firstPagePos = pagePosToGrid(firstPagePos);
-    }
-
-    QInkDoc::Stroke oldStroke = m_currentStroke;
-
-    m_currentStroke.points.clear();
-    m_currentStroke.pressures.clear();
-
-    // The circle stays whole on its page: its center is on the page, and its radius stops where the
-    // circle touches the page edge.
-    firstPagePos = limitToDrawingPage(firstPagePos);
-    const QRectF page = drawingPageRect();
-    const qreal maxRadius =
-        std::min({firstPagePos.x() - page.left(), page.right() - firstPagePos.x(), firstPagePos.y() - page.top(), page.bottom() - firstPagePos.y()});
-    qreal radius = std::min(QLineF(firstPagePos, pagePos).length(), maxRadius);
-    qreal phi0 = QLineF(firstPagePos, pagePos).angle() * M_PI / 180.0;
-
-    int N = 100;
-    for (int i = 0; i <= N; ++i) {
-        qreal phi = phi0 + i * (2.0 * M_PI / N);
-        qreal x = firstPagePos.x() + radius * cos(phi);
-        qreal y = firstPagePos.y() - radius * sin(phi);
-        m_currentStroke.points.append(QPointF(x, y));
-        m_currentStroke.pressures.append(1.0);
-    }
-
-    QPainter painter;
-    painter.begin(&m_currentPageOverlay);
-#if !(defined(_WIN32) || defined(_WIN64)) // turn off antialiasing on windows to speed up drawing
-    painter.setRenderHints(PageRenderer::RenderHints);
-#endif
-
-    m_currentPageOverlay.fill(Qt::transparent);
-    m_currentStroke.paint(painter, m_zoom);
-
-    update();
-
-    m_previousMousePos = mousePos;
-}
-
-void Widget::stopCircling(QPointF mousePos)
-{
-    continueCircling(mousePos);
-
-    AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
-    m_editor.undoStack().push(addCommand);
-
-    m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, false);
-
-    m_currentState = State::IDLE;
-
-    update();
-}
-
-void Widget::startRecting(QPointF mousePos)
-{
-    m_editor.document().setDocumentChanged(true);
-    emit modified();
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-
-    QInkDoc::Stroke newStroke;
-    newStroke.pattern = m_currentPattern;
-    newStroke.penWidth = m_currentPenWidth;
-    newStroke.color = m_currentColor;
-    m_currentStroke = newStroke;
-    m_currentState = State::RECTING;
-
-    m_previousMousePos = mousePos;
-    m_firstMousePos = mousePos;
-    m_drawingOnPage = pageNum;
-
-    m_currentPageOverlay = m_renderer.emptyOverlay(m_drawingOnPage);
-}
-
-void Widget::continueRecting(QPointF mousePos)
-{
-    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
-    QPointF firstPagePos = pageLayout().toPage(m_firstMousePos, m_drawingOnPage);
-
-    if (m_snapToGrid) {
-        pagePos = pagePosToGrid(pagePos);
-        firstPagePos = pagePosToGrid(firstPagePos);
-    }
-
-    QInkDoc::Stroke oldStroke = m_currentStroke;
-
-    m_currentStroke.points.clear();
-    m_currentStroke.pressures.clear();
-
-    // The rectangle stays whole on its page: its corners stop at the page edge.
-    firstPagePos = limitToDrawingPage(firstPagePos);
-    pagePos = limitToDrawingPage(pagePos);
-
-    m_currentStroke.points.append(QPointF(firstPagePos.x(), firstPagePos.y()));
-    m_currentStroke.points.append(QPointF(firstPagePos.x(), pagePos.y()));
-    m_currentStroke.points.append(QPointF(pagePos.x(), pagePos.y()));
-    m_currentStroke.points.append(QPointF(pagePos.x(), firstPagePos.y()));
-    m_currentStroke.points.append(QPointF(firstPagePos.x(), firstPagePos.y()));
-
-    for (int i = 0; i < 5; i++) {
-        m_currentStroke.pressures.append(1.0);
-    }
-
-    QPainter painter;
-    painter.begin(&m_currentPageOverlay);
-#if !(defined(_WIN32) || defined(_WIN64)) // turn off antialiasing on windows to speed up drawing
-    painter.setRenderHints(PageRenderer::RenderHints);
-#endif
-
-    m_currentPageOverlay.fill(Qt::transparent);
-    m_currentStroke.paint(painter, m_zoom);
-
-    update();
-
-    m_previousMousePos = mousePos;
-}
-
-void Widget::stopRecting(QPointF mousePos)
-{
-    continueRecting(mousePos);
-
-    AddElementCommand *addCommand = new AddElementCommand(&m_editor, m_drawingOnPage, m_currentStroke.clone());
-    m_editor.undoStack().push(addCommand);
-
-    m_renderer.paintStroke(m_drawingOnPage, m_currentStroke, m_zoom, false);
-
-    m_currentState = State::IDLE;
-
-    update();
 }
 
 void Widget::startTexting(QPointF mousePos)
@@ -1220,21 +949,6 @@ QRectF Widget::pageBounds(size_t pageNum) const
     return QRectF(0.0, 0.0, page.width(), page.height());
 }
 
-QPointF Widget::limitToDrawingPage(QPointF pagePos) const
-{
-    const QRectF rect = drawingPageRect();
-    return QPointF(std::clamp(pagePos.x(), rect.left(), rect.right()), std::clamp(pagePos.y(), rect.top(), rect.bottom()));
-}
-
-QPointF Widget::rulerEnd(QPointF start, QPointF pagePos) const
-{
-    const auto onPage = clipLine(start, pagePos, drawingPageRect());
-    if (!onPage) {
-        return start;
-    }
-    return limitToDrawingPage(start + onPage->second * (pagePos - start));
-}
-
 bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)
 {
     // The pages this pen move can reach: those under its ends, the ones between them, and the one
@@ -1246,7 +960,7 @@ bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)
 
     std::optional<std::pair<size_t, qreal>> entered; // the page entered first, and where
     for (size_t pageNum = first; pageNum <= last; ++pageNum) {
-        const auto onPage = clipLine(pageLayout().toPage(fromMousePos, pageNum), pageLayout().toPage(toMousePos, pageNum), pageBounds(pageNum));
+        const auto onPage = QInk::clipLine(pageLayout().toPage(fromMousePos, pageNum), pageLayout().toPage(toMousePos, pageNum), pageBounds(pageNum));
         if (onPage && onPage->first < onPage->second && (!entered || onPage->first < entered->second)) {
             entered = std::make_pair(pageNum, onPage->first);
         }
@@ -1293,7 +1007,7 @@ void Widget::continueDrawing(QPointF mousePos, qreal pressure)
     const QPointF from = pageLayout().toPage(m_previousMousePos, m_drawingOnPage);
     const QPointF to = pageLayout().toPage(mousePos, m_drawingOnPage);
     const QRectF pageRect = drawingPageRect();
-    const auto onPage = clipLine(from, to, pageRect);
+    const auto onPage = QInk::clipLine(from, to, pageRect);
 
     // Coming back only counts if the move really crosses into the page, not just touches its edge.
     if (onPage && (m_penOnDrawingPage || onPage->first < onPage->second)) {
@@ -1676,7 +1390,7 @@ bool Widget::showingGrid()
     return m_showGrid;
 }
 
-bool Widget::snappingToGrid()
+bool Widget::snappingToGrid() const
 {
     return m_snapToGrid;
 }
@@ -1937,11 +1651,26 @@ void Widget::setCurrentState(State newState)
 {
     qCDebug(lcUi) << "State changes from" << static_cast<int>(m_currentState) << "to" << static_cast<int>(newState);
     m_currentState = newState;
-    if (m_currentState == State::IDLE || m_currentState == State::SELECTED) {
+    switch (m_currentState) {
+    case State::IDLE:
+    case State::SELECTED:
         updateAllDirtyBuffers();
         m_updateDirtyTimer->stop();
-    } else {
+        break;
+    case State::TEXTING:
+    case State::MOVING_SELECTION:
+    case State::RESIZING_SELECTION:
+    case State::ROTATING_SELECTION:
+        // Their edits make regions of the pages dirty as the pen moves.
         m_updateDirtyTimer->start();
+        break;
+    case State::DRAWING:
+    case State::RULING:
+    case State::CIRCLING:
+    case State::RECTING:
+    case State::SELECTING:
+        // These paint what they draw themselves, and edit the document only when they end.
+        break;
     }
 }
 

@@ -5,7 +5,11 @@
 #define GEOMETRY_H
 
 #include <QPolygonF>
+#include <QRectF>
 #include <QTransform>
+
+#include <optional>
+#include <utility>
 
 namespace QInk
 {
@@ -16,6 +20,11 @@ bool polygonIsClockwise(const QPolygonF &polygon);
 // True if a segment of the open line crosses an edge of the closed polygon, including
 // the edge from the polygon's last point back to its first.
 bool polygonLinesIntersect(const QPolygonF &line, const QPolygonF &polygon);
+
+// The part of the line from `from` to `to` that lies in `rect`, given as the fractions t0 <= t1 of
+// the way from `from` to `to` where it enters and leaves the rectangle (Liang-Barsky clipping),
+// or nothing if the line misses the rectangle.
+std::optional<std::pair<qreal, qreal>> clipLine(QPointF from, QPointF to, const QRectF &rect);
 
 QTransform reallyScaleTransform(QTransform transform, qreal factor);
 

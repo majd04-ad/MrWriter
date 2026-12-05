@@ -6,6 +6,9 @@
 #include <QLineF>
 #include <QRgb>
 
+#include <algorithm>
+#include <array>
+
 /*
  * The coordinate system:
  *
@@ -155,4 +158,29 @@ bool QInk::hasTransparancy(const QImage &image)
         }
     }
     return useAlpha;
+}
+
+std::optional<std::pair<qreal, qreal>> QInk::clipLine(QPointF from, QPointF to, const QRectF &rect)
+{
+    const qreal dx = to.x() - from.x();
+    const qreal dy = to.y() - from.y();
+    const std::array<qreal, 4> p = {-dx, dx, -dy, dy};
+    const std::array<qreal, 4> q = {from.x() - rect.left(), rect.right() - from.x(), from.y() - rect.top(), rect.bottom() - from.y()};
+    qreal t0 = 0.0;
+    qreal t1 = 1.0;
+    for (size_t i = 0; i < p.size(); ++i) {
+        if (p[i] == 0.0) {
+            if (q[i] < 0.0) {
+                return std::nullopt; // parallel to this edge and outside it
+            }
+        } else if (p[i] < 0.0) {
+            t0 = std::max(t0, q[i] / p[i]);
+        } else {
+            t1 = std::min(t1, q[i] / p[i]);
+        }
+    }
+    if (t0 > t1) {
+        return std::nullopt;
+    }
+    return std::pair{t0, t1};
 }

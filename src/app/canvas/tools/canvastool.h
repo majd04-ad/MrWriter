@@ -8,14 +8,42 @@
 #include "core/editing/editor.h"
 #include "core/view/pagelayout.h"
 
+#include <QColor>
+#include <QFont>
 #include <QPoint>
 #include <QPointF>
+#include <QVector>
+
+class QPainter;
+
+// What the canvas is doing: a gesture going on, the text editor open, or a selection shown.
+enum class CanvasState {
+    IDLE,
+    DRAWING,
+    RULING,
+    CIRCLING,
+    RECTING,
+    TEXTING,
+    SELECTING,
+    SELECTED,
+    MOVING_SELECTION,
+    RESIZING_SELECTION,
+    ROTATING_SELECTION
+};
 
 // A pen, eraser end or mouse position as a tool gets it.
 struct ToolEvent {
     QPointF pos; // on the canvas
     qreal pressure = 1.0; // the pen's pressure as a factor of the pen width; 1 for the mouse
     Qt::KeyboardModifiers modifiers;
+};
+
+// How new strokes and text look, as chosen in the main window.
+struct PenStyle {
+    QColor color;
+    qreal width = 0.0;
+    QVector<qreal> pattern;
+    QFont font;
 };
 
 // What a tool may use of the canvas it works on. The canvas implements it.
@@ -25,7 +53,17 @@ public:
     virtual QInkDoc::Editor &editor() = 0;
     virtual QInkDoc::PageLayout pageLayout() const = 0;
     virtual qreal zoom() const = 0;
+    virtual PageRenderer &renderer() = 0;
     virtual PageRenderer::Settings renderSettings() const = 0;
+    virtual PenStyle penStyle() const = 0;
+    virtual bool snappingToGrid() const = 0;
+    // A page position moved to the nearest point of the grid: corners and middles of its squares.
+    virtual QPointF pagePosToGrid(QPointF pagePos) const = 0;
+    // The canvas paints and updates its buffers by its state.
+    virtual void setCurrentState(CanvasState state) = 0;
+
+    // Repaints the canvas.
+    virtual void updateCanvas() = 0;
 
     // Renders the page regions that edits made dirty, and shows them.
     virtual void renderDirtyPages() = 0;
@@ -48,6 +86,16 @@ public:
     virtual void press(const ToolEvent &event) = 0;
     virtual void move(const ToolEvent &event) = 0;
     virtual void release(const ToolEvent &event) = 0;
+
+    // Paints what the tool shows over a page while it works, such as a shape being dragged out.
+    // target is where the page is painted on the canvas, and source the same in buffer pixels.
+    virtual void paintOverPage(QPainter &painter, size_t pageNum, const QRectF &target, const QRectF &source) const
+    {
+        Q_UNUSED(painter)
+        Q_UNUSED(pageNum)
+        Q_UNUSED(target)
+        Q_UNUSED(source)
+    }
 };
 
 #endif // CANVASTOOL_H

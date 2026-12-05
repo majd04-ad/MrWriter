@@ -19,6 +19,7 @@
 #include "app/canvas/tools/canvastool.h"
 #include "app/canvas/tools/erasertool.h"
 #include "app/canvas/tools/handtool.h"
+#include "app/canvas/tools/shapetool.h"
 #include "app/input/pointerinput.h"
 #include "core/editing/editor.h"
 #include "core/formats/qinkdoc.h"
@@ -49,19 +50,7 @@ public:
         RECT_SELECT,
         HAND
     };
-    enum class State {
-        IDLE,
-        DRAWING,
-        RULING,
-        CIRCLING,
-        RECTING,
-        TEXTING,
-        SELECTING,
-        SELECTED,
-        MOVING_SELECTION,
-        RESIZING_SELECTION,
-        ROTATING_SELECTION
-    };
+    using State = CanvasState;
     enum class Cursor {
         PENCIL,
         DOT
@@ -119,7 +108,7 @@ public:
     QRect getWidgetGeometry() const;
     size_t currentPage() const;
 
-    void setCurrentState(State newState);
+    void setCurrentState(State newState) override;
     State currentState();
 
     void setCurrentFont(QFont font);
@@ -142,7 +131,7 @@ public:
     void toggleSnapToGrid();
 
     bool showingGrid();
-    bool snappingToGrid();
+    bool snappingToGrid() const override;
 
     void rotateSelection(qreal angle);
 
@@ -256,6 +245,9 @@ private:
     PageRenderer::Settings renderSettings() const override;
 
     // ToolHost
+    PageRenderer &renderer() override;
+    PenStyle penStyle() const override;
+    void updateCanvas() override;
     void renderDirtyPages() override;
     void scrollBy(QPoint delta) override;
     void documentModified() override;
@@ -268,32 +260,16 @@ private:
     // Pastes copies of elements in the middle of the view, as the selection.
     void pasteSelection(const QInkDoc::Selection &elements);
 
-    QPointF pagePosToGrid(QPointF pagePos);
+    QPointF pagePosToGrid(QPointF pagePos) const override;
 
     void startDrawing(QPointF mousePos, qreal pressure);
     void continueDrawing(QPointF mousePos, qreal pressure);
     void stopDrawing(QPointF mousePos, qreal pressure);
     QRectF drawingPageRect() const;
     QRectF pageBounds(size_t pageNum) const;
-    // Ruler lines, circles and rectangles stay whole on the page they are drawn on: a position off
-    // the page moves to the nearest point on it, and a ruler line ends where it meets the edge.
-    QPointF limitToDrawingPage(QPointF pagePos) const;
-    QPointF rulerEnd(QPointF start, QPointF pagePos) const;
     bool chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos);
     void startStrokePart(QPointF pagePos, qreal pressure);
     void finishStrokePart();
-
-    void startRuling(QPointF mousePos);
-    void continueRuling(QPointF mousePos);
-    void stopRuling(QPointF mousePos);
-
-    void startCircling(QPointF mousePos);
-    void continueCircling(QPointF mousePos);
-    void stopCircling(QPointF mousePos);
-
-    void startRecting(QPointF mousePos);
-    void continueRecting(QPointF mousePos);
-    void stopRecting(QPointF mousePos);
 
     void startTexting(QPointF mousePos);
     void stopTexting(QPointF mousePos);
@@ -333,7 +309,6 @@ private slots:
 private:
     QInkDoc::Editor m_editor;
     PageRenderer m_renderer; // renders m_editor's document: declared after it
-    QPixmap m_currentPageOverlay;
 
     QColor m_currentColor;
     qreal m_currentPenWidth;
@@ -403,6 +378,9 @@ private:
     HandTool m_handTool{*this};
     EraserTool m_eraserTool{*this, EraserTool::Mode::Cut};
     EraserTool m_strokeEraserTool{*this, EraserTool::Mode::WholeStrokes};
+    ShapeTool m_rulerTool{*this, ShapeTool::Shape::Line};
+    ShapeTool m_circleTool{*this, ShapeTool::Shape::Circle};
+    ShapeTool m_rectTool{*this, ShapeTool::Shape::Rectangle};
 };
 
 #endif // WIDGET_H
