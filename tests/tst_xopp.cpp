@@ -4,12 +4,12 @@
 // Tests for importing and exporting Xournal++ documents (.xopp). The documents here are written
 // the way Xournal++ 1.3's SaveHandler writes them.
 
-#include "xopp.h"
+#include "core/formats/xopp.h"
 
-#include "gzip.h"
-#include "image.h"
-#include "stroke.h"
-#include "text.h"
+#include "core/formats/gzip.h"
+#include "core/model/image.h"
+#include "core/model/stroke.h"
+#include "core/model/text.h"
 #include "version.h"
 
 #include <QBuffer>

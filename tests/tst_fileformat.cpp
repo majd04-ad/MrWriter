@@ -5,12 +5,12 @@
 // documents, save/load round trips for .qink, and loading .xoj. They pin the current
 // behavior so that later changes cannot silently break existing documents.
 
-#include "document.h"
-#include "gzip.h"
-#include "image.h"
-#include "stroke.h"
-#include "text.h"
-#include "tools.h"
+#include "core/formats/gzip.h"
+#include "core/geometry.h"
+#include "core/model/document.h"
+#include "core/model/image.h"
+#include "core/model/stroke.h"
+#include "core/model/text.h"
 #include "version.h"
 
 #include <QFile>

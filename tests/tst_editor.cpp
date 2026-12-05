@@ -4,12 +4,12 @@
 // Tests for the editing model: the document, the selection and the undo history that the undo
 // commands work on, without a canvas. tst_commands checks the same commands on a real canvas.
 
-#include "commands.h"
-#include "editor.h"
-#include "qinkdoc.h"
-#include "selection.h"
-#include "stroke.h"
-#include "text.h"
+#include "core/editing/commands.h"
+#include "core/editing/editor.h"
+#include "core/formats/qinkdoc.h"
+#include "core/model/selection.h"
+#include "core/model/stroke.h"
+#include "core/model/text.h"
 #include <QSignalSpy>
 #include <QTest>
 

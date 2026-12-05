@@ -31,13 +31,16 @@ QT_QPA_PLATFORM=wayland ./build/bin/qink
 QT_SCALE_FACTOR=1.25 QT_QPA_PLATFORM=wayland ./build/bin/qink
 
 # Format C++ files (KDE style from .clang-format)
-clang-format -i src/*.cpp src/*.h tests/*.cpp
+clang-format -i $(git ls-files 'src/*.cpp' 'src/*.h' 'tests/*.cpp')
 ```
 
 ---
 
-## 3. Repository Layout
-- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `qinkdoc`, `xopp`, `tools`, `gzip`), the editing model (`editor`: document, selection and undo stack) with its undo `commands`, plus the `logging` categories, builds as the `QInkCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, tablet input) builds as the `QInkApp` static library, which the `qink` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
+##- `src/` — The C++ sources, in two halves that build as two static libraries. Project headers are included by their path from `src/` (`#include "core/model/stroke.h"`).
+  - `core/` — The `QInkCore` library, without widgets (Qt Core and Gui only): the document model in `model/` (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`), the file formats in `formats/` (`qinkdoc`, `xopp`, `gzip`), the editing model in `editing/` (`editor`: document, selection and undo stack, with its undo `commands`), plus polygon helpers (`geometry`) and the `logging` categories. Nothing in `core/` includes anything from `app/`.
+  - `app/` — The `QInkApp` library: the canvas in `canvas/` (`widget`), tablet input in `input/` (`tabletapplication`, `penproximity`), windows and dialogs in `ui/` (`mainwindow`, `quickmenu`, `colorbutton`, the page and settings dialogs), and the settings file (`appsettings`).
+  - `main.cpp` and `version.h` (read by CMake, the release workflow and the PKGBUILD) stay at the top. The `qink` executable is `main.cpp` and the resources, linked with `QInkApp`. Binaries go to `build/bin/`.
+s go to `build/bin/`.
 - `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`, made from `sources/qink-dark.svg` by `sources/make_app_icons.py`), the freedesktop `.desktop` file and MIME type, macOS `Info.plist`, and in `sources/` the QInk icon SVGs (dark is the app icon, light is kept unused) and the toolbar icons' Illustrator/Inkscape sources.
 - `docs/` — The user manual (`QInkDoc.md`, rendered to the bundled `QInkDoc.html` by `make_doc.sh`), the line-based file format notes, and Architecture Decision Records (`docs/adr/`).
 - `tests/` — Headless `Qt6::Test` unit tests run by `ctest` on the `offscreen` platform: file formats and PDF export (`tst_fileformat`), Xournal++ import and export (`tst_xopp`), the document model (`tst_model`), the editing model and undo commands without a canvas (`tst_editor`), the undo commands and main window on a real `Widget` (`tst_commands`), and settings (`tst_settings`); sample documents in `tests/data/`.

@@ -3,15 +3,15 @@
 
 // Tests for the document model as it behaves today: page element bookkeeping,
 // lasso selection, element geometry, the selection object and the geometry
-// helpers in tools.h. Like the file format tests, they pin current behavior.
+// helpers in geometry.h. Like the file format tests, they pin current behavior.
 
-#include "image.h"
-#include "page.h"
-#include "qinkdoc.h"
-#include "selection.h"
-#include "stroke.h"
-#include "text.h"
-#include "tools.h"
+#include "core/formats/qinkdoc.h"
+#include "core/geometry.h"
+#include "core/model/image.h"
+#include "core/model/page.h"
+#include "core/model/selection.h"
+#include "core/model/stroke.h"
+#include "core/model/text.h"
 
 #include <QImage>
 #include <QPainter>

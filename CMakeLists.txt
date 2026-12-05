@@ -89,34 +89,34 @@ endfunction()
 # and the .qink/.xoj/.xopp/PDF file formats.
 # A static library so that the application and the unit tests share the same code.
 add_library(QInkCore STATIC
-    src/commands.cpp
-    src/commands.h
-    src/document.cpp
-    src/document.h
-    src/editor.cpp
-    src/editor.h
-    src/element.cpp
-    src/element.h
-    src/gzip.cpp
-    src/gzip.h
-    src/image.cpp
-    src/image.h
-    src/logging.cpp
-    src/logging.h
-    src/qinkdoc.cpp
-    src/qinkdoc.h
-    src/page.cpp
-    src/page.h
-    src/selection.cpp
-    src/selection.h
-    src/stroke.cpp
-    src/stroke.h
-    src/text.cpp
-    src/text.h
-    src/tools.cpp
-    src/tools.h
-    src/xopp.cpp
-    src/xopp.h
+    src/core/editing/commands.cpp
+    src/core/editing/commands.h
+    src/core/editing/editor.cpp
+    src/core/editing/editor.h
+    src/core/formats/gzip.cpp
+    src/core/formats/gzip.h
+    src/core/formats/qinkdoc.cpp
+    src/core/formats/qinkdoc.h
+    src/core/formats/xopp.cpp
+    src/core/formats/xopp.h
+    src/core/geometry.cpp
+    src/core/geometry.h
+    src/core/logging.cpp
+    src/core/logging.h
+    src/core/model/document.cpp
+    src/core/model/document.h
+    src/core/model/element.cpp
+    src/core/model/element.h
+    src/core/model/image.cpp
+    src/core/model/image.h
+    src/core/model/page.cpp
+    src/core/model/page.h
+    src/core/model/selection.cpp
+    src/core/model/selection.h
+    src/core/model/stroke.cpp
+    src/core/model/stroke.h
+    src/core/model/text.cpp
+    src/core/model/text.h
     src/version.h
     )
 target_include_directories(QInkCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -126,26 +126,26 @@ qink_target_defaults(QInkCore)
 # Application: widgets, input handling and dialogs. Everything but
 # main() and the resources is a static library, so that tests can use the widgets.
 add_library(QInkApp STATIC
-    src/appsettings.cpp
-    src/appsettings.h
-    src/colorbutton.cpp
-    src/colorbutton.h
-    src/mainwindow.cpp
-    src/mainwindow.h
-    src/pagesettingsdialog.cpp
-    src/pagesettingsdialog.h
-    src/penproximity.cpp
-    src/penproximity.h
-    src/quickmenu.cpp
-    src/quickmenu.h
-    src/quickmenu.ui
-    src/settingsdialog.cpp
-    src/settingsdialog.h
-    src/settingsdialog.ui
-    src/tabletapplication.cpp
-    src/tabletapplication.h
-    src/widget.cpp
-    src/widget.h
+    src/app/appsettings.cpp
+    src/app/appsettings.h
+    src/app/canvas/widget.cpp
+    src/app/canvas/widget.h
+    src/app/input/penproximity.cpp
+    src/app/input/penproximity.h
+    src/app/input/tabletapplication.cpp
+    src/app/input/tabletapplication.h
+    src/app/ui/colorbutton.cpp
+    src/app/ui/colorbutton.h
+    src/app/ui/mainwindow.cpp
+    src/app/ui/mainwindow.h
+    src/app/ui/pagesettingsdialog.cpp
+    src/app/ui/pagesettingsdialog.h
+    src/app/ui/quickmenu.cpp
+    src/app/ui/quickmenu.h
+    src/app/ui/quickmenu.ui
+    src/app/ui/settingsdialog.cpp
+    src/app/ui/settingsdialog.h
+    src/app/ui/settingsdialog.ui
     )
 target_link_libraries(QInkApp PUBLIC QInkCore Qt6::Widgets Qt6::Core Qt6::Gui)
 qink_target_defaults(QInkApp)

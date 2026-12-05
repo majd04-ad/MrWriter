@@ -4,7 +4,7 @@
 // Tests for where QInk keeps its settings, and for moving the settings of MrWriter (this
 // project's earlier name) and of upstream MrWriter there. Test mode puts every settings file in a qttest folder, never the real ones.
 
-#include "appsettings.h"
+#include "app/appsettings.h"
 
 #include <QDir>
 #include <QFile>

@@ -5,11 +5,11 @@
 // touch, sent to a real main window so that its tools, quick menu and touch handling are wired as
 // in the application.
 
-#include "mainwindow.h"
-#include "quickmenu.h"
-#include "stroke.h"
-#include "text.h"
-#include "widget.h"
+#include "app/canvas/widget.h"
+#include "app/ui/mainwindow.h"
+#include "app/ui/quickmenu.h"
+#include "core/model/stroke.h"
+#include "core/model/text.h"
 #include <QApplication>
 #include <QPlainTextEdit>
 #include <QPointingDevice>

@@ -6,15 +6,15 @@
 // canvas shows (its state, page buffers and size) is checked too. tst_editor checks the commands
 // on an editor alone.
 
-#include "commands.h"
-#include "mainwindow.h"
-#include "qinkdoc.h"
-#include "quickmenu.h"
-#include "selection.h"
-#include "stroke.h"
-#include "text.h"
-#include "widget.h"
-#include "xopp.h"
+#include "app/canvas/widget.h"
+#include "app/ui/mainwindow.h"
+#include "app/ui/quickmenu.h"
+#include "core/editing/commands.h"
+#include "core/formats/qinkdoc.h"
+#include "core/formats/xopp.h"
+#include "core/model/selection.h"
+#include "core/model/stroke.h"
+#include "core/model/text.h"
 
 #include <QApplication>
 #include <QFile>
