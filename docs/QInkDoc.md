@@ -26,6 +26,10 @@ You can find the newest version at [QInk](https://github.com/majd04-ad/qink)
 | <img src="../artwork/images/rectSelectIcon_48.png" width="32" alt="Rectangular Select"> | Rectangular Select | Select with a rectangle. Drag to the right to select only what lies wholly inside it, or to the left to also select what it touches. |
 | <img src="../artwork/images/handIcon.png" width="32" alt="Hand"> | Hand | Move the document around. |
 
+**Pen buttons**
+
+Turn the pen around to erase with its eraser end, and hold the pen's middle button (or the mouse's) to move the document around as with the Hand. Each lends its tool only while it is down: the toolbar and the cursor show the Eraser or the Hand, and when you lift the pen or let go of the button, the tool you had chosen comes back. The pen's other button (or the right mouse button) opens the quick menu where the pen is.
+
 ## Keyboard shortcuts
 
 QInk makes heavy use of keyboard shortcuts; these tables list all of them. On macOS, press <kbd>Cmd</kbd> where they say <kbd>Ctrl</kbd>.
