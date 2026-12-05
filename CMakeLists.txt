@@ -154,6 +154,9 @@ set(SOURCES
     artwork/myresource.qrc
     src/main.cpp
     )
+if (WIN32)
+  list(APPEND SOURCES artwork/windows/QInk.rc)
+endif()
 
 # The application: qink on Linux, as commands are named there; QInk.app and QInk.exe elsewhere.
 if (APPLE)
@@ -179,11 +182,19 @@ target_link_libraries(qink PRIVATE QInkApp)
 qink_target_defaults(qink)
 
 # Installation: the application, and on Linux its desktop entry, icon and file type, all named by
-# its app ID.
+# its app ID. On Windows QInk.exe goes into the top of the installation folder, as Windows
+# applications are laid out, with the compiler's runtime libraries next to it.
 include(GNUInstallDirs)
+if (WIN32)
+  set(qink_bindir .)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${qink_bindir})
+  include(InstallRequiredSystemLibraries)
+else()
+  set(qink_bindir ${CMAKE_INSTALL_BINDIR})
+endif()
 install(TARGETS qink
     BUNDLE DESTINATION .
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    RUNTIME DESTINATION ${qink_bindir})
 if (UNIX AND NOT APPLE)
   set(app_id io.github.majd04_ad.QInk)
   install(FILES artwork/${app_id}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
