@@ -16,9 +16,9 @@ TabletApplication::TabletApplication(int &argc, char **argv)
     // No organization name, so that QInk's folders are named after it alone (for example
     // ~/.config/QInk). Settings go through AppSettings.
     QCoreApplication::setApplicationName(QStringLiteral("QInk"));
-    // Names the desktop entry (artwork/MrWriter.desktop), which Wayland uses as the app ID to
-    // match windows to MrWriter's name and icon.
-    QGuiApplication::setDesktopFileName(QStringLiteral("MrWriter"));
+    // Names the desktop entry (artwork/io.github.majd04_ad.QInk.desktop), which Wayland uses as the
+    // app ID to match windows to QInk's name and icon.
+    QGuiApplication::setDesktopFileName(QStringLiteral("io.github.majd04_ad.QInk"));
     QCoreApplication::setApplicationVersion(QStringLiteral("%1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION));
     AppSettings::migrateFromMrWriter();
 }

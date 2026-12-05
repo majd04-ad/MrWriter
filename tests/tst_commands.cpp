@@ -864,7 +864,7 @@ void TestCommands::clipboardIsSharedBetweenWindows()
     QCOMPARE(snapshot(second.widget->m_clipboard), selected);
 }
 
-// A window closes under any QApplication, not only MrWriter's TabletApplication.
+// A window closes under any QApplication, not only QInk's TabletApplication.
 void TestCommands::windowCloses()
 {
     MainWindow window;

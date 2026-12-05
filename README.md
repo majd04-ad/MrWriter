@@ -38,7 +38,7 @@ Then build and run:
 ```sh
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-./build/bin/MrWriter
+./build/bin/qink
 ```
 
 ### macOS
@@ -48,7 +48,7 @@ Install Qt 6 with the [Qt online installer](https://www.qt.io/download-qt-instal
 ```sh
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x.y/macos
 cmake --build build
-open build/bin/MrWriter.app
+open build/bin/QInk.app
 ```
 
 With Homebrew's Qt, use `-DCMAKE_PREFIX_PATH="$(brew --prefix qt)"`.
@@ -61,7 +61,7 @@ Then, in a Developer PowerShell for Visual Studio 2022:
 ```powershell
 cmake -B build -DCMAKE_PREFIX_PATH=C:\Qt\6.x.y\msvc2022_64 -DCMAKE_TOOLCHAIN_FILE=C:\path\to\vcpkg\scripts\buildsystems\vcpkg.cmake
 cmake --build build --config Release
-build\bin\Release\MrWriter.exe
+build\bin\Release\QInk.exe
 ```
 
 ### Tests
@@ -74,15 +74,15 @@ With the Visual Studio generator, add `-C Release`.
 
 ### Debug output
 
-Debug builds can print what MrWriter does, by category: `mrwriter.document`, `mrwriter.elements`,
-`mrwriter.input` and `mrwriter.ui`. It is off by default; turn it on with `QT_LOGGING_RULES`:
+Debug builds can print what QInk does, by category: `qink.document`, `qink.elements`,
+`qink.input` and `qink.ui`. It is off by default; turn it on with `QT_LOGGING_RULES`:
 
 ```sh
-QT_LOGGING_RULES="mrwriter.*.debug=true" ./build/bin/MrWriter
+QT_LOGGING_RULES="qink.*.debug=true" ./build/bin/qink
 ```
 
-Messages go to the terminal only when MrWriter runs in one. Started another way, for example from
-the application menu, it logs to the systemd journal on Linux (`journalctl --user -t MrWriter`);
+Messages go to the terminal only when QInk runs in one. Started another way, for example from
+the application menu, it logs to the systemd journal on Linux (`journalctl --user -t qink`);
 `QT_FORCE_STDERR_LOGGING=1` sends them to standard error instead.
 
 ## Continuous integration

@@ -16,14 +16,14 @@ set(ver_patch ${CMAKE_MATCH_1})
 
 set(QINK_VERSION "${ver_major}.${ver_minor}.${ver_patch}")
 
-project(MrWriter VERSION ${QINK_VERSION})
+project(QInk VERSION ${QINK_VERSION})
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-message("                     -= MrWriter ${QINK_VERSION} =-")
+message("                     -=   QInk ${QINK_VERSION}   =-")
 message("0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0")
 message(",                       ....';;;,'..                       ,")
 message(",                 .:dOXWXOk0NMMMMMMWx..;'.                 ,")
@@ -74,7 +74,7 @@ if (CMAKE_BUILD_TYPE MATCHES Release)
   message("Release build")
 endif()
 
-# Compiler settings shared by every MrWriter target.
+# Compiler settings shared by every QInk target.
 function(qink_target_defaults target)
   if (NOT MSVC)
     target_compile_options(${target} PRIVATE -fPIC -Wall -Wextra -Wpedantic)
@@ -149,35 +149,42 @@ set(SOURCES
     src/main.cpp
     )
 
+# The application: qink on Linux, as commands are named there; QInk.app and QInk.exe elsewhere.
 if (APPLE)
   set(osx_icon "${CMAKE_SOURCE_DIR}/artwork/macos/MrWriter.icns")
   set_source_files_properties(${osx_icon} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
-  add_executable(MrWriter MACOSX_BUNDLE ${osx_icon} ${SOURCES})
-  set_target_properties(MrWriter PROPERTIES
+  add_executable(qink MACOSX_BUNDLE ${osx_icon} ${SOURCES})
+  set_target_properties(qink PROPERTIES
       BUNDLE True
       MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/artwork/macos/Info.plist
   )
 else()
-  add_executable(MrWriter ${SOURCES})
+  add_executable(qink ${SOURCES})
 endif()
 
+if (APPLE OR WIN32)
+  set_target_properties(qink PROPERTIES OUTPUT_NAME QInk)
+endif()
 if (WIN32)
-  set_target_properties(MrWriter PROPERTIES WIN32_EXECUTABLE true)
+  set_target_properties(qink PROPERTIES WIN32_EXECUTABLE true)
 endif()
 
-target_link_libraries(MrWriter PRIVATE QInkApp)
-qink_target_defaults(MrWriter)
+target_link_libraries(qink PRIVATE QInkApp)
+qink_target_defaults(qink)
 
-# Installation: the application, and on Linux its desktop entry and icon.
+# Installation: the application, and on Linux its desktop entry, icon and file type, all named by
+# its app ID.
 include(GNUInstallDirs)
-install(TARGETS MrWriter
+install(TARGETS qink
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if (UNIX AND NOT APPLE)
-  install(FILES artwork/MrWriter.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+  set(app_id io.github.majd04_ad.QInk)
+  install(FILES artwork/${app_id}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+  install(FILES artwork/${app_id}.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages)
   install(FILES artwork/icons/MrWriter128.png
       DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
-      RENAME MrWriter.png)
+      RENAME ${app_id}.png)
 endif()
 
 # Unit tests (Qt Test), run with ctest.

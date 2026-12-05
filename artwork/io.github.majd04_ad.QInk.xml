@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- QInk's own documents, for shared-mime-info: .qink, and .moj from before QInk was renamed from MrWriter. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-qink">
+    <comment>QInk document</comment>
+    <glob pattern="*.qink"/>
+    <glob pattern="*.moj"/>
+  </mime-type>
+</mime-info>

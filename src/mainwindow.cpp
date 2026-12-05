@@ -171,7 +171,7 @@ void MainWindow::createActions()
 
     exitAct = new QAction(tr("E&xit"), this);
     exitAct->setShortcuts(QKeySequence::Quit);
-    exitAct->setStatusTip(tr("Exit MrWriter"));
+    exitAct->setStatusTip(tr("Exit QInk"));
     connect(exitAct, &QAction::triggered, this, &MainWindow::exit);
     this->addAction(exitAct); // add to make shortcut work if menubar is hidden
 
@@ -1234,7 +1234,7 @@ void MainWindow::help()
     // version and works offline. One window, kept open next to the document while drawing.
     if (!m_helpDialog) {
         m_helpDialog = new QDialog(this);
-        m_helpDialog->setWindowTitle(tr("MrWriter Help"));
+        m_helpDialog->setWindowTitle(tr("QInk Help"));
         m_helpDialog->setAttribute(Qt::WA_DeleteOnClose);
         auto browser = new QTextBrowser(m_helpDialog);
         browser->setOpenExternalLinks(true);
@@ -1377,7 +1377,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->accept();
         saveMyGeometry();
         saveMyState();
-        // MrWriter's TabletApplication keeps a list of its windows (other applications, such as
+        // QInk's TabletApplication keeps a list of its windows (other applications, such as
         // the tests', don't).
         if (auto myApp = dynamic_cast<TabletApplication *>(qApp)) {
             myApp->mainWindows.removeOne(this);
@@ -1572,7 +1572,7 @@ void MainWindow::warnAboutNewerVersion()
 {
     QMessageBox::warning(this,
                          tr("Newer document version"),
-                         tr("This file was saved by a newer version of MrWriter. Parts of it may not be shown, "
+                         tr("This file was saved by a newer version of QInk. Parts of it may not be shown, "
                             "and saving it with this version may remove them."));
 }
 

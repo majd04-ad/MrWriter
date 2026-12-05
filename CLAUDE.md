@@ -25,10 +25,10 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 
 # Run natively on Wayland
-QT_QPA_PLATFORM=wayland ./build/bin/MrWriter
+QT_QPA_PLATFORM=wayland ./build/bin/qink
 
 # Run with fractional scale verification
-QT_SCALE_FACTOR=1.25 QT_QPA_PLATFORM=wayland ./build/bin/MrWriter
+QT_SCALE_FACTOR=1.25 QT_QPA_PLATFORM=wayland ./build/bin/qink
 
 # Format C++ files (KDE style from .clang-format)
 clang-format -i src/*.cpp src/*.h tests/*.cpp
