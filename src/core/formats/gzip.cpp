@@ -4,6 +4,8 @@
 
 #include "core/formats/gzip.h"
 
+#include <QSaveFile>
+
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -100,6 +102,19 @@ std::optional<QByteArray> gzipDecompress(const QByteArray &data)
         return std::nullopt;
     }
     return decompressed;
+}
+
+bool writeGzipFile(const QString &fileName, const QByteArray &data)
+{
+    const QByteArray compressed = gzipCompress(data);
+    if (compressed.isEmpty()) {
+        return false;
+    }
+    QSaveFile file(fileName);
+    // Where no file can be made next to it to write first, as in a folder that is read-only for
+    // all but this file, the file is written in place, as it always was.
+    file.setDirectWriteFallback(true);
+    return file.open(QIODevice::WriteOnly) && file.write(compressed) == compressed.size() && file.commit();
 }
 
 }

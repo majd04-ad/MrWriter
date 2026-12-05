@@ -4,6 +4,7 @@
 #include "core/model/image.h"
 #include "core/geometry.h"
 #include <QBuffer>
+#include <QImageReader>
 
 namespace QInkDoc
 {
@@ -29,13 +30,11 @@ void Image::paint(QPainter &painter, qreal zoom, bool last)
 
 void Image::toXml(QXmlStreamWriter &writer)
 {
-    QByteArray ba;
-    QBuffer buffer(&ba);
-    buffer.open(QIODevice::WriteOnly);
-    if (QInk::hasTransparancy(m_image)) {
+    QByteArray ba = m_data;
+    if (ba.isEmpty()) {
+        QBuffer buffer(&ba);
+        buffer.open(QIODevice::WriteOnly);
         m_image.save(&buffer, "PNG");
-    } else {
-        m_image.save(&buffer, "JPG");
     }
 
     writer.writeStartElement("image");
@@ -48,11 +47,27 @@ void Image::fromXml(QXmlStreamReader &reader)
 {
     QXmlStreamAttributes attributes = reader.attributes();
     QString elementText = reader.readElementText();
-    QByteArray ba = QByteArray::fromBase64(elementText.toUtf8());
-    m_image.loadFromData(ba);
+    loadFromData(QByteArray::fromBase64(elementText.toUtf8()));
 
     QString matrixString = attributes.value("", "matrix").toString();
     m_transform = QInk::stringToTransform(matrixString);
+}
+
+bool Image::loadFromData(const QByteArray &data)
+{
+    QBuffer buffer;
+    buffer.setData(data);
+    buffer.open(QIODevice::ReadOnly);
+    QImageReader reader(&buffer);
+    const QByteArray format = reader.format();
+    const QImage image = reader.read();
+    if (image.isNull()) {
+        return false;
+    }
+    m_image = image;
+    // Other formats may need a plugin that another computer lacks.
+    m_data = format == "png" || format == "jpeg" || format == "jpg" ? data : QByteArray();
+    return true;
 }
 
 std::unique_ptr<Element> Image::clone() const

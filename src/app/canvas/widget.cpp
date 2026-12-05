@@ -11,6 +11,7 @@
 #include <QBitmap>
 #include <QClipboard>
 #include <QCursor>
+#include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QImageReader>
@@ -1103,8 +1104,10 @@ void Widget::dropEvent(QDropEvent *event)
         }
 
         if (event->mimeData()->hasUrls() && event->mimeData()->urls().size() == 1) {
-            QString filename = event->mimeData()->urls().at(0).toLocalFile();
-            image.m_image = QImage(filename);
+            QFile file(event->mimeData()->urls().at(0).toLocalFile());
+            if (file.open(QIODevice::ReadOnly)) {
+                image.loadFromData(file.readAll()); // a photo keeps its data
+            }
         }
 
         // add image as selection

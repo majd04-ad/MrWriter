@@ -6,6 +6,7 @@
 #define GZIP_H
 
 #include <QByteArray>
+#include <QString>
 
 #include <optional>
 
@@ -20,6 +21,10 @@ QByteArray gzipCompress(const QByteArray &data);
 // Empty data stays empty. Returns std::nullopt if the stream is invalid or
 // incomplete.
 std::optional<QByteArray> gzipDecompress(const QByteArray &data);
+
+// Writes data, gzipped, to a file. The file is replaced only once all of it is written, so that a
+// save that fails, as on a full disk, leaves the file as it was. False if it could not be written.
+bool writeGzipFile(const QString &fileName, const QByteArray &data);
 
 }
 

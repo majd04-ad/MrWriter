@@ -31,8 +31,6 @@ QTransform reallyScaleTransform(QTransform transform, qreal factor);
 QString transformToString(const QTransform &transform);
 QTransform stringToTransform(const QString &string);
 
-bool hasTransparancy(const QImage &image);
-
 }
 
 #endif // GEOMETRY_H

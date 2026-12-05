@@ -210,16 +210,15 @@ void readImage(QXmlStreamReader &reader, Page &page, XoppLosses &losses, bool la
     const QXmlStreamAttributes attributes = reader.attributes();
     const QRectF box(QPointF(number(attributes.value(QLatin1String("left"))), number(attributes.value(QLatin1String("top")))),
                      QPointF(number(attributes.value(QLatin1String("right"))), number(attributes.value(QLatin1String("bottom")))));
-    QImage picture;
-    if (!picture.loadFromData(QByteArray::fromBase64(reader.readElementText().toLatin1())) || picture.isNull()) {
+    Image image(box.topLeft());
+    if (!image.loadFromData(QByteArray::fromBase64(reader.readElementText().toLatin1()))) {
         losses.insert(latex ? XoppLoss::LatexLeftOut : XoppLoss::ImageLeftOut);
         return;
     }
     if (latex) {
         losses.insert(XoppLoss::LatexPicture);
     }
-    Image image(box.topLeft());
-    image.m_image = picture;
+    const QImage &picture = image.m_image;
     image.m_transform = QTransform(box.width() / picture.width(), 0, 0, box.height() / picture.height(), box.left(), box.top());
     page.appendElement(image.clone());
 }
@@ -489,11 +488,6 @@ bool loadXopp(Document &document, const QString &fileName, XoppLosses &losses)
 
 bool saveXopp(Document &document, const QString &fileName, XoppLosses &losses)
 {
-    QFile file(fileName);
-    if (!file.open(QIODevice::WriteOnly)) {
-        return false;
-    }
-
     QByteArray xml;
     QXmlStreamWriter writer(&xml);
     writer.writeStartDocument(QStringLiteral("1.0"), false);
@@ -528,7 +522,7 @@ bool saveXopp(Document &document, const QString &fileName, XoppLosses &losses)
     writer.writeEndElement(); // xournal
     writer.writeEndDocument();
 
-    if (writer.hasError() || file.write(gzipCompress(xml)) < 0 || !file.flush()) {
+    if (writer.hasError() || !writeGzipFile(fileName, xml)) {
         return false;
     }
     qCDebug(lcDocument) << "Exported" << document.pages.size() << "pages to" << fileName;

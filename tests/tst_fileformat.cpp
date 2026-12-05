@@ -13,7 +13,9 @@
 #include "core/model/text.h"
 #include "version.h"
 
+#include <QBuffer>
 #include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QRegularExpression>
 #include <QTemporaryDir>
@@ -138,6 +140,10 @@ private Q_SLOTS:
     void malformedFilesAreRefused_data();
     void malformedFilesAreRefused();
     void copyKeepsDocumentState();
+    void picturesStayAsTheyWere_data();
+    void picturesStayAsTheyWere();
+    void picturesKeepTheirFileData();
+    void failedSaveKeepsTheFile();
     void exportPdfWritesEveryPage();
     void gzipRoundTrip();
     void gzipKeepsEmptyDataEmpty();
@@ -514,6 +520,99 @@ void TestFileFormat::malformedFilesAreRefused()
     QVERIFY(!(xoj ? doc.loadXOJ(fileName) : doc.loadQInk(fileName)));
     QCOMPARE(doc.pages.size(), pages);
     QCOMPARE(doc.pages.at(0).elements().size(), elements);
+    QCOMPARE(doc.docName(), QStringLiteral("MrWriter"));
+}
+
+namespace
+{
+
+// A picture with sharp edges, which JPEG compression would blur.
+QImage sharpPicture(bool transparent)
+{
+    QImage picture(64, 48, transparent ? QImage::Format_ARGB32 : QImage::Format_RGB32);
+    picture.fill(transparent ? QColor(Qt::transparent) : QColor(Qt::white));
+    for (int i = 0; i < 48; ++i) {
+        picture.setPixel(i, i, qRgb(255, 0, 0));
+        picture.setPixel(63 - i, i, qRgb(0, 0, 255));
+    }
+    return picture;
+}
+
+QImage savedAndLoaded(const QImage &picture, const QString &fileName, int times)
+{
+    Document doc;
+    QInkDoc::Image image(QPointF(10, 10));
+    image.m_image = picture;
+    doc.pages[0].appendElement(image.clone());
+    for (int i = 0; i < times; ++i) {
+        if (!doc.saveQInk(fileName) || !doc.loadQInk(fileName)) {
+            return {};
+        }
+    }
+    return dynamic_cast<const QInkDoc::Image *>(doc.pages[0].elements().at(0).get())->m_image;
+}
+
+}
+
+// A picture comes back from saving as it was, pixel for pixel, however often it is saved.
+void TestFileFormat::picturesStayAsTheyWere_data()
+{
+    QTest::addColumn<bool>("transparent");
+    QTest::newRow("opaque") << false;
+    QTest::newRow("see-through") << true;
+}
+
+void TestFileFormat::picturesStayAsTheyWere()
+{
+    QFETCH(bool, transparent);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QImage picture = sharpPicture(transparent);
+    const QImage format = picture.convertToFormat(QImage::Format_ARGB32);
+    for (int times : {1, 3}) {
+        const QImage loaded = savedAndLoaded(picture, dir.filePath(QStringLiteral("picture.qink")), times);
+        QCOMPARE(loaded.size(), picture.size());
+        QCOMPARE(loaded.convertToFormat(QImage::Format_ARGB32), format);
+    }
+}
+
+// A picture read from a file, such as a photo, is saved with the data it was read from, not
+// compressed again.
+void TestFileFormat::picturesKeepTheirFileData()
+{
+    QByteArray jpeg;
+    {
+        QBuffer buffer(&jpeg);
+        QVERIFY(buffer.open(QIODevice::WriteOnly));
+        QVERIFY(sharpPicture(false).save(&buffer, "JPG", 50));
+    }
+    const QByteArray xml = "<QInk docversion=\"3\"><page width=\"595\" height=\"842\"><layer><image matrix=\"1 0 0 0 1 0 10 10 1\"><![CDATA[" + jpeg.toBase64()
+        + "]]></image></layer></page></QInk>";
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("photo.qink"));
+    QFile file(fileName);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(xml);
+    file.close();
+
+    Document doc;
+    QVERIFY(doc.loadQInk(fileName));
+    QVERIFY(doc.saveQInk(fileName));
+    QVERIFY(decompressedFile(fileName).contains(jpeg.toBase64()));
+}
+
+// A save that cannot be written says so, and leaves the file as it was.
+void TestFileFormat::failedSaveKeepsTheFile()
+{
+    if (!QFileInfo::exists(QStringLiteral("/dev/full"))) {
+        QSKIP("needs /dev/full, a device that is always full");
+    }
+    Document doc;
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
+    doc.setDocumentChanged(true);
+    QVERIFY(!doc.saveQInk(QStringLiteral("/dev/full")));
+    QVERIFY(doc.documentChanged());
     QCOMPARE(doc.docName(), QStringLiteral("MrWriter"));
 }
 

@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/geometry.h"
-#include <QImage>
 #include <QLineF>
-#include <QRgb>
 
 #include <algorithm>
 #include <array>
@@ -143,21 +141,6 @@ QTransform QInk::stringToTransform(const QString &string)
     transform.setMatrix(m11, m12, m13, m21, m22, m23, m31, m32, m33);
 
     return transform;
-}
-
-bool QInk::hasTransparancy(const QImage &image)
-{
-    bool useAlpha = false;
-    const uchar *pixelData = image.bits();
-    qsizetype bytes = image.sizeInBytes();
-
-    for (const QRgb *pixel = reinterpret_cast<const QRgb *>(pixelData); bytes > 0; pixel++, bytes -= sizeof(QRgb)) {
-        if (qAlpha(*pixel) != UCHAR_MAX) {
-            useAlpha = true;
-            break;
-        }
-    }
-    return useAlpha;
 }
 
 std::optional<std::pair<qreal, qreal>> QInk::clipLine(QPointF from, QPointF to, const QRectF &rect)

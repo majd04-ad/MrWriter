@@ -98,7 +98,6 @@ private Q_SLOTS:
     void selectionGrabZones();
     void polygonHelpers();
     void transformStringRoundTrip();
-    void imageTransparency();
     void pagePaintsOnlyElementsInRegion();
     void layoutStacksPagesWithGaps();
     void layoutFindsThePageAtAHeight_data();
@@ -536,15 +535,6 @@ void TestModel::transformStringRoundTrip()
 
     // reallyScaleTransform scales the linear part and the translation, not the projective column.
     QCOMPARE(QInk::reallyScaleTransform(transform, 2.0), QTransform(3, 0.5, 0, -1, 4, 0, 20.25, -40, 1));
-}
-
-void TestModel::imageTransparency()
-{
-    QImage image(3, 2, QImage::Format_ARGB32);
-    image.fill(QColor(10, 20, 30));
-    QVERIFY(!QInk::hasTransparancy(image));
-    image.setPixelColor(2, 1, QColor(10, 20, 30, 254));
-    QVERIFY(QInk::hasTransparancy(image));
 }
 
 void TestModel::pagePaintsOnlyElementsInRegion()

@@ -257,11 +257,6 @@ bool Document::loadQInk(QString fileName)
 
 bool Document::saveQInk(QString fileName)
 {
-    QFile file(fileName);
-    if (!file.open(QIODevice::WriteOnly)) {
-        return false;
-    }
-
     QByteArray uncompressedData;
 
     QXmlStreamWriter writer(&uncompressedData);
@@ -299,21 +294,14 @@ bool Document::saveQInk(QString fileName)
 
     writer.writeEndDocument();
 
-    file.write(gzipCompress(uncompressedData));
-
-    QFileInfo fileInfo(file);
-
-    file.close();
-
-    if (writer.hasError()) {
+    if (writer.hasError() || !writeGzipFile(fileName, uncompressedData)) {
         return false;
-    } else {
-        setDocumentChanged(false);
-
-        m_path = fileInfo.absolutePath();
-        m_docName = fileInfo.completeBaseName();
-        return true;
     }
+    setDocumentChanged(false);
+    const QFileInfo fileInfo(fileName);
+    m_path = fileInfo.absolutePath();
+    m_docName = fileInfo.completeBaseName();
+    return true;
 }
 
 bool Document::setDocName(QString docName)
