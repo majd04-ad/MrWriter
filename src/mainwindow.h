@@ -243,9 +243,6 @@ private:
     QAction *aboutAct;
     QAction *aboutQtAct;
 
-    QAction *saveMyStateAct;
-    QAction *loadMyStateAct;
-
     QToolBar *fileToolBar;
     QToolBar *editToolBar;
     QToolBar *viewToolBar;

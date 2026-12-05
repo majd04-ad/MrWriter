@@ -87,6 +87,7 @@ MainWindow::MainWindow(QWidget *parent)
     createActions();
     createMenus();
     createToolBars();
+    loadMyState(); // where the user left the toolbars
 
     updateGUI();
 }
@@ -307,14 +308,6 @@ void MainWindow::createActions()
     settingsAct = new QAction(tr("Settings"), this);
     settingsAct->setStatusTip(tr("Settings"));
     connect(settingsAct, &QAction::triggered, this, &MainWindow::settings);
-
-    saveMyStateAct = new QAction(tr("Save window state"), this);
-    saveMyStateAct->setStatusTip(tr("Save window state"));
-    connect(saveMyStateAct, &QAction::triggered, this, &MainWindow::saveMyState);
-
-    loadMyStateAct = new QAction(tr("Load window state"), this);
-    loadMyStateAct->setStatusTip(tr("Load window state"));
-    connect(loadMyStateAct, &QAction::triggered, this, &MainWindow::loadMyState);
 
     penAct = new QAction(QIcon(":/images/penIcon.png"), tr("Pen"), this);
     penAct->setStatusTip(tr("Pen Tool"));
@@ -672,9 +665,6 @@ void MainWindow::createMenus()
     viewMenu->addSeparator();
     viewMenu->addAction(showGridAct);
     viewMenu->addAction(snapToGridAct);
-    viewMenu->addSeparator();
-    viewMenu->addAction(saveMyStateAct);
-    viewMenu->addAction(loadMyStateAct);
 
     helpMenu = menuBar()->addMenu(tr("&Help"));
     helpMenu->addAction(helpAct);
@@ -1381,6 +1371,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     if (maybeSave()) {
         event->accept();
         saveMyGeometry();
+        saveMyState();
         // MrWriter's TabletApplication keeps a list of its windows (other applications, such as
         // the tests', don't).
         if (auto myApp = dynamic_cast<TabletApplication *>(qApp)) {

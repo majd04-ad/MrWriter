@@ -21,6 +21,7 @@
 #include <QScrollBar>
 #include <QStandardPaths>
 #include <QTest>
+#include <QToolBar>
 #include <QXmlStreamWriter>
 
 #include <memory>
@@ -180,6 +181,7 @@ private Q_SLOTS:
     void widgetLivesInItsScrollArea();
     void clipboardIsSharedBetweenWindows();
     void windowCloses();
+    void toolbarsKeepTheirPlace();
 };
 
 void TestCommands::addElement()
@@ -683,6 +685,27 @@ void TestCommands::windowCloses()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(window.close());
     QVERIFY(!window.isVisible());
+}
+
+// Toolbars moved by the user are where they were left when the next window opens.
+void TestCommands::toolbarsKeepTheirPlace()
+{
+    const auto moveToolsToolBar = [](Qt::ToolBarArea area) {
+        MainWindow window;
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.addToolBar(area, window.findChild<QToolBar *>(QStringLiteral("toolsToolBar")));
+        QVERIFY(window.close());
+    };
+    const auto toolsToolBarArea = []() {
+        MainWindow window;
+        return window.toolBarArea(window.findChild<QToolBar *>(QStringLiteral("toolsToolBar")));
+    };
+
+    moveToolsToolBar(Qt::LeftToolBarArea);
+    QCOMPARE(toolsToolBarArea(), Qt::LeftToolBarArea);
+    moveToolsToolBar(Qt::TopToolBarArea); // leaves the test settings as they were
+    QCOMPARE(toolsToolBarArea(), Qt::TopToolBarArea);
 }
 
 void TestCommands::initTestCase()
