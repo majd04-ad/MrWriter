@@ -8,12 +8,19 @@
 #include "logging.h"
 #include "stroke.h"
 #include "text.h"
+#include "version.h"
 
+#include <QBuffer>
 #include <QFile>
 #include <QHash>
 #include <QImage>
+#include <QPainter>
+#include <QRegularExpression>
 #include <QXmlStreamReader>
+#include <QXmlStreamWriter>
 
+#include <algorithm>
+#include <cmath>
 #include <optional>
 
 namespace QInkDoc
@@ -46,10 +53,11 @@ qreal number(QStringView text)
 
 QList<qreal> numbers(QStringView text)
 {
+    static const QRegularExpression whitespace(QStringLiteral("\\s+"));
     QList<qreal> values;
-    for (QStringView token : text.split(u' ', Qt::SkipEmptyParts)) {
+    for (QStringView token : text.split(whitespace, Qt::SkipEmptyParts)) {
         bool ok = false;
-        const qreal value = token.trimmed().toDouble(&ok);
+        const qreal value = token.toDouble(&ok);
         if (ok) {
             values.append(value);
         }
@@ -274,6 +282,156 @@ bool readPage(QXmlStreamReader &reader, Document &document, XoppLosses &losses)
     return true;
 }
 
+// A number as Xournal++ reads it: a dot for decimals, no exponent for page coordinates.
+QString decimal(qreal value)
+{
+    return QString::number(value, 'g', 10);
+}
+
+// #rrggbbaa.
+QString colorName(const QColor &color, int alpha)
+{
+    return color.name(QColor::HexRgb) + QStringLiteral("%1").arg(alpha, 2, 16, QLatin1Char('0'));
+}
+
+QString styleName(const QVector<qreal> &pattern)
+{
+    if (pattern == dashLinePattern) {
+        return QStringLiteral("dash");
+    }
+    if (pattern == dashDotLinePattern) {
+        return QStringLiteral("dashdot");
+    }
+    if (pattern == dotLinePattern) {
+        return QStringLiteral("dot");
+    }
+    QStringList dashes;
+    for (qreal dash : pattern) {
+        dashes.append(QString::number(dash, 'f', 2));
+    }
+    return QStringLiteral("cust: ") + dashes.join(u' ');
+}
+
+void writeStroke(QXmlStreamWriter &writer, const Stroke &stroke)
+{
+    if (stroke.points.isEmpty()) {
+        return;
+    }
+    // A see-through stroke is a highlighter stroke to Xournal++, which keeps no other see-through
+    // colors.
+    const bool seeThrough = stroke.color.alpha() < 255;
+    QPolygonF points = stroke.points;
+    QVector<qreal> pressures = stroke.pressures;
+    pressures.resize(points.size(), pressures.isEmpty() ? 1.0 : pressures.last());
+    // Xournal++ refuses strokes of fewer than two points: a dot is two points in one place.
+    if (points.size() == 1) {
+        points.append(points.first());
+        pressures.append(pressures.first());
+    }
+
+    // The pen width, then, with pressure, the width at every point but the last.
+    QStringList widths;
+    if (std::all_of(pressures.cbegin(), pressures.cend(), [&](qreal p) {
+            return p == pressures.first();
+        })) {
+        widths.append(decimal(stroke.penWidth * pressures.first()));
+    } else {
+        widths.append(decimal(stroke.penWidth));
+        for (qsizetype i = 0; i + 1 < pressures.size(); ++i) {
+            widths.append(decimal(stroke.penWidth * pressures.at(i)));
+        }
+    }
+
+    writer.writeStartElement(QStringLiteral("stroke"));
+    writer.writeAttribute(QStringLiteral("tool"), seeThrough ? QStringLiteral("highlighter") : QStringLiteral("pen"));
+    writer.writeAttribute(QStringLiteral("color"), colorName(stroke.color, seeThrough ? highlighterAlpha : 255));
+    writer.writeAttribute(QStringLiteral("width"), widths.join(u' '));
+    writer.writeAttribute(QStringLiteral("capStyle"), QStringLiteral("round"));
+    if (!stroke.pattern.isEmpty() && stroke.pattern != solidLinePattern) {
+        writer.writeAttribute(QStringLiteral("style"), styleName(stroke.pattern));
+    }
+    QStringList coordinates;
+    for (const QPointF &point : points) {
+        coordinates.append(decimal(point.x()));
+        coordinates.append(decimal(point.y()));
+    }
+    writer.writeCharacters(coordinates.join(u' '));
+    writer.writeEndElement();
+}
+
+void writeText(QXmlStreamWriter &writer, const Text &text, XoppLosses &losses)
+{
+    if (text.m_text.isEmpty()) {
+        return;
+    }
+    // Xournal++ 1.3 places text upright at a point. Text that is only enlarged or shrunk keeps its
+    // look as a larger or smaller font; turned or stretched text is saved upright.
+    const QTransform &transform = text.m_transform;
+    qreal scale = transform.m11();
+    if (!(transform.m12() == 0 && transform.m21() == 0 && transform.m11() == transform.m22() && transform.m11() > 0)) {
+        scale = std::sqrt(std::abs(transform.determinant()));
+        losses.insert(XoppLoss::UprightText);
+    }
+    const QPointF position = transform.map(QPointF(0, 0));
+    QString fontName = text.m_font.family();
+    if (text.m_font.bold()) {
+        fontName += QStringLiteral(" Bold");
+    }
+    if (text.m_font.italic()) {
+        fontName += QStringLiteral(" Italic");
+    }
+    const qreal pointSize = text.m_font.pointSizeF() > 0 ? text.m_font.pointSizeF() : text.m_font.pixelSize() * 0.75;
+
+    writer.writeStartElement(QStringLiteral("text"));
+    writer.writeAttribute(QStringLiteral("font"), fontName);
+    writer.writeAttribute(QStringLiteral("size"), decimal(pointSize * scale));
+    writer.writeAttribute(QStringLiteral("x"), decimal(position.x()));
+    writer.writeAttribute(QStringLiteral("y"), decimal(position.y()));
+    writer.writeAttribute(QStringLiteral("color"), colorName(text.m_color, 255));
+    writer.writeCharacters(text.m_text);
+    writer.writeEndElement();
+}
+
+QByteArray pngBase64(const QImage &image)
+{
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return png.toBase64();
+}
+
+void writeImage(QXmlStreamWriter &writer, const Image &image)
+{
+    if (image.m_image.isNull()) {
+        return;
+    }
+    // Xournal++ 1.3 fills an upright box with an image. A turned, flipped or stretched image is
+    // saved as a picture of how it looks, with at least as many pixels per point as it has.
+    const QTransform &transform = image.m_transform;
+    const QRectF box = transform.mapRect(QRectF(image.m_image.rect()));
+    QImage picture = image.m_image;
+    if (!(transform.m12() == 0 && transform.m21() == 0 && transform.m11() > 0 && transform.m22() > 0)) {
+        const qreal pixelsPerPoint = 1.0 / std::sqrt(std::abs(transform.determinant()));
+        picture = QImage(qCeil(box.width() * pixelsPerPoint), qCeil(box.height() * pixelsPerPoint), QImage::Format_ARGB32_Premultiplied);
+        picture.fill(Qt::transparent);
+        QPainter painter(&picture);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setTransform(transform * QTransform::fromTranslate(-box.left(), -box.top())
+                             * QTransform::fromScale(picture.width() / box.width(), picture.height() / box.height()));
+        painter.drawImage(QPointF(0, 0), image.m_image);
+    }
+
+    writer.writeStartElement(QStringLiteral("image"));
+    writer.writeAttribute(QStringLiteral("left"), decimal(box.left()));
+    writer.writeAttribute(QStringLiteral("top"), decimal(box.top()));
+    writer.writeAttribute(QStringLiteral("right"), decimal(box.right()));
+    writer.writeAttribute(QStringLiteral("bottom"), decimal(box.bottom()));
+    writer.writeCharacters(QString::fromLatin1(pngBase64(picture)));
+    writer.writeEndElement();
+}
+
 }
 
 bool loadXopp(Document &document, const QString &fileName, XoppLosses &losses)
@@ -308,6 +466,55 @@ bool loadXopp(Document &document, const QString &fileName, XoppLosses &losses)
     // Imported, not yet saved as a QInk document.
     imported.setDocumentChanged(true);
     document = imported;
+    losses.insert(found.begin(), found.end());
+    return true;
+}
+
+bool saveXopp(Document &document, const QString &fileName, XoppLosses &losses)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+
+    QByteArray xml;
+    QXmlStreamWriter writer(&xml);
+    writer.writeStartDocument(QStringLiteral("1.0"), false);
+    writer.writeStartElement(QStringLiteral("xournal"));
+    writer.writeAttribute(QStringLiteral("creator"), QStringLiteral(PRODUCT_NAME " %1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION));
+    // The format version Xournal++ 1.3 writes.
+    writer.writeAttribute(QStringLiteral("fileversion"), QStringLiteral("4"));
+    writer.writeTextElement(QStringLiteral("title"), QStringLiteral("Xournal++ document, saved by " PRODUCT_NAME " - see " PRODUCT_URL));
+
+    XoppLosses found;
+    for (Page &page : document.pages) {
+        writer.writeStartElement(QStringLiteral("page"));
+        writer.writeAttribute(QStringLiteral("width"), decimal(page.width()));
+        writer.writeAttribute(QStringLiteral("height"), decimal(page.height()));
+        writer.writeEmptyElement(QStringLiteral("background"));
+        writer.writeAttribute(QStringLiteral("type"), QStringLiteral("solid"));
+        writer.writeAttribute(QStringLiteral("color"), colorName(page.backgroundColor(), 255));
+        writer.writeAttribute(QStringLiteral("style"), QStringLiteral("plain"));
+        writer.writeStartElement(QStringLiteral("layer"));
+        for (const std::unique_ptr<Element> &element : page.elements()) {
+            if (auto stroke = dynamic_cast<const Stroke *>(element.get())) {
+                writeStroke(writer, *stroke);
+            } else if (auto text = dynamic_cast<const Text *>(element.get())) {
+                writeText(writer, *text, found);
+            } else if (auto image = dynamic_cast<const Image *>(element.get())) {
+                writeImage(writer, *image);
+            }
+        }
+        writer.writeEndElement(); // layer
+        writer.writeEndElement(); // page
+    }
+    writer.writeEndElement(); // xournal
+    writer.writeEndDocument();
+
+    if (writer.hasError() || file.write(gzipCompress(xml)) < 0 || !file.flush()) {
+        return false;
+    }
+    qCDebug(lcDocument) << "Exported" << document.pages.size() << "pages to" << fileName;
     losses.insert(found.begin(), found.end());
     return true;
 }

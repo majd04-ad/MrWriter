@@ -10,12 +10,15 @@
 #include "image.h"
 #include "stroke.h"
 #include "text.h"
+#include "version.h"
 
 #include <QBuffer>
 #include <QFile>
 #include <QImage>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <cmath>
 
 using QInkDoc::Document;
 using QInkDoc::Stroke;
@@ -77,6 +80,48 @@ QImage twoColorImage()
     return image;
 }
 
+QByteArray decompressedFile(const QString &fileName)
+{
+    QFile file(fileName);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    return QInkDoc::gzipDecompress(file.readAll()).value_or(QByteArray());
+}
+
+Stroke makeStroke(const QPolygonF &points, const QVector<qreal> &pressures, const QColor &color, qreal penWidth, const QVector<qreal> &pattern)
+{
+    Stroke stroke;
+    stroke.points = points;
+    stroke.pressures = pressures;
+    stroke.color = color;
+    stroke.penWidth = penWidth;
+    stroke.pattern = pattern;
+    return stroke;
+}
+
+QInkDoc::Text makeText(const QString &content, const QFont &font, const QColor &color, const QTransform &transform)
+{
+    QInkDoc::Text text;
+    text.m_text = content;
+    text.m_font = font;
+    text.m_color = color;
+    text.m_transform = transform;
+    return text;
+}
+
+// Exports document and imports it again.
+Document roundTrip(Document &document, XoppLosses &exportLosses, XoppLosses &importLosses)
+{
+    QTemporaryDir dir;
+    const QString fileName = dir.filePath(QStringLiteral("exported.xopp"));
+    Document reloaded;
+    if (!QInkDoc::saveXopp(document, fileName, exportLosses) || !QInkDoc::loadXopp(reloaded, fileName, importLosses)) {
+        reloaded.pages.clear();
+    }
+    return reloaded;
+}
+
 template<typename T>
 const T *elementAt(Document &doc, size_t page, size_t element)
 {
@@ -107,6 +152,14 @@ private Q_SLOTS:
     void importReadsUncompressedFiles();
     void importRejectsOtherFiles_data();
     void importRejectsOtherFiles();
+    void exportWritesXournalFormat();
+    void exportRoundTripKeepsStrokes();
+    void exportKeepsText();
+    void exportSavesTurnedTextUpright();
+    void exportKeepsImages();
+    void exportSavesTurnedImagesAsTheyLook();
+    void exportRoundTripKeepsSampleDocument();
+    void exportFailsForUnwritableFile();
 };
 
 void TestXopp::importReadsPages()
@@ -138,9 +191,10 @@ void TestXopp::importReadsStrokes()
     // A stroke without pressure: one width, and the points as x y pairs. Xournal++ keeps no
     // see-through pen colors (it reads colors without their alpha), so neither does QInk.
     QTemporaryDir dir;
-    const QString fileName = writeFile(dir,
-                                       xournal(page(layer(R"(<stroke tool="pen" ts="0" fn="" color="#3333cc80" width="1.41">10 20 30.5 40.25 50 60</stroke>)"
-                                                          R"(<stroke tool="eraser" color="#ffffffff" width="8">1 1 2 2</stroke>)"))));
+    const QString fileName =
+        writeFile(dir,
+                  xournal(page(layer("<stroke tool=\"pen\" ts=\"0\" fn=\"\" color=\"#3333cc80\" width=\"1.41\">10 20\n30.5\t40.25 50 60</stroke>"
+                                     R"(<stroke tool="eraser" color="#ffffffff" width="8">1 1 2 2</stroke>)"))));
 
     Document doc;
     XoppLosses losses;
@@ -406,6 +460,238 @@ void TestXopp::importRejectsOtherFiles()
     // The document is left as it was.
     QCOMPARE(doc.pages.size(), size_t(1));
     QCOMPARE(doc.pages.at(0).width(), 100.0);
+}
+
+void TestXopp::exportWritesXournalFormat()
+{
+    // Gzipped XML as Xournal++ writes it: a stroke's width is the pen width, then, with pressure,
+    // the width at every point but the last; colors are #rrggbbaa. A one-point stroke (a dot) is
+    // written as two points: Xournal++ refuses strokes of fewer.
+    Document doc;
+    QInkDoc::Page &page = doc.pages.at(0);
+    page.setBackgroundColor(QColor(0xa0, 0xe8, 0xff));
+    page.appendElement(makeStroke(QPolygonF({QPointF(1, 2), QPointF(3.5, 4.25), QPointF(10, 12), QPointF(20, 5)}),
+                                  {1.0, 0.8, 0.6, 0.9},
+                                  QColor(0, 128, 0),
+                                  2.26,
+                                  QInkDoc::solidLinePattern)
+                           .clone());
+    page.appendElement(makeStroke(QPolygonF({QPointF(0, 0), QPointF(10, 10)}), {1.0, 1.0}, QColor(0, 0, 0), 1.41, QInkDoc::dashLinePattern).clone());
+    page.appendElement(makeStroke(QPolygonF({QPointF(30, 40)}), {1.0}, QColor(255, 0, 0), 2.0, QInkDoc::solidLinePattern).clone());
+    page.appendElement(
+        makeStroke(QPolygonF({QPointF(0, 50), QPointF(100, 50)}), {1.0, 1.0}, QColor(255, 255, 0, 0x7f), 8.5, QInkDoc::solidLinePattern).clone());
+
+    QTemporaryDir dir;
+    const QString fileName = dir.filePath(QStringLiteral("note.xopp"));
+    XoppLosses losses;
+    QVERIFY(QInkDoc::saveXopp(doc, fileName, losses));
+    QVERIFY(losses.empty());
+
+    QFile file(fileName);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QVERIFY(file.read(2) == QByteArray("\x1f\x8b"));
+    const QString xml = QString::fromUtf8(decompressedFile(fileName));
+    QVERIFY2(xml.contains(QStringLiteral(R"(<xournal creator="QInk %1.%2.%3" fileversion="4">)").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION)),
+             qPrintable(xml));
+    QVERIFY(xml.contains(QStringLiteral(R"(<page width="595" height="842">)")));
+    QVERIFY(xml.contains(QStringLiteral(R"(<background type="solid" color="#a0e8ffff" style="plain"/>)")));
+    QCOMPARE(xml.count(QStringLiteral("<layer>")), 1);
+    QVERIFY(xml.contains(
+        QStringLiteral(R"(<stroke tool="pen" color="#008000ff" width="2.26 2.26 1.808 1.356" capStyle="round">1 2 3.5 4.25 10 12 20 5</stroke>)")));
+    QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="pen" color="#000000ff" width="1.41" capStyle="round" style="dash">0 0 10 10</stroke>)")));
+    QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="pen" color="#ff0000ff" width="2" capStyle="round">30 40 30 40</stroke>)")));
+    QVERIFY(xml.contains(QStringLiteral(R"(<stroke tool="highlighter" color="#ffff007f" width="8.5" capStyle="round">0 50 100 50</stroke>)")));
+}
+
+void TestXopp::exportRoundTripKeepsStrokes()
+{
+    // Pressures come back for every point but the last, which keeps the one before it. Line
+    // patterns, also unnamed ones, come back.
+    Document doc;
+    QInkDoc::Page &page = doc.pages.at(0);
+    page.setWidth(400);
+    page.setHeight(300);
+    page.setBackgroundColor(QColor(255, 255, 128));
+    const Stroke pressured = makeStroke(QPolygonF({QPointF(1, 2), QPointF(3.5, 4.25), QPointF(10, 12), QPointF(20, 5)}),
+                                        {1.0, 0.8, 0.6, 0.9},
+                                        QColor(51, 51, 204),
+                                        2.26,
+                                        QInkDoc::dashDotLinePattern);
+    const Stroke custom = makeStroke(QPolygonF({QPointF(0, 0), QPointF(50, 0)}), {1.0, 1.0}, QColor(0, 0, 0), 1.41, {4.0, 2.5});
+    page.appendElement(pressured.clone());
+    page.appendElement(custom.clone());
+
+    XoppLosses exportLosses;
+    XoppLosses importLosses;
+    Document reloaded = roundTrip(doc, exportLosses, importLosses);
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    QCOMPARE(reloaded.pages.at(0).width(), 400.0);
+    QCOMPARE(reloaded.pages.at(0).height(), 300.0);
+    QCOMPARE(reloaded.pages.at(0).backgroundColor(), QColor(255, 255, 128));
+    QCOMPARE(reloaded.pages.at(0).elements().size(), size_t(2));
+
+    const Stroke *first = elementAt<Stroke>(reloaded, 0, 0);
+    QVERIFY(first);
+    QCOMPARE(first->points, pressured.points);
+    QCOMPARE(first->color, pressured.color);
+    QCOMPARE(first->penWidth, pressured.penWidth);
+    QCOMPARE(first->pattern, pressured.pattern);
+    const QVector<qreal> pressures = {1.0, 0.8, 0.6, 0.6};
+    QCOMPARE(first->pressures.size(), pressures.size());
+    for (qsizetype i = 0; i < pressures.size(); ++i) {
+        QVERIFY2(qAbs(first->pressures.at(i) - pressures.at(i)) < 1e-9,
+                 qPrintable(QStringLiteral("pressure %1: %2 != %3").arg(i).arg(first->pressures.at(i)).arg(pressures.at(i))));
+    }
+
+    const Stroke *second = elementAt<Stroke>(reloaded, 0, 1);
+    QVERIFY(second);
+    QCOMPARE(second->pattern, custom.pattern);
+    QCOMPARE(second->pressures, custom.pressures);
+    QVERIFY(exportLosses.empty());
+    QVERIFY(importLosses.empty());
+}
+
+void TestXopp::exportKeepsText()
+{
+    // Text keeps its font, size, color and place; text that is only enlarged keeps its look as a
+    // larger font.
+    QFont font(QStringLiteral("DejaVu Serif"));
+    font.setPointSizeF(14.5);
+    font.setBold(true);
+    font.setItalic(true);
+    QTransform enlarged = QTransform::fromScale(2, 2);
+    enlarged *= QTransform::fromTranslate(30, 40);
+
+    Document doc;
+    doc.pages.at(0).appendElement(makeText(QStringLiteral("Hello & <good>\nmorning"), font, QColor(255, 0, 0), QTransform::fromTranslate(100, 200.5)).clone());
+    doc.pages.at(0).appendElement(makeText(QStringLiteral("Big"), font, QColor(0, 0, 255), enlarged).clone());
+
+    XoppLosses exportLosses;
+    XoppLosses importLosses;
+    Document reloaded = roundTrip(doc, exportLosses, importLosses);
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    QCOMPARE(reloaded.pages.at(0).elements().size(), doc.pages.at(0).elements().size());
+    const QInkDoc::Text *text = elementAt<QInkDoc::Text>(reloaded, 0, 0);
+    QVERIFY(text);
+    QCOMPARE(text->m_text, QStringLiteral("Hello & <good>\nmorning"));
+    QCOMPARE(text->m_font.family(), QStringLiteral("DejaVu Serif"));
+    QVERIFY(text->m_font.bold());
+    QVERIFY(text->m_font.italic());
+    QCOMPARE(text->m_font.pointSizeF(), 14.5);
+    QCOMPARE(text->m_color, QColor(255, 0, 0));
+    QCOMPARE(text->m_transform, QTransform::fromTranslate(100, 200.5));
+
+    const QInkDoc::Text *big = elementAt<QInkDoc::Text>(reloaded, 0, 1);
+    QVERIFY(big);
+    QCOMPARE(big->m_font.pointSizeF(), 29.0);
+    QCOMPARE(big->m_transform, QTransform::fromTranslate(30, 40));
+    QVERIFY(exportLosses.empty());
+}
+
+void TestXopp::exportSavesTurnedTextUpright()
+{
+    // Xournal++ 1.3 cannot turn text: rotated text is saved upright where its first line starts.
+    QFont font(QStringLiteral("Sans"));
+    font.setPointSizeF(12);
+    QTransform turned;
+    turned.translate(50, 60);
+    turned.rotate(30);
+
+    Document doc;
+    doc.pages.at(0).appendElement(makeText(QStringLiteral("Tilted"), font, QColor(0, 0, 0), turned).clone());
+
+    XoppLosses exportLosses;
+    XoppLosses importLosses;
+    Document reloaded = roundTrip(doc, exportLosses, importLosses);
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    QCOMPARE(reloaded.pages.at(0).elements().size(), doc.pages.at(0).elements().size());
+    QCOMPARE(exportLosses, XoppLosses({XoppLoss::UprightText}));
+    const QInkDoc::Text *text = elementAt<QInkDoc::Text>(reloaded, 0, 0);
+    QVERIFY(text);
+    QCOMPARE(text->m_font.pointSizeF(), 12.0);
+    QCOMPARE(text->m_transform, QTransform::fromTranslate(50, 60));
+}
+
+void TestXopp::exportKeepsImages()
+{
+    const QImage picture = twoColorImage();
+    QInkDoc::Image image(QPointF(0, 0));
+    image.m_image = picture;
+    image.m_transform = QTransform(25, 0, 0, 25, 100, 300); // 100 x 50 at 100, 300
+
+    Document doc;
+    doc.pages.at(0).appendElement(image.clone());
+
+    XoppLosses exportLosses;
+    XoppLosses importLosses;
+    Document reloaded = roundTrip(doc, exportLosses, importLosses);
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    QCOMPARE(reloaded.pages.at(0).elements().size(), doc.pages.at(0).elements().size());
+    const QInkDoc::Image *element = elementAt<QInkDoc::Image>(reloaded, 0, 0);
+    QVERIFY(element);
+    QCOMPARE(element->m_image.convertToFormat(QImage::Format_ARGB32), picture);
+    QCOMPARE(element->m_transform, image.m_transform);
+    QVERIFY(exportLosses.empty());
+}
+
+void TestXopp::exportSavesTurnedImagesAsTheyLook()
+{
+    // Xournal++ 1.3 places images upright in a box: a turned image is saved as a picture of how it
+    // looks, filling its bounding box, at least as sharp as the original.
+    QImage picture(40, 20, QImage::Format_ARGB32);
+    picture.fill(QColor(255, 0, 0));
+    QInkDoc::Image image(QPointF(0, 0));
+    image.m_image = picture;
+    QTransform turned;
+    turned.translate(200, 200);
+    turned.rotate(45);
+    image.m_transform = turned;
+
+    Document doc;
+    doc.pages.at(0).appendElement(image.clone());
+
+    XoppLosses exportLosses;
+    XoppLosses importLosses;
+    Document reloaded = roundTrip(doc, exportLosses, importLosses);
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    QCOMPARE(reloaded.pages.at(0).elements().size(), doc.pages.at(0).elements().size());
+    QVERIFY(exportLosses.empty());
+    const QInkDoc::Image *element = elementAt<QInkDoc::Image>(reloaded, 0, 0);
+    QVERIFY(element);
+    const QRectF box = element->m_transform.mapRect(QRectF(element->m_image.rect()));
+    const QRectF expected = image.boundingRect();
+    QVERIFY2(qAbs(box.left() - expected.left()) < 1e-6 && qAbs(box.top() - expected.top()) < 1e-6 && qAbs(box.width() - expected.width()) < 1e-6
+                 && qAbs(box.height() - expected.height()) < 1e-6,
+             qPrintable(QStringLiteral("%1 %2 %3 %4").arg(box.left()).arg(box.top()).arg(box.width()).arg(box.height())));
+    QVERIFY(element->m_image.width() >= qFloor(expected.width()));
+    // The middle is red, the corners of the box are clear.
+    const QImage saved = element->m_image.convertToFormat(QImage::Format_ARGB32);
+    QCOMPARE(saved.pixelColor(saved.width() / 2, saved.height() / 2), QColor(255, 0, 0));
+    QCOMPARE(saved.pixelColor(0, 0).alpha(), 0);
+}
+
+void TestXopp::exportRoundTripKeepsSampleDocument()
+{
+    Document doc;
+    QVERIFY(doc.loadQInk(QStringLiteral(QINK_TEST_DATA_DIR "/MrWriter.moj")));
+
+    XoppLosses exportLosses;
+    XoppLosses importLosses;
+    Document reloaded = roundTrip(doc, exportLosses, importLosses);
+    QCOMPARE(reloaded.pages.size(), doc.pages.size());
+    for (size_t i = 0; i < doc.pages.size(); ++i) {
+        QCOMPARE(reloaded.pages.at(i).width(), doc.pages.at(i).width());
+        QCOMPARE(reloaded.pages.at(i).height(), doc.pages.at(i).height());
+        QCOMPARE(reloaded.pages.at(i).elements().size(), doc.pages.at(i).elements().size());
+    }
+    QVERIFY(importLosses.empty());
+}
+
+void TestXopp::exportFailsForUnwritableFile()
+{
+    Document doc;
+    XoppLosses losses;
+    QVERIFY(!QInkDoc::saveXopp(doc, QStringLiteral("/nonexistent-folder/note.xopp"), losses));
 }
 
 QTEST_MAIN(TestXopp)

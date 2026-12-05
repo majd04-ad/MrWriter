@@ -16,8 +16,8 @@
 namespace QInkDoc
 {
 
-// What a Xournal++ document and a QInk document cannot share. Importing collects the kinds it met,
-// so that the user can be told once.
+// What a Xournal++ document and a QInk document cannot share. Importing and exporting collect the
+// kinds they met, so that the user can be told once.
 enum class XoppLoss {
     PdfBackground, // import: pages drawn on a PDF, which come in blank
     ImageBackground, // import: pages with a picture as their background, which come in blank
@@ -29,6 +29,7 @@ enum class XoppLoss {
     LatexPicture, // import: LaTeX formulas, which come in as pictures (their LaTeX is left out)
     LatexLeftOut, // import: LaTeX formulas stored in a form QInk cannot show, left out
     ImageLeftOut, // import: images stored in a form QInk cannot read, such as zip attachments
+    UprightText, // export: rotated or stretched text, saved upright: Xournal++ 1.3 cannot turn text
 };
 using XoppLosses = std::set<XoppLoss>;
 
@@ -36,6 +37,10 @@ using XoppLosses = std::set<XoppLoss>;
 // highlighter strokes stay see-through. Returns false, leaving document as it was, if the file
 // cannot be read or is not a Xournal++ document. The document gets no name: it was imported.
 bool loadXopp(Document &document, const QString &fileName, XoppLosses &losses);
+
+// Writes document as a Xournal++ document. Images that are rotated, flipped or stretched are saved
+// as pictures of how they look; see-through strokes are saved as highlighter strokes.
+bool saveXopp(Document &document, const QString &fileName, XoppLosses &losses);
 
 }
 
