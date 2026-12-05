@@ -155,6 +155,7 @@ private Q_SLOTS:
     void exportWritesXournalFormat();
     void exportRoundTripKeepsStrokes();
     void exportKeepsText();
+    void exportKeepsPixelSizedText();
     void exportSavesTurnedTextUpright();
     void exportKeepsImages();
     void exportSavesTurnedImagesAsTheyLook();
@@ -586,6 +587,23 @@ void TestXopp::exportKeepsText()
     QCOMPARE(big->m_font.pointSizeF(), 29.0);
     QCOMPARE(big->m_transform, QTransform::fromTranslate(30, 40));
     QVERIFY(exportLosses.empty());
+}
+
+void TestXopp::exportKeepsPixelSizedText()
+{
+    // A font sized in pixels is drawn that many page units high, so 20 pixels are 20 points.
+    QFont font(QStringLiteral("DejaVu Sans"));
+    font.setPixelSize(20);
+    Document doc;
+    doc.pages.at(0).appendElement(makeText(QStringLiteral("Pixels"), font, QColor(0, 0, 0), QTransform::fromTranslate(10, 20)).clone());
+
+    XoppLosses exportLosses;
+    XoppLosses importLosses;
+    Document reloaded = roundTrip(doc, exportLosses, importLosses);
+    QCOMPARE(reloaded.pages.size(), size_t(1));
+    const QInkDoc::Text *text = elementAt<QInkDoc::Text>(reloaded, 0, 0);
+    QVERIFY(text);
+    QCOMPARE(text->m_font.pointSizeF(), 20.0);
 }
 
 void TestXopp::exportSavesTurnedTextUpright()

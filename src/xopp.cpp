@@ -380,7 +380,7 @@ void writeText(QXmlStreamWriter &writer, const Text &text, XoppLosses &losses)
     if (text.m_font.italic()) {
         fontName += QStringLiteral(" Italic");
     }
-    const qreal pointSize = text.m_font.pointSizeF() > 0 ? text.m_font.pointSizeF() : text.m_font.pixelSize() * 0.75;
+    const qreal pointSize = text.m_font.pointSizeF() > 0 ? text.m_font.pointSizeF() : text.m_font.pixelSize(); // pixels are page units too
 
     writer.writeStartElement(QStringLiteral("text"));
     writer.writeAttribute(QStringLiteral("font"), fontName);
