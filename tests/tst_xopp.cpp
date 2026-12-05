@@ -154,6 +154,7 @@ private Q_SLOTS:
     void importRejectsOtherFiles();
     void exportWritesXournalFormat();
     void exportRoundTripKeepsStrokes();
+    void exportKeepsPointsWithoutPressure();
     void exportKeepsText();
     void exportKeepsPixelSizedText();
     void exportSavesTurnedTextUpright();
@@ -556,6 +557,42 @@ void TestXopp::exportRoundTripKeepsStrokes()
     QCOMPARE(second->pressures, custom.pressures);
     QVERIFY(exportLosses.empty());
     QVERIFY(importLosses.empty());
+}
+
+void TestXopp::exportKeepsPointsWithoutPressure()
+{
+    // Xournal++ drops points of width 0, so a point without pressure, as where the pen lands, gets
+    // a tiny width instead and comes back with almost no pressure.
+    Document doc;
+    doc.pages.at(0).appendElement(
+        makeStroke(QPolygonF({QPointF(0, 0), QPointF(10, 0), QPointF(20, 0)}), {0.0, 0.5, 1.0}, QColor(0, 0, 0), 2.0, QInkDoc::solidLinePattern).clone());
+    doc.pages.at(0).appendElement(
+        makeStroke(QPolygonF({QPointF(0, 10), QPointF(10, 10)}), {0.0, 0.0}, QColor(0, 0, 0), 2.0, QInkDoc::solidLinePattern).clone());
+
+    QTemporaryDir dir;
+    const QString fileName = dir.filePath(QStringLiteral("light.xopp"));
+    XoppLosses losses;
+    QVERIFY(QInkDoc::saveXopp(doc, fileName, losses));
+    const QString xml = QString::fromUtf8(decompressedFile(fileName));
+    const QRegularExpression widthPattern(QStringLiteral("<stroke [^>]*width=\"([^\"]*)\""));
+    auto widths = widthPattern.globalMatch(xml);
+    int strokes = 0;
+    while (widths.hasNext()) {
+        ++strokes;
+        for (const QString &width : widths.next().captured(1).split(u' ')) {
+            QVERIFY2(width.toDouble() > 0, qPrintable(xml));
+        }
+    }
+    QCOMPARE(strokes, 2);
+
+    XoppLosses importLosses;
+    Document reloaded;
+    QVERIFY(QInkDoc::loadXopp(reloaded, fileName, importLosses));
+    const Stroke *stroke = elementAt<Stroke>(reloaded, 0, 0);
+    QVERIFY(stroke);
+    QCOMPARE(stroke->points.size(), 3);
+    QVERIFY(stroke->pressures.at(0) > 0 && stroke->pressures.at(0) < 0.01);
+    QCOMPARE(stroke->pressures.at(1), 0.5);
 }
 
 void TestXopp::exportKeepsText()

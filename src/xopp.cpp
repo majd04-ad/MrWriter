@@ -341,16 +341,21 @@ void writeStroke(QXmlStreamWriter &writer, const Stroke &stroke)
         pressures.append(pressures.first());
     }
 
-    // The pen width, then, with pressure, the width at every point but the last.
+    // The pen width, then, with pressure, the width at every point but the last. Xournal++ drops
+    // points of width 0, as where the pen lands without pressure: they get a tiny width instead.
+    const qreal minimumWidth = stroke.penWidth / 1000;
+    const auto width = [&](qreal pressure) {
+        return decimal(std::max(stroke.penWidth * pressure, minimumWidth));
+    };
     QStringList widths;
     if (std::all_of(pressures.cbegin(), pressures.cend(), [&](qreal p) {
             return p == pressures.first();
         })) {
-        widths.append(decimal(stroke.penWidth * pressures.first()));
+        widths.append(width(pressures.first()));
     } else {
         widths.append(decimal(stroke.penWidth));
         for (qsizetype i = 0; i + 1 < pressures.size(); ++i) {
-            widths.append(decimal(stroke.penWidth * pressures.at(i)));
+            widths.append(width(pressures.at(i)));
         }
     }
 
