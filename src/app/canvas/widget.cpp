@@ -1034,6 +1034,9 @@ Widget::State Widget::currentState()
 
 void Widget::rotateSelection(qreal angle)
 {
+    if (m_currentState != State::SELECTED) {
+        return;
+    }
     QTransform rotateTrans;
 
     qreal dx = m_editor.selection().boundingRect().center().x();

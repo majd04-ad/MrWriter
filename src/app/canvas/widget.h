@@ -130,6 +130,7 @@ public:
     bool showingGrid();
     bool snappingToGrid() const override;
 
+    // Turns the selection shown by angle degrees, counterclockwise; nothing without one.
     void rotateSelection(qreal angle);
 
     /*##############################################################################

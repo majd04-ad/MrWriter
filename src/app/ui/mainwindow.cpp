@@ -1277,7 +1277,7 @@ void MainWindow::updatePenActions()
 void MainWindow::updateEditActions()
 {
     const bool selected = m_mainWidget->currentState() == Widget::State::SELECTED;
-    for (QAction *action : {m_cutAct, m_copyAct, m_deleteAct, m_toTheBackAct}) {
+    for (QAction *action : {m_cutAct, m_copyAct, m_deleteAct, m_toTheBackAct, m_rotateAct}) {
         action->setEnabled(selected);
     }
     m_pasteAct->setEnabled(!Widget::clipboard().empty());
@@ -1285,8 +1285,14 @@ void MainWindow::updateEditActions()
 
 void MainWindow::rotate()
 {
-    qreal angle = QInputDialog::getDouble(this, tr("Rotate"), tr("Degrees:"), 0, -2147483647, 2147483647, 10);
-    m_mainWidget->rotateSelection(angle);
+    if (m_mainWidget->currentState() != Widget::State::SELECTED) {
+        return;
+    }
+    bool ok = false;
+    const qreal angle = QInputDialog::getDouble(this, tr("Rotate"), tr("Degrees:"), 0, -2147483647, 2147483647, 10, &ok);
+    if (ok) {
+        m_mainWidget->rotateSelection(angle);
+    }
 }
 
 void MainWindow::newWindow()

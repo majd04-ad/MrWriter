@@ -176,6 +176,7 @@ private Q_SLOTS:
     void releaseSelection();
     void transformSelectionMerges();
     void changeSelectionProperties();
+    void rotatingNothingIsNoUndoStep();
     void addPage();
     void removePage();
     void removedPageIsReplacedInView();
@@ -408,6 +409,15 @@ void TestCommands::changeSelectionProperties()
         canvas.stack().redo();
     }
     QCOMPARE(snapshot(canvas.widget->editor().selection()), changed);
+}
+
+// Rotating without a selection does nothing, not even an undo step.
+void TestCommands::rotatingNothingIsNoUndoStep()
+{
+    Canvas canvas;
+    const int count = canvas.stack().count();
+    canvas.widget->rotateSelection(30);
+    QCOMPARE(canvas.stack().count(), count);
 }
 
 void TestCommands::addPage()

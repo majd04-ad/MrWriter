@@ -823,10 +823,10 @@ void TestInput::shortcutsWorkWithoutMenuBarAndToolBars()
 
 void TestInput::editActionsFollowTheSelection()
 {
-    // Cut, Copy, Delete and To the back work on the selection, so they are enabled only while there
-    // is one; Paste once something was copied.
+    // Cut, Copy, Delete, To the back and Rotate work on the selection, so they are enabled only
+    // while there is one; Paste once something was copied.
     Window w;
-    const QStringList selectionTexts = {"Cut", "&Copy", "Delete", "To the back"};
+    const QStringList selectionTexts = {"Cut", "&Copy", "Delete", "To the back", "Rotate"};
     const auto enabled = [&w](const QStringList &texts) {
         QStringList enabledTexts;
         for (const QString &text : texts) {
