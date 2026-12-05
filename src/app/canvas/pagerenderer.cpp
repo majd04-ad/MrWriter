@@ -77,6 +77,9 @@ void PageRenderer::render(size_t pageNum, const Settings &settings)
 
 void PageRenderer::renderRegion(size_t pageNum, QRectF region, const Settings &settings)
 {
+    if (m_buffers.at(pageNum).isNull()) {
+        return; // out of view: rendered whole when it comes into view
+    }
     QPainter painter;
     painter.begin(&m_buffers[pageNum]);
     painter.setRenderHints(RenderHints);

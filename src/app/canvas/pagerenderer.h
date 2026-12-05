@@ -48,7 +48,7 @@ public:
     void renderVisible(const Settings &settings, size_t first, size_t last, bool force = false);
     // Renders a page again.
     void render(size_t pageNum, const Settings &settings);
-    // Renders a region of a page's buffer (in logical pixels) again.
+    // Renders a region of a page's buffer (in logical pixels) again, if the page has a buffer.
     void renderRegion(size_t pageNum, QRectF region, const Settings &settings);
     // Renders the dirty rect of every page again and clears it.
     void renderDirty(const Settings &settings);

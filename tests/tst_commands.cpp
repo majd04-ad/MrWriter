@@ -206,6 +206,7 @@ private Q_SLOTS:
     void cloneShowsTheSameDocument();
     void rendererKeepsBuffersForPagesInView();
     void rendererRedrawsDirtyRegions();
+    void rendererLeavesPagesOutOfViewAlone();
     void windowCloses();
     void windowClosesWithUndoHistory();
     void windowOpensFilesByExtension_data();
@@ -1162,6 +1163,27 @@ void TestCommands::rendererRedrawsDirtyRegions()
     renderer.renderDirty(settings);
     QVERIFY(document.pages[0].dirtyRect().isNull());
     QVERIFY(renderer.buffers().at(0).toImage().pixelColor(105, 102) != QColor(Qt::white));
+}
+
+void TestCommands::rendererLeavesPagesOutOfViewAlone()
+{
+    // An edit on a page out of view (which has no buffer) is not rendered then, and not painted
+    // into the empty buffer; the page is rendered whole, with the edit, when it comes into view.
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("QPainter")));
+    QInkDoc::Document document;
+    document.pages.push_back(document.pages.at(0));
+    PageRenderer renderer(document);
+    const PageRenderer::Settings settings{1.0, 1.0, false, 0.0};
+    renderer.renderVisible(settings, 0, 0);
+    QVERIFY(renderer.buffers().at(1).isNull());
+
+    document.pages[1].appendElement(strokeAt(100, 100));
+    renderer.renderDirty(settings);
+    QVERIFY(renderer.buffers().at(1).isNull());
+    QVERIFY(document.pages[1].dirtyRect().isNull());
+
+    renderer.renderVisible(settings, 1, 1);
+    QVERIFY(renderer.buffers().at(1).toImage().pixelColor(105, 102) != QColor(Qt::white));
 }
 
 // A window closes under any QApplication, not only QInk's TabletApplication.
