@@ -780,10 +780,10 @@ void Widget::tabletEvent(QTabletEvent *event)
         break;
     case QTabletEvent::TabletMove:
         eventType = QEvent::MouseMove;
-        m_penDown = true;
         break;
     case QTabletEvent::TabletRelease:
         eventType = QEvent::MouseButtonRelease;
+        m_penDown = false;
         break;
     default:
         eventType = event->type();
@@ -858,7 +858,7 @@ void Widget::mouseReleaseEvent(QMouseEvent *event)
                                 false);
         }
     }
-    m_penDown = false;
+    m_penDown = false; // in case the pen's release never came
 }
 
 void Widget::mouseDoubleClickEvent(QMouseEvent *event)

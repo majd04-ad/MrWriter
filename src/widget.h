@@ -366,6 +366,8 @@ private:
 
     State m_currentState;
 
+    // Whether the pen touches the screen, from its press to its release: mouse events are
+    // ignored meanwhile.
     bool m_penDown = false;
     // Whether an eraser stroke is going on: its removals form one undo group, closed when the pen
     // is lifted.

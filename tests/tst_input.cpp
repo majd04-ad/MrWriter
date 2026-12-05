@@ -153,6 +153,7 @@ private slots:
     void middleButtonScrolls();
     void mouseIsIgnoredWhileThePenIsNear();
     void mouseIsIgnoredWhileThePenIsDown();
+    void mouseDrawsAfterThePenIsLifted();
     void oneFingerScrolls();
     void twoFingersScroll();
     void textToolEditsTextItTouches();
@@ -288,7 +289,6 @@ void TestInput::mouseIsIgnoredWhileThePenIsDown()
     w.mouse(QEvent::MouseMove, {400, 400});
     w.tablet(QEvent::TabletMove, {200, 100}, 1.0);
     w.tablet(QEvent::TabletRelease, {200, 100}, 0.0);
-    w.mouse(QEvent::MouseButtonRelease, {400, 400}); // ends the pen's mouse events
 
     QCOMPARE(w.elements().size(), size_t(1));
     const Stroke *stroke = w.stroke(0);
@@ -296,6 +296,21 @@ void TestInput::mouseIsIgnoredWhileThePenIsDown()
     for (const QPointF &point : stroke->points) {
         QCOMPARE(point.y(), 100.0);
     }
+}
+
+void TestInput::mouseDrawsAfterThePenIsLifted()
+{
+    // Once the pen is lifted, the very next mouse stroke draws: QInk accepts the pen's events, so
+    // no mouse release follows the pen's release. The pen hovering (moving without touching)
+    // doesn't hold the mouse back either.
+    Window w;
+    w.tabletStroke({{100, 100}, {200, 100}}, {1.0, 1.0});
+    w.mouseStroke({{100, 200}, {200, 200}});
+    QCOMPARE(w.elements().size(), size_t(2));
+
+    w.tablet(QEvent::TabletMove, {300, 300}, 0.0, QPointingDevice::PointerType::Pen, Qt::NoButton);
+    w.mouseStroke({{100, 300}, {200, 300}});
+    QCOMPARE(w.elements().size(), size_t(3));
 }
 
 void TestInput::oneFingerScrolls()
