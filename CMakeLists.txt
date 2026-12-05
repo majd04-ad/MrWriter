@@ -151,7 +151,7 @@ set(SOURCES
 
 # The application: qink on Linux, as commands are named there; QInk.app and QInk.exe elsewhere.
 if (APPLE)
-  set(osx_icon "${CMAKE_SOURCE_DIR}/artwork/macos/MrWriter.icns")
+  set(osx_icon "${CMAKE_SOURCE_DIR}/artwork/macos/QInk.icns")
   set_source_files_properties(${osx_icon} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
   add_executable(qink MACOSX_BUNDLE ${osx_icon} ${SOURCES})
   set_target_properties(qink PROPERTIES
@@ -182,7 +182,10 @@ if (UNIX AND NOT APPLE)
   set(app_id io.github.majd04_ad.QInk)
   install(FILES artwork/${app_id}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
   install(FILES artwork/${app_id}.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages)
-  install(FILES artwork/icons/MrWriter128.png
+  install(FILES artwork/sources/qink-dark.svg
+      DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+      RENAME ${app_id}.svg)
+  install(FILES artwork/icons/QInk128.png
       DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
       RENAME ${app_id}.png)
 endif()
