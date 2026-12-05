@@ -1,13 +1,13 @@
 # QInk
 
-QInk is a programm aimed at replacing pen and paper for note taking as well as blackboards in schools and universities.
+QInk is a program aimed at replacing pen and paper for note taking as well as blackboards in schools and universities.
 You can find the newest version at [QInk](https://github.com/majd04-ad/qink)
 
-* [Users Guide](#users-guide)
+* [User's Guide](#users-guide)
   * [Tools](#tools)
 * [Keyboard shortcuts](#keyboard-shortcuts)
 
-## Users Guide
+## User's Guide
 
 ### Tools
 
@@ -15,34 +15,93 @@ You can find the newest version at [QInk](https://github.com/majd04-ad/qink)
 
 | Icon | Name | Function |
 |:----:|:-----|:---------|
-| <img src="../artwork/images/penIcon.png" width="32" alt="Pen"> | Pen | Draw freehand lines. If you use a Wacom style pen, lines change their width with respect to pressure. |
+| <img src="../artwork/images/penIcon.png" width="32" alt="Pen"> | Pen | Draw freehand lines. If you use a Wacom-style pen, lines change their width with respect to pressure. |
 | <img src="../artwork/images/rulerIcon.png" width="32" alt="Ruler"> | Ruler | Draw straight lines. |
 | <img src="../artwork/images/circleIcon.png" width="32" alt="Circle"> | Circle | Draw circles starting at the center and defining the radius. |
-| <img src="../artwork/images/eraserIcon.png" width="32" alt="Eraser"> | Eraser | Erase strokes. Hold the <kbd>Shift</kbd> key to erase freely. |
+| <img src="../artwork/images/eraserIcon.png" width="32" alt="Eraser"> | Eraser | Erase the parts of strokes it touches. Hold the <kbd>Shift</kbd> key to erase whole strokes. |
 | <img src="../artwork/images/selectIcon.png" width="32" alt="Select"> | Select | Select strokes. If selected, strokes can be moved, copied, cut, and rotated. |
 | <img src="../artwork/images/handIcon.png" width="32" alt="Hand"> | Hand | Move the document around. |
 
 ## Keyboard shortcuts
 
-QInk makes excessive use of keyboard shortcuts. The table [Shortcuts](#keyboard-shortcuts) shows a complete list of all shortcuts.
+QInk makes heavy use of keyboard shortcuts; these tables list all of them. On macOS, press <kbd>Cmd</kbd> where they say <kbd>Ctrl</kbd>.
 
-**Shortcuts**
+**Tools**
 
 | Action | Shortcut |
 |:-------|:---------|
-| Choose Pen | <kbd>1</kbd> |
-| Choose Ruler | <kbd>2</kbd> |
-| Choose Circle | <kbd>3</kbd> |
-| Choose Eraser | <kbd>4</kbd> |
-| Choose Select | <kbd>5</kbd> |
-| Choose Hand | <kbd>6</kbd> |
-| Erase freely | hold <kbd>Shift</kbd> while using the Eraser Tool |
-| Save File | <kbd>Ctrl</kbd> / <kbd>Cmd+s</kbd> on Windows and Linux |
+| Pen | <kbd>1</kbd> |
+| Ruler | <kbd>2</kbd> |
+| Circle | <kbd>3</kbd> |
+| Rectangle | <kbd>4</kbd> |
+| Eraser | <kbd>5</kbd> |
+| Stroke Eraser | <kbd>Shift</kbd>+<kbd>5</kbd> |
+| Select | <kbd>6</kbd> |
+| Rectangular Select | <kbd>Shift</kbd>+<kbd>6</kbd> |
+| Hand | <kbd>7</kbd> |
+
+Hold <kbd>Shift</kbd> while erasing to swap the two erasers: the Eraser then removes whole strokes, and the Stroke Eraser only the parts it touches.
+
+**Colors**
+
+| Action | Shortcut |
+|:-------|:---------|
 | Black | <kbd>Q</kbd> |
 | Red | <kbd>W</kbd> |
 | Green | <kbd>E</kbd> |
 | Blue | <kbd>R</kbd> |
+
+**Pen width**
+
+| Action | Shortcut |
+|:-------|:---------|
+| Very Fine | <kbd>Ctrl</kbd>+<kbd>1</kbd> |
+| Fine | <kbd>Ctrl</kbd>+<kbd>2</kbd> |
+| Medium | <kbd>Ctrl</kbd>+<kbd>3</kbd> |
+| Thick | <kbd>Ctrl</kbd>+<kbd>4</kbd> |
+| Very Thick | <kbd>Ctrl</kbd>+<kbd>5</kbd> |
+
+**Files and windows**
+
+| Action | Shortcut |
+|:-------|:---------|
+| New File | <kbd>Ctrl</kbd>+<kbd>N</kbd> |
+| Open File | <kbd>Ctrl</kbd>+<kbd>O</kbd> |
+| Save File | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| Save File as | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
+| Export PDF | <kbd>Ctrl</kbd>+<kbd>E</kbd> |
+| New Window | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> |
+| Clone Window | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> |
+| Close Window | <kbd>Ctrl</kbd>+<kbd>W</kbd> |
+| Exit | <kbd>Ctrl</kbd>+<kbd>Q</kbd> (not on Windows) |
+
+**Edit**
+
+| Action | Shortcut |
+|:-------|:---------|
+| Undo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
+| Redo | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, or <kbd>Ctrl</kbd>+<kbd>Y</kbd> on Windows |
+| Select All | <kbd>Ctrl</kbd>+<kbd>A</kbd> |
+| Copy | <kbd>Ctrl</kbd>+<kbd>C</kbd> |
+| Cut | <kbd>Ctrl</kbd>+<kbd>X</kbd> |
+| Paste | <kbd>Ctrl</kbd>+<kbd>V</kbd> |
+| Delete | <kbd>Del</kbd> |
+| Rotate the selection | <kbd>Ctrl</kbd>+<kbd>R</kbd> |
+
+**View**
+
+| Action | Shortcut |
+|:-------|:---------|
+| Zoom In | <kbd>Ctrl</kbd>+<kbd>+</kbd> |
+| Zoom Out | <kbd>Ctrl</kbd>+<kbd>-</kbd> |
+| Zoom to fit width | <kbd>Z</kbd> |
+| Zoom to fit height | <kbd>X</kbd> |
+| Page Up | <kbd>Up</kbd> |
+| Page Down | <kbd>Down</kbd> |
 | Toggle Toolbar | <kbd>T</kbd> |
-| Toggle Fullscreen | <kbd>F</kbd> |
 | Toggle Statusbar | <kbd>S</kbd> |
-| Pen Width | <kbd>Ctrl</kbd>/<kbd>Cmd+1</kbd> through <kbd>5</kbd> |
+| Toggle Fullscreen | <kbd>F</kbd> |
+| Maximize | <kbd>M</kbd> |
+| Show Grid | <kbd>G</kbd> |
+| Snap to Grid | <kbd>Shift</kbd>+<kbd>G</kbd> |
+| Help | <kbd>F1</kbd> |
