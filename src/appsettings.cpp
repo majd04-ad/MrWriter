@@ -17,47 +17,59 @@ AppSettings::AppSettings()
 
 QString AppSettings::path()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + QStringLiteral("/MrWriter.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + QStringLiteral("/QInk.conf");
 }
 
-void AppSettings::migrateFromUpstream()
+QString AppSettings::mrWriterPath()
 {
+    const QFileInfo configFolder(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+    return configFolder.path() + QStringLiteral("/MrWriter/MrWriter.conf");
+}
+
+void AppSettings::migrateFromMrWriter()
+{
+    if (QFileInfo::exists(mrWriterPath())) {
+        QSettings old(mrWriterPath(), QSettings::IniFormat);
+        migrateFrom(old);
+        return;
+    }
     // Where upstream MrWriter keeps its settings: ~/.config/unruhschuh/MrWriter.conf on Linux,
     // the registry on Windows, a property list on macOS.
     QSettings upstream(QStringLiteral("unruhschuh"), QStringLiteral("MrWriter"));
     migrateFrom(upstream);
 }
 
-void AppSettings::migrateFrom(QSettings &upstream)
+void AppSettings::migrateFrom(QSettings &old)
 {
     if (QFileInfo::exists(path())) {
         return;
     }
 
-    const QStringList keys = upstream.allKeys();
+    const QStringList keys = old.allKeys();
     if (keys.isEmpty()) {
         return;
     }
 
     AppSettings settings;
     for (const QString &key : keys) {
-        settings.setValue(key, upstream.value(key));
+        settings.setValue(key, old.value(key));
     }
     settings.sync();
     if (settings.status() != QSettings::NoError) {
-        qCWarning(lcUi) << "Could not copy the settings from" << upstream.fileName() << "to" << path();
+        qCWarning(lcUi) << "Could not copy the settings from" << old.fileName() << "to" << path();
         return; // keep the old settings
     }
 
-    upstream.clear();
-    upstream.sync();
-    // On Linux the old settings are a file in a folder of their own: remove both.
-    const QFileInfo upstreamFile(upstream.fileName());
-    if (upstreamFile.isFile()) {
-        QFile::remove(upstreamFile.filePath());
-        if (upstreamFile.dir().dirName() == QStringLiteral("unruhschuh")) {
-            QDir().rmdir(upstreamFile.path()); // only removes it if empty
+    old.clear();
+    old.sync();
+    // Old settings in a file are in a folder of their own: remove both.
+    const QFileInfo oldFile(old.fileName());
+    if (oldFile.isFile()) {
+        QFile::remove(oldFile.filePath());
+        const QString folder = oldFile.dir().dirName();
+        if (folder == QStringLiteral("unruhschuh") || folder == QStringLiteral("MrWriter")) {
+            QDir().rmdir(oldFile.path()); // only removes it if empty
         }
     }
-    qCInfo(lcUi) << "Moved the settings from" << upstream.fileName() << "to" << path();
+    qCInfo(lcUi) << "Moved the settings from" << old.fileName() << "to" << path();
 }

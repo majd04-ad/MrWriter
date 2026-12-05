@@ -13,14 +13,14 @@
 TabletApplication::TabletApplication(int &argc, char **argv)
     : QApplication(argc, argv)
 {
-    // No organization name, so that MrWriter's folders are named after it alone (for example
-    // ~/.config/MrWriter). Settings go through AppSettings.
-    QCoreApplication::setApplicationName("MrWriter");
+    // No organization name, so that QInk's folders are named after it alone (for example
+    // ~/.config/QInk). Settings go through AppSettings.
+    QCoreApplication::setApplicationName(QStringLiteral("QInk"));
     // Names the desktop entry (artwork/MrWriter.desktop), which Wayland uses as the app ID to
     // match windows to MrWriter's name and icon.
     QGuiApplication::setDesktopFileName(QStringLiteral("MrWriter"));
     QCoreApplication::setApplicationVersion(QStringLiteral("%1.%2.%3").arg(MAJOR_VERSION).arg(MINOR_VERSION).arg(PATCH_VERSION));
-    AppSettings::migrateFromUpstream();
+    AppSettings::migrateFromMrWriter();
 }
 
 bool TabletApplication::event(QEvent *event)

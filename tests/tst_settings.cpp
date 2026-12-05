@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Majd Abu Diab
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Tests for where MrWriter keeps its settings, and for moving the settings of upstream
-// MrWriter there. Test mode puts every settings file in a qttest folder, never the real ones.
+// Tests for where QInk keeps its settings, and for moving the settings of MrWriter (this
+// project's earlier name) and of upstream MrWriter there. Test mode puts every settings file in a qttest folder, never the real ones.
 
 #include "appsettings.h"
 
@@ -38,6 +38,7 @@ private Q_SLOTS:
     void migrationMovesUpstreamSettings();
     void migrationKeepsExistingSettings();
     void migrationWithoutUpstreamSettings();
+    void migrationMovesMrWriterSettings();
 
 private:
     void removeAll();
@@ -46,7 +47,7 @@ private:
 void TestSettings::initTestCase()
 {
     QStandardPaths::setTestModeEnabled(true);
-    QCoreApplication::setApplicationName(QStringLiteral("MrWriter"));
+    QCoreApplication::setApplicationName(QStringLiteral("QInk"));
 
     // These tests delete settings files: make sure they are the test ones, in test mode's folder
     // (~/.qttest, or AppData/Local/qttest on Windows).
@@ -55,6 +56,7 @@ void TestSettings::initTestCase()
     };
     QVERIFY2(inTestFolder(AppSettings::path()), qPrintable(AppSettings::path()));
     QVERIFY2(inTestFolder(upstreamSettings().fileName()), qPrintable(upstreamSettings().fileName()));
+    QVERIFY2(inTestFolder(AppSettings::mrWriterPath()), qPrintable(AppSettings::mrWriterPath()));
 }
 
 void TestSettings::init()
@@ -70,15 +72,16 @@ void TestSettings::cleanup()
 void TestSettings::removeAll()
 {
     QFile::remove(AppSettings::path());
-    const QFileInfo upstream(upstreamSettings().fileName());
-    QFile::remove(upstream.filePath());
-    QDir().rmdir(upstream.path());
+    for (const QFileInfo &old : {QFileInfo(upstreamSettings().fileName()), QFileInfo(AppSettings::mrWriterPath())}) {
+        QFile::remove(old.filePath());
+        QDir().rmdir(old.path());
+    }
 }
 
 void TestSettings::settingsFileIsInAppConfigLocation()
 {
     AppSettings settings;
-    QCOMPARE(settings.fileName(), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + QStringLiteral("/MrWriter.conf"));
+    QCOMPARE(settings.fileName(), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + QStringLiteral("/QInk.conf"));
     QCOMPARE(settings.format(), QSettings::IniFormat);
 }
 
@@ -106,7 +109,7 @@ void TestSettings::migrationMovesUpstreamSettings()
 
 void TestSettings::migrationKeepsExistingSettings()
 {
-    // Once MrWriter has its own settings, the upstream ones are left alone.
+    // Once QInk has its own settings, the upstream ones are left alone.
     {
         AppSettings settings;
         settings.setValue(QStringLiteral("cursorIcon"), 1);
@@ -126,6 +129,27 @@ void TestSettings::migrationWithoutUpstreamSettings()
     QSettings upstream = upstreamSettings();
     AppSettings::migrateFrom(upstream);
     QVERIFY(!QFileInfo::exists(AppSettings::path()));
+}
+
+void TestSettings::migrationMovesMrWriterSettings()
+{
+    // This project's MrWriter versions kept their settings in MrWriter.conf, in the configuration
+    // folder named after MrWriter. They are newer than any upstream settings, so they win.
+    {
+        QSettings old(AppSettings::mrWriterPath(), QSettings::IniFormat);
+        old.setValue(QStringLiteral("cursorIcon"), 1);
+        QSettings upstream = upstreamSettings();
+        upstream.setValue(QStringLiteral("cursorIcon"), 2);
+    }
+    const QFileInfo oldFile(AppSettings::mrWriterPath());
+    QVERIFY(oldFile.isFile());
+    QCOMPARE(oldFile.dir().dirName(), QStringLiteral("MrWriter"));
+
+    AppSettings::migrateFromMrWriter();
+
+    QCOMPARE(AppSettings().value(QStringLiteral("cursorIcon")).toInt(), 1);
+    QVERIFY(!QFileInfo::exists(oldFile.filePath()));
+    QVERIFY(!QFileInfo::exists(oldFile.path()));
 }
 
 QTEST_GUILESS_MAIN(TestSettings)
