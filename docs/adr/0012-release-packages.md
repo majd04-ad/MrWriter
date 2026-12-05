@@ -1,0 +1,52 @@
+# 12. Release packages: AppImage, source tarball, Windows zip, macOS disk image
+
+- Status: Accepted
+- Date: 2026-12-05
+
+## Context
+
+Until now QInk had to be built from source. The beta needs downloads for
+Linux, Windows and macOS, made the same way for every release.
+
+On Windows and macOS there is little to choose: a folder with the program and
+the Qt libraries it needs, as `windeployqt` and `macdeployqt` make them. On
+Linux there are many formats. Distributions package from source, and users
+of other distributions need one download that runs on most of them.
+
+## Decision
+
+`.github/workflows/release.yml` builds, on GitHub Actions:
+
+- **A source tarball** made with `git archive`, for distributions. GitHub's
+  automatic archives were not used, because GitHub does not promise to keep
+  their checksums.
+- **A Linux AppImage**, built on Ubuntu 22.04 (an AppImage runs on systems
+  with its glibc or newer) with Qt 6.8 from the Qt installer, since Ubuntu
+  22.04's own Qt is too old. linuxdeploy and its Qt plugin bundle the
+  libraries and Qt's plugins, with Qt's Wayland platform plugin added to the
+  default X11 one: without it QInk would run through XWayland, losing what
+  Wayland gives it (fractional scaling, popups placed by the compositor).
+- **A Windows zip** of a folder with `QInk.exe`, the compiler's runtime
+  (installed by CMake's `InstallRequiredSystemLibraries`) and Qt (from
+  `windeployqt`), with zlib linked statically. Not an installer.
+- **A macOS disk image** of one application for Apple silicon and Intel
+  Macs, signed ad hoc.
+
+Each package is started once with `--version`, which creates the
+application: the AppImage under a headless Wayland compositor and under X11.
+
+A version tag (`v0.1.0`, `v0.1.0-beta.1`) must match `src/version.h`, and puts
+the packages with `SHA256SUMS` in a draft GitHub release whose notes are the
+tag's message. A version with a label is marked as a pre-release.
+
+## Consequences
+
+- Neither the Windows nor the macOS package is signed with a developer
+  certificate: Windows SmartScreen warns, and macOS opens QInk only after the
+  user allows it in System Settings. The README says how. Signing would need
+  paid certificates.
+- linuxdeploy is taken from its continuous builds, which are not pinned to a
+  version.
+- The AppImage and the Windows and macOS packages use Qt 6.8, while CI also
+  builds against Qt 6.4 on Linux.
+- Releases are published by hand after checking the draft.

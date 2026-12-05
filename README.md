@@ -16,6 +16,24 @@ Note-taking and blackboard replacement application. Inspired by Xournal. Written
 QInk saves its documents as `.qink` files. It opens `.moj` files saved by MrWriter, imports Xournal++
 (`.xopp`) and Xournal (`.xoj`) files, and exports Xournal++ files.
 
+## Download
+
+Releases on the [Releases page](https://github.com/majd04-ad/qink/releases) come with packages:
+
+* **Linux**: `QInk-<version>-x86_64.AppImage`, for distributions as old as Ubuntu 22.04. Make it
+  executable and run it: `chmod +x QInk-*.AppImage && ./QInk-*.AppImage`. It runs on Wayland and
+  X11. AppImages need FUSE 2 (`libfuse2` on Debian and Ubuntu, `fuse2` on Arch Linux).
+* **Windows** 10 or newer, 64-bit: `QInk-<version>-windows-x64.zip`. Unpack it anywhere and run
+  `QInk.exe` in the `QInk` folder. QInk is not signed, so Windows may warn that it protected your
+  PC: choose *More info*, then *Run anyway*.
+* **macOS** 12 or newer, on Apple silicon and Intel Macs: `QInk-<version>-macOS.dmg`. Open it and
+  drag QInk to Applications. QInk is not signed with an Apple developer ID, so macOS will not open
+  it at first: open it once, then choose *Open Anyway* in *System Settings > Privacy & Security*.
+* **Source**: `qink-<version>.tar.gz`, for building QInk yourself or packaging it.
+
+`SHA256SUMS` lists the checksum of each file, to check a download with
+`sha256sum --check --ignore-missing SHA256SUMS`.
+
 ## Build
 
 ### Requirements
@@ -70,6 +88,17 @@ cmake --build build --config Release
 build\bin\Release\QInk.exe
 ```
 
+### Packages
+
+`.github/workflows/release.yml` builds the packages listed under [Download](#download) on GitHub
+Actions, and for a version tag puts them into a draft release.
+
+To package QInk for a distribution, build the source tarball as above and install it with
+`cmake --install build` (`DESTDIR` and `CMAKE_INSTALL_PREFIX` are honored). It installs the
+`qink` binary, a desktop entry, the `application/x-qink` file type and icons, all named after the
+app ID `io.github.majd04_ad.QInk`. `-DBUILD_TESTING=OFF` skips the tests, which otherwise need
+Qt Test.
+
 ### Tests
 
 ```sh
@@ -93,4 +122,4 @@ the application menu, it logs to the systemd journal on Linux (`journalctl --use
 
 ## Continuous integration
 
-Every push and pull request is built and tested on Linux, macOS and Windows by GitHub Actions (`.github/workflows/build.yml`).
+Every push and pull request is built and tested on Linux, macOS and Windows by GitHub Actions (`.github/workflows/build.yml`). Version tags build the release packages (`.github/workflows/release.yml`).

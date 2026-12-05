@@ -41,7 +41,7 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
 - `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`, made from `sources/qink-dark.svg` by `sources/make_app_icons.py`), the freedesktop `.desktop` file and MIME type, macOS `Info.plist`, and in `sources/` the QInk icon SVGs (dark is the app icon, light is kept unused) and the toolbar icons' Illustrator/Inkscape sources.
 - `docs/` — The user manual (`QInkDoc.md`, rendered to the bundled `QInkDoc.html` by `make_doc.sh`), the line-based file format notes, and Architecture Decision Records (`docs/adr/`).
 - `tests/` — Headless `Qt6::Test` unit tests run by `ctest` on the `offscreen` platform: file formats and PDF export (`tst_fileformat`), Xournal++ import and export (`tst_xopp`), the document model (`tst_model`), the editing model and undo commands without a canvas (`tst_editor`), the undo commands and main window on a real `Widget` (`tst_commands`), and settings (`tst_settings`); sample documents in `tests/data/`.
-- `.github/workflows/` — CI: build and test on Linux, macOS and Windows.
+- `.github/workflows/` — CI: build and test on Linux, macOS and Windows (`build.yml`), and the release packages for version tags (`release.yml`, ADR 0012).
 
 ---
 
