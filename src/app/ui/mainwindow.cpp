@@ -19,7 +19,6 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <qdebug.h>
 
 #include "app/appsettings.h"
 #include "app/canvas/widget.h"
@@ -1640,23 +1639,22 @@ void MainWindow::pageSettings()
     size_t pageNum = mainWidget->currentPage();
     qreal width = mainWidget->editor().document().pages[pageNum].width();
     qreal height = mainWidget->editor().document().pages[pageNum].height();
-    PageSettingsDialog *pageDialog = new PageSettingsDialog(QSizeF(width, height), mainWidget->editor().document().pages[pageNum].backgroundColor(), this);
-    pageDialog->setWindowModality(Qt::WindowModal);
-    if (pageDialog->exec() == QDialog::Accepted) {
-        if (pageDialog->currentPageSize.isValid()) {
-            qCDebug(lcUi) << "Page settings accepted: size" << pageDialog->currentPageSize << "background" << pageDialog->backgroundColor;
+    PageSettingsDialog pageDialog(QSizeF(width, height), mainWidget->editor().document().pages[pageNum].backgroundColor(), this);
+    pageDialog.setWindowModality(Qt::WindowModal);
+    if (pageDialog.exec() == QDialog::Accepted) {
+        if (pageDialog.currentPageSize.isValid()) {
+            qCDebug(lcUi) << "Page settings accepted: size" << pageDialog.currentPageSize << "background" << pageDialog.backgroundColor;
             ChangePageSettingsCommand *cpsCommand =
-                new ChangePageSettingsCommand(&mainWidget->editor(), pageNum, pageDialog->currentPageSize, pageDialog->backgroundColor);
+                new ChangePageSettingsCommand(&mainWidget->editor(), pageNum, pageDialog.currentPageSize, pageDialog.backgroundColor);
             mainWidget->editor().undoStack().push(cpsCommand);
         }
     }
-    delete pageDialog;
 }
 
 void MainWindow::settings()
 {
-    SettingsDialog *settingsDialog = new SettingsDialog(this);
-    settingsDialog->exec();
+    SettingsDialog settingsDialog(this);
+    settingsDialog.exec();
 }
 
 void MainWindow::saveMyState()

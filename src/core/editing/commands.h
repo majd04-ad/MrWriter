@@ -24,8 +24,8 @@ public:
                       bool newUpdate = true,
                       bool newUpdateSuccessive = true,
                       QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -41,8 +41,8 @@ class RemoveElementCommand : public QUndoCommand
 {
 public:
     RemoveElementCommand(QInkDoc::Editor *newEditor, size_t newPageNum, size_t newElementNum, bool newUpdate = true, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -56,8 +56,8 @@ class CreateSelectionCommand : public QUndoCommand
 {
 public:
     CreateSelectionCommand(QInkDoc::Editor *editor, size_t pageNum, const QInkDoc::Selection &selection, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *m_editor;
@@ -71,8 +71,8 @@ class ReleaseSelectionCommand : public QUndoCommand
 {
 public:
     ReleaseSelectionCommand(QInkDoc::Editor *newEditor, size_t newPageNum, bool toTheBack = false, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -85,13 +85,13 @@ class TransformSelectionCommand : public QUndoCommand
 {
 public:
     TransformSelectionCommand(QInkDoc::Editor *newEditor, size_t newPageNum, QTransform newTransform, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
-    int id() const Q_DECL_OVERRIDE
+    void undo() override;
+    void redo() override;
+    int id() const override
     {
         return 1;
     }
-    bool mergeWith(const QUndoCommand *other) Q_DECL_OVERRIDE;
+    bool mergeWith(const QUndoCommand *other) override;
 
 private:
     QInkDoc::Editor *editor;
@@ -104,8 +104,8 @@ class ChangeFontOfSelectionCommand : public QUndoCommand
 {
 public:
     ChangeFontOfSelectionCommand(QInkDoc::Editor *editor, QFont font, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *m_editor;
@@ -117,8 +117,8 @@ class ChangeColorOfSelectionCommand : public QUndoCommand
 {
 public:
     ChangeColorOfSelectionCommand(QInkDoc::Editor *editor, QColor color, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *m_editor;
@@ -130,8 +130,8 @@ class ChangePatternOfSelectionCommand : public QUndoCommand
 {
 public:
     ChangePatternOfSelectionCommand(QInkDoc::Editor *editor, QVector<qreal> pattern, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *m_editor;
@@ -143,8 +143,8 @@ class ChangePenWidthOfSelectionCommand : public QUndoCommand
 {
 public:
     ChangePenWidthOfSelectionCommand(QInkDoc::Editor *newEditor, qreal penWidth, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -156,8 +156,8 @@ class AddPageCommand : public QUndoCommand
 {
 public:
     AddPageCommand(QInkDoc::Editor *newEditor, size_t newPageNum, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -169,8 +169,8 @@ class RemovePageCommand : public QUndoCommand
 {
 public:
     RemovePageCommand(QInkDoc::Editor *newEditor, size_t newPageNum, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -182,8 +182,8 @@ class PasteCommand : public QUndoCommand
 {
 public:
     PasteCommand(QInkDoc::Editor *newEditor, const QInkDoc::Selection &newSelection, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -197,8 +197,8 @@ class CutCommand : public QUndoCommand
 public:
     // Puts the selection on clipboard.
     CutCommand(QInkDoc::Editor *newEditor, QInkDoc::Selection &clipboard, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -211,8 +211,8 @@ class DeleteCommand : public QUndoCommand
 {
 public:
     DeleteCommand(QInkDoc::Editor *newEditor, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;
@@ -224,8 +224,8 @@ class ChangePageSettingsCommand : public QUndoCommand
 {
 public:
     ChangePageSettingsCommand(QInkDoc::Editor *newEditor, size_t newPageNum, QSizeF newSize, QColor newBackgroundColor, QUndoCommand *parent = nullptr);
-    void undo() Q_DECL_OVERRIDE;
-    void redo() Q_DECL_OVERRIDE;
+    void undo() override;
+    void redo() override;
 
 private:
     QInkDoc::Editor *editor;

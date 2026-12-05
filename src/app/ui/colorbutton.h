@@ -11,24 +11,20 @@ class ColorButton : public QLabel
 {
     Q_OBJECT
 public:
-    explicit ColorButton(QWidget *parent = 0);
-    ~ColorButton()
-    {
-    }
+    explicit ColorButton(QWidget *parent = nullptr);
 
     void setColor(QColor newColor);
-
-    void mousePressEvent(QMouseEvent *event) Q_DECL_OVERRIDE;
-    void mouseReleaseEvent(QMouseEvent *event) Q_DECL_OVERRIDE;
 
 signals:
     void clicked();
 
-private slots:
+protected:
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
-    QColor color;
-    bool leftButtonDown;
+    QColor m_color;
+    bool m_leftButtonDown = false;
 };
 
 #endif // COLORBUTTON_H

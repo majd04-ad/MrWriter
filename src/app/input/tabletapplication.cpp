@@ -6,9 +6,10 @@
 #include "app/ui/mainwindow.h"
 #include "core/logging.h"
 #include "version.h"
-#include <QDebug>
 #include <QFileOpenEvent>
 #include <QMessageBox>
+
+#include <memory>
 
 TabletApplication::TabletApplication(int &argc, char **argv)
     : QApplication(argc, argv)
@@ -27,13 +28,12 @@ bool TabletApplication::event(QEvent *event)
 {
     if (event->type() == QEvent::FileOpen) {
         QString fileName = static_cast<QFileOpenEvent *>(event)->file();
-        MainWindow *newWindow = new MainWindow();
+        auto newWindow = std::make_unique<MainWindow>();
         if (newWindow->loadFile(fileName)) {
-            mainWindows.append(newWindow);
             newWindow->show();
             newWindow->updateGUI();
+            mainWindows.append(newWindow.release());
         } else {
-            delete newWindow;
             QMessageBox errMsgBox;
             errMsgBox.setText("Couldn't open file");
             errMsgBox.exec();

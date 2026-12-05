@@ -6,6 +6,8 @@
 
 #include <QDialog>
 
+#include <memory>
+
 namespace Ui
 {
 class SettingsDialog;
@@ -17,10 +19,10 @@ class SettingsDialog : public QDialog
 
 public:
     explicit SettingsDialog(QWidget *parent = nullptr);
-    ~SettingsDialog();
+    ~SettingsDialog() override;
 
 private:
-    Ui::SettingsDialog *ui;
+    std::unique_ptr<Ui::SettingsDialog> ui;
 };
 
 #endif // SETTINGSDIALOG_H

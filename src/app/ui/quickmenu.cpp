@@ -8,7 +8,6 @@
 #include "core/formats/qinkdoc.h"
 #include "core/logging.h"
 #include "ui_quickmenu.h"
-#include <QtDebug>
 
 QuickMenu::QuickMenu(QWidget *parent)
     : QWidget(parent, Qt::Popup)
@@ -20,10 +19,8 @@ QuickMenu::QuickMenu(QWidget *parent)
     elapsedTimer.start();
 }
 
-QuickMenu::~QuickMenu()
-{
-    delete ui;
-}
+// Here, where Ui::QuickMenu is complete.
+QuickMenu::~QuickMenu() = default;
 
 // The main window's icons for the same actions.
 void QuickMenu::setIcons()

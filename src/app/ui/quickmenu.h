@@ -6,7 +6,9 @@
 
 #include "app/ui/mainwindow.h"
 #include <QElapsedTimer>
-#include <QtWidgets/QWidget>
+#include <QWidget>
+
+#include <memory>
 
 namespace Ui
 {
@@ -26,7 +28,7 @@ public:
 private:
     void setIcons();
 
-    Ui::QuickMenu *ui;
+    std::unique_ptr<Ui::QuickMenu> ui;
     QElapsedTimer elapsedTimer;
 
 protected:

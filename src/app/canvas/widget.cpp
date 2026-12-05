@@ -10,7 +10,6 @@
 #include <QBitmap>
 #include <QClipboard>
 #include <QCursor>
-#include <QDebug>
 #include <QFileInfo>
 #include <QImage>
 #include <QImageReader>

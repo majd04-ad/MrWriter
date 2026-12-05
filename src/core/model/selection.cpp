@@ -6,8 +6,6 @@
 
 #include "core/geometry.h"
 
-#include <QDebug>
-
 namespace QInkDoc
 {
 

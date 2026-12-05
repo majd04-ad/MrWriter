@@ -6,7 +6,6 @@
 #include "core/geometry.h"
 #include "core/logging.h"
 #include <QImage>
-#include <QtDebug>
 
 namespace QInkDoc
 {

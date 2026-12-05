@@ -11,7 +11,6 @@
 #include "core/formats/gzip.h"
 #include "version.h"
 
-#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QPageSize>

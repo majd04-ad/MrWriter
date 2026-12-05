@@ -20,7 +20,7 @@ class PageSettingsDialog : public QDialog
 {
     Q_OBJECT
 public:
-    explicit PageSettingsDialog(const QSizeF &newPageSize, const QColor &newBackgroundColor, QWidget *parent = 0);
+    explicit PageSettingsDialog(const QSizeF &newPageSize, const QColor &newBackgroundColor, QWidget *parent = nullptr);
     QSizeF currentPageSize;
     QColor backgroundColor;
 

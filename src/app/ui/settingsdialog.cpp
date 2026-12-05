@@ -11,7 +11,5 @@ SettingsDialog::SettingsDialog(QWidget *parent)
     ui->setupUi(this);
 }
 
-SettingsDialog::~SettingsDialog()
-{
-    delete ui;
-}
+// Here, where Ui::SettingsDialog is complete.
+SettingsDialog::~SettingsDialog() = default;
