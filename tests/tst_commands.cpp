@@ -20,6 +20,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QPlainTextEdit>
+#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -175,6 +176,7 @@ private Q_SLOTS:
     void removedPageIsReplacedInView();
     void undoingPageChangesResizesCanvas();
     void pageChangesKeepCanvasInPlace();
+    void eraserStrokeIsOneUndoStep();
     void changePageSettings();
     void pageSettingsKeepCanvasInPlace();
     void pasteCutDelete();
@@ -509,6 +511,26 @@ void TestCommands::pageChangesKeepCanvasInPlace()
     check("remove");
     canvas.widget->undo();
     check("undo remove");
+}
+
+void TestCommands::eraserStrokeIsOneUndoStep()
+{
+    // Everything one eraser stroke removes is undone in one step. Letting go of the pen closes
+    // that undo group, and only when the eraser opened one: after a pen stroke there is none.
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("endMacro")));
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.draw({{100, 100}, {200, 100}});
+    canvas.draw({{100, 200}, {200, 200}});
+    QCOMPARE(canvas.page(0).elements().size(), size_t(2));
+    const int depth = canvas.stack().count();
+
+    canvas.widget->setCurrentTool(Widget::Tool::STROKE_ERASER);
+    canvas.draw({{150, 100}, {150, 200}});
+    QVERIFY(canvas.page(0).elements().empty());
+    QCOMPARE(canvas.stack().count(), depth + 1);
+    canvas.stack().undo();
+    QCOMPARE(canvas.page(0).elements().size(), size_t(2));
 }
 
 void TestCommands::changePageSettings()

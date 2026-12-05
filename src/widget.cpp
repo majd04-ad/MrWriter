@@ -506,7 +506,10 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
     }
 
     if (eventType == QEvent::MouseButtonRelease) {
-        m_undoStack.endMacro();
+        if (m_erasing) {
+            m_undoStack.endMacro();
+            m_erasing = false;
+        }
         setPreviousTool();
     }
 
@@ -685,11 +688,13 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
                 }
                 if (m_currentTool == Tool::ERASER) {
                     m_undoStack.beginMacro("erase");
+                    m_erasing = true;
                     erase(mousePos, invertEraser);
                     return;
                 }
                 if (m_currentTool == Tool::STROKE_ERASER) {
                     m_undoStack.beginMacro("erase");
+                    m_erasing = true;
                     erase(mousePos, !invertEraser);
                     return;
                 }
@@ -705,6 +710,7 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
                 m_previousTool = m_currentTool;
                 emit eraser();
                 m_undoStack.beginMacro("erase");
+                m_erasing = true;
                 erase(mousePos, invertEraser);
             }
         }

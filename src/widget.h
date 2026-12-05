@@ -368,6 +368,9 @@ private:
     State m_currentState;
 
     bool m_penDown = false;
+    // Whether an eraser stroke is going on: its removals form one undo group, closed when the pen
+    // is lifted.
+    bool m_erasing = false;
     size_t m_drawingOnPage;
     // While drawing: whether the pen is on the page the stroke started on, the pressure at the
     // previous pen position, and the parts of the stroke that ended at the page edge.
