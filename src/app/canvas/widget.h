@@ -8,7 +8,6 @@
 #define MAX_ZOOM 10.0
 
 #include <QPainter>
-#include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QTabletEvent>
 #include <QTimer>
@@ -22,6 +21,7 @@
 #include "app/canvas/tools/pentool.h"
 #include "app/canvas/tools/selecttool.h"
 #include "app/canvas/tools/shapetool.h"
+#include "app/canvas/tools/texttool.h"
 #include "app/input/pointerinput.h"
 #include "core/editing/editor.h"
 #include "core/formats/qinkdoc.h"
@@ -255,6 +255,8 @@ private:
     void scrollBy(QPoint delta) override;
     void documentModified() override;
     void setStatusText(const QString &text) override;
+    void updateControls() override;
+    void setInputEnabled(bool enabled) override;
 
     void setPenCursor(const QString &p_resourceName);
     void setCurrentPenWidth(qreal p_penWidth);
@@ -265,13 +267,6 @@ private:
     void pasteSelection(const QInkDoc::Selection &elements);
 
     QPointF pagePosToGrid(QPointF pagePos) const override;
-
-    void startTexting(QPointF mousePos);
-    void stopTexting(QPointF mousePos);
-    void startEditingText(QPointF mousePos, size_t index);
-    // The text editor's font for a text in font, at the current zoom.
-    QFont textEditFont(const QFont &font) const;
-    void styleTextEdit(size_t pageNum);
 
     void setPreviousTool();
 
@@ -313,8 +308,6 @@ private:
     QCursor m_eraserCursor;
     QCursor m_strokeEraserCursor;
 
-    QInkDoc::Text m_currentText;
-
     State m_currentState;
 
     PointerInput m_input;
@@ -330,9 +323,6 @@ private:
     qreal m_maxWidthMultiplier = 1.25;
 
     QPointF m_currentCOSPos;
-    QPointF m_firstMousePos;
-
-    QPlainTextEdit *m_textEdit;
 
     PenTool m_penTool{*this};
     HandTool m_handTool{*this};
@@ -344,6 +334,7 @@ private:
     SelectTool m_selectTool{*this, SelectTool::Shape::Lasso};
     SelectTool m_rectSelectTool{*this, SelectTool::Shape::Rectangle};
     SelectionTransformTool m_selectionTransformTool{*this};
+    TextTool m_textTool{*this, this};
 };
 
 #endif // WIDGET_H

@@ -13,7 +13,6 @@
 #include <QClipboard>
 #include <QDebug>
 #include <QFileInfo>
-#include <QFontMetrics>
 #include <QImage>
 #include <QImageReader>
 #include <QMimeData>
@@ -77,21 +76,6 @@ Widget::Widget(QScrollArea *scrollArea)
     QPixmap strokeEraserCursorMask = QPixmap(":/images/strokeEraserCursorMask.png");
     strokeEraserCursorBitmap.setMask(QBitmap::fromPixmap(strokeEraserCursorMask));
     m_strokeEraserCursor = QCursor(strokeEraserCursorBitmap, -1, -1);
-
-    m_textEdit = new QPlainTextEdit(this);
-    m_textEdit->setWordWrapMode(QTextOption::NoWrap);
-    m_textEdit->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_textEdit->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    connect(m_textEdit, &QPlainTextEdit::textChanged, [=, this]() {
-        QFontMetrics fm(m_textEdit->font());
-        QRectF textRect = fm.boundingRect(QRect(), Qt::AlignLeft, m_textEdit->toPlainText());
-        QRectF geometry = m_textEdit->geometry();
-        geometry.setWidth(textRect.width() + 5 * m_zoom);
-        geometry.setHeight(textRect.height() + 5 * m_zoom);
-        m_textEdit->setGeometry(geometry.toRect());
-        m_currentText.m_text = m_textEdit->toPlainText();
-    });
-    m_textEdit->hide();
 
     // What the undo commands change in the editor, the canvas shows.
     connect(&m_editor, &QInkDoc::Editor::pageInserted, this, [this](size_t pageNum) {
@@ -305,6 +289,20 @@ void Widget::setStatusText(const QString &text)
     emit updateGUI();
 }
 
+void Widget::updateControls()
+{
+    emit updateGUI();
+}
+
+void Widget::setInputEnabled(bool enabled)
+{
+    if (enabled) {
+        enableInput();
+    } else {
+        disableInput();
+    }
+}
+
 QRect Widget::getWidgetGeometry() const
 {
     return QRect(QPoint(0, 0), pageLayout().canvasSize());
@@ -388,25 +386,8 @@ void Widget::handlePointer(const PointerEvent &event)
 
     if (!inputEnabled()) {
         if (m_currentState == State::TEXTING && phase == Phase::Release) {
-            stopTexting(mousePos);
+            m_textTool.finish(mousePos);
         }
-        return;
-    }
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
-
-    if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && button & Qt::LeftButton && phase == Phase::Release
-        && pointerType == QPointingDevice::PointerType::Pen && m_currentTool == Tool::TEXT) {
-        size_t index = 0;
-        for (auto &element : m_editor.document().pages.at(pageNum).elements()) {
-            if (dynamic_cast<QInkDoc::Text *>(element.get()) && element->boundingRect().contains(pagePos)) {
-                startEditingText(mousePos, index);
-                return;
-            }
-            index++;
-        }
-        startTexting(mousePos);
         return;
     }
 
@@ -414,6 +395,12 @@ void Widget::handlePointer(const PointerEvent &event)
         pressure = m_minWidthMultiplier + pressure * (m_maxWidthMultiplier - m_minWidthMultiplier);
     }
     const ToolEvent toolEvent{mousePos, pressure, keyboardModifiers};
+
+    if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && button & Qt::LeftButton && phase == Phase::Release
+        && pointerType == QPointingDevice::PointerType::Pen && m_currentTool == Tool::TEXT) {
+        m_textTool.release(toolEvent);
+        return;
+    }
 
     if (phase == Phase::Release) {
         m_eraserTool.release(toolEvent);
@@ -718,114 +705,6 @@ QPointF Widget::pagePosToGrid(QPointF pagePos) const
     pagePosOnGrid.setX(round(pagePos.x() / (m_gridWidth / 2.0)) * (m_gridWidth / 2.0));
     pagePosOnGrid.setY(round(pagePos.y() / (m_gridWidth / 2.0)) * (m_gridWidth / 2.0));
     return pagePosOnGrid;
-}
-
-void Widget::startTexting(QPointF mousePos)
-{
-    disableInput();
-
-    setCurrentState(State::TEXTING);
-
-    m_firstMousePos = mousePos;
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    // The text's top is half its size above the pen; its point size is in page units.
-    QPointF pagePos = pageLayout().toPage(m_firstMousePos, pageNum) - QPointF(0.0, m_currentFont.pointSizeF() / 2.0);
-
-    QTransform myTrans;
-    myTrans = myTrans.translate(pagePos.x(), pagePos.y());
-    m_currentText.m_color = m_currentColor;
-    m_currentText.m_transform = myTrans;
-
-    m_currentText.m_font = m_currentFont;
-
-    QFont font = textEditFont(m_currentFont);
-    m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y() - m_currentFont.pointSizeF() * m_zoom / 2.0), 100, 100);
-    qCDebug(lcUi) << "Text editor font" << font << "word spacing" << font.wordSpacing() << "letter spacing" << font.letterSpacing();
-    m_textEdit->setFont(font);
-    styleTextEdit(pageNum);
-    m_textEdit->setPlainText((""));
-    m_textEdit->setFocus();
-    m_textEdit->show();
-}
-
-QFont Widget::textEditFont(const QFont &font) const
-{
-    // As large as the text on the page at the current zoom: its point size is in page units.
-    QFont zoomed = font;
-    if (font.pointSizeF() > 0) {
-        zoomed.setPointSizeF(font.pointSizeF() * m_zoom);
-    }
-    return QInkDoc::Text::fontForDpi(zoomed, logicalDpiY());
-}
-
-void Widget::styleTextEdit(size_t pageNum)
-{
-    // Show the text as it will look on the page: in its own color on the page's background, so it
-    // is legible whatever the desktop theme, with a border in the theme's highlight color to mark
-    // the editor. Selected text swaps the two colors.
-    const QColor text = m_currentText.m_color;
-    const QColor background = m_editor.document().pages.at(pageNum).backgroundColor();
-    const QColor border = palette().color(QPalette::Highlight);
-    m_textEdit->setStyleSheet(QStringLiteral("QPlainTextEdit { border: 1px solid %1; border-radius: 10px; min-width: 20px; padding: 0px; "
-                                             "color: %2; background-color: %3; selection-color: %3; selection-background-color: %2; }")
-                                  .arg(border.name(QColor::HexArgb), text.name(QColor::HexArgb), background.name(QColor::HexArgb)));
-}
-
-void Widget::stopTexting(QPointF mousePos)
-{
-    qCDebug(lcUi) << "Text editing stopped at" << mousePos;
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-
-    m_currentText.m_text = m_textEdit->toPlainText();
-
-    if (m_currentText.m_text.size() != 0) {
-        auto addElem = new AddElementCommand(&m_editor, pageNum, m_currentText.clone());
-        m_editor.undoStack().push(addElem);
-        update();
-        updateGUI();
-
-        m_editor.document().setDocumentChanged(true);
-        emit modified();
-    }
-
-    m_editor.undoStack().endMacro();
-
-    m_textEdit->hide();
-    setCurrentState(State::IDLE);
-    enableInput();
-}
-
-void Widget::startEditingText(QPointF mousePos, size_t index)
-{
-    disableInput();
-
-    setCurrentState(State::TEXTING);
-
-    size_t pageNum = pageLayout().pageAt(mousePos.y());
-    auto text = dynamic_cast<QInkDoc::Text *>(m_editor.document().pages.at(pageNum).elements().at(index).get());
-    if (!text) {
-        qCDebug(lcUi) << "Element" << index << "on page" << pageNum << "is not text: not editing it";
-        return;
-    }
-    m_currentText.m_font = text->m_font;
-    m_currentText.m_text = text->m_text;
-    m_currentText.m_color = text->m_color;
-    m_currentText.m_transform = text->m_transform;
-    text = nullptr;
-
-    m_editor.undoStack().beginMacro("Edit text");
-    auto remElem = new RemoveElementCommand(&m_editor, pageNum, index);
-    m_editor.undoStack().push(remElem);
-
-    mousePos = pageLayout().toCanvas(QPointF(m_currentText.m_transform.m31(), m_currentText.m_transform.m32()), pageNum);
-
-    m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y()), 100, 100);
-    m_textEdit->setFont(textEditFont(m_currentText.m_font));
-    styleTextEdit(pageNum);
-    m_textEdit->setPlainText(m_currentText.m_text);
-    m_textEdit->setFocus();
-    m_textEdit->show();
 }
 
 size_t Widget::currentPage() const

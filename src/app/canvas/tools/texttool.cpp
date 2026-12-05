@@ -1,0 +1,172 @@
+// SPDX-FileCopyrightText: 2015-2021 Thomas Leitz and MrWriter contributors
+// SPDX-FileCopyrightText: 2026 Majd Abu Diab
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "app/canvas/tools/texttool.h"
+#include "core/editing/commands.h"
+#include "core/logging.h"
+
+#include <QFontMetrics>
+#include <QPlainTextEdit>
+#include <QTransform>
+#include <QWidget>
+
+TextTool::TextTool(ToolHost &host, QWidget *canvas)
+    : m_host(host)
+    , m_canvas(canvas)
+    , m_edit(new QPlainTextEdit(canvas))
+{
+    m_edit->setWordWrapMode(QTextOption::NoWrap);
+    m_edit->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_edit->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_editChanged = QObject::connect(m_edit, &QPlainTextEdit::textChanged, m_edit, [this]() {
+        // The editor grows with its text.
+        QFontMetrics fm(m_edit->font());
+        QRectF textRect = fm.boundingRect(QRect(), Qt::AlignLeft, m_edit->toPlainText());
+        QRectF geometry = m_edit->geometry();
+        geometry.setWidth(textRect.width() + 5 * m_host.zoom());
+        geometry.setHeight(textRect.height() + 5 * m_host.zoom());
+        m_edit->setGeometry(geometry.toRect());
+        m_text.m_text = m_edit->toPlainText();
+    });
+    m_edit->hide();
+}
+
+TextTool::~TextTool()
+{
+    QObject::disconnect(m_editChanged);
+}
+
+void TextTool::press(const ToolEvent &event)
+{
+    Q_UNUSED(event)
+}
+
+void TextTool::move(const ToolEvent &event)
+{
+    Q_UNUSED(event)
+}
+
+void TextTool::release(const ToolEvent &event)
+{
+    const QInkDoc::PageLayout layout = m_host.pageLayout();
+    const size_t pageNum = layout.pageAt(event.pos.y());
+    const QPointF pagePos = layout.toPage(event.pos, pageNum);
+
+    size_t index = 0;
+    for (auto &element : m_host.editor().document().pages.at(pageNum).elements()) {
+        if (dynamic_cast<QInkDoc::Text *>(element.get()) && element->boundingRect().contains(pagePos)) {
+            startEditing(event.pos, index);
+            return;
+        }
+        index++;
+    }
+    startNew(event.pos);
+}
+
+void TextTool::startNew(QPointF mousePos)
+{
+    m_host.setInputEnabled(false);
+
+    m_host.setCurrentState(CanvasState::TEXTING);
+
+    const PenStyle style = m_host.penStyle();
+    const qreal zoom = m_host.zoom();
+    size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
+    // The text's top is half its size above the pen; its point size is in page units.
+    QPointF pagePos = m_host.pageLayout().toPage(mousePos, pageNum) - QPointF(0.0, style.font.pointSizeF() / 2.0);
+
+    QTransform myTrans;
+    myTrans = myTrans.translate(pagePos.x(), pagePos.y());
+    m_text.m_color = style.color;
+    m_text.m_transform = myTrans;
+
+    m_text.m_font = style.font;
+
+    QFont font = editorFont(style.font);
+    m_edit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y() - style.font.pointSizeF() * zoom / 2.0), 100, 100);
+    qCDebug(lcUi) << "Text editor font" << font << "word spacing" << font.wordSpacing() << "letter spacing" << font.letterSpacing();
+    m_edit->setFont(font);
+    styleEditor(pageNum);
+    m_edit->setPlainText((""));
+    m_edit->setFocus();
+    m_edit->show();
+}
+
+QFont TextTool::editorFont(const QFont &font) const
+{
+    // As large as the text on the page at the current zoom: its point size is in page units.
+    QFont zoomed = font;
+    if (font.pointSizeF() > 0) {
+        zoomed.setPointSizeF(font.pointSizeF() * m_host.zoom());
+    }
+    return QInkDoc::Text::fontForDpi(zoomed, m_canvas->logicalDpiY());
+}
+
+void TextTool::styleEditor(size_t pageNum)
+{
+    // Show the text as it will look on the page: in its own color on the page's background, so it
+    // is legible whatever the desktop theme, with a border in the theme's highlight color to mark
+    // the editor. Selected text swaps the two colors.
+    const QColor text = m_text.m_color;
+    const QColor background = m_host.editor().document().pages.at(pageNum).backgroundColor();
+    const QColor border = m_canvas->palette().color(QPalette::Highlight);
+    m_edit->setStyleSheet(QStringLiteral("QPlainTextEdit { border: 1px solid %1; border-radius: 10px; min-width: 20px; padding: 0px; "
+                                         "color: %2; background-color: %3; selection-color: %3; selection-background-color: %2; }")
+                              .arg(border.name(QColor::HexArgb), text.name(QColor::HexArgb), background.name(QColor::HexArgb)));
+}
+
+void TextTool::finish(QPointF mousePos)
+{
+    qCDebug(lcUi) << "Text editing stopped at" << mousePos;
+    size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
+
+    m_text.m_text = m_edit->toPlainText();
+
+    if (m_text.m_text.size() != 0) {
+        auto addElem = new AddElementCommand(&m_host.editor(), pageNum, m_text.clone());
+        m_host.editor().undoStack().push(addElem);
+        m_host.updateCanvas();
+        m_host.updateControls();
+
+        m_host.documentModified();
+    }
+
+    m_host.editor().undoStack().endMacro();
+
+    m_edit->hide();
+    m_host.setCurrentState(CanvasState::IDLE);
+    m_host.setInputEnabled(true);
+}
+
+void TextTool::startEditing(QPointF mousePos, size_t index)
+{
+    m_host.setInputEnabled(false);
+
+    m_host.setCurrentState(CanvasState::TEXTING);
+
+    size_t pageNum = m_host.pageLayout().pageAt(mousePos.y());
+    auto text = dynamic_cast<QInkDoc::Text *>(m_host.editor().document().pages.at(pageNum).elements().at(index).get());
+    if (!text) {
+        qCDebug(lcUi) << "Element" << index << "on page" << pageNum << "is not text: not editing it";
+        return;
+    }
+    m_text.m_font = text->m_font;
+    m_text.m_text = text->m_text;
+    m_text.m_color = text->m_color;
+    m_text.m_transform = text->m_transform;
+    text = nullptr;
+
+    m_host.editor().undoStack().beginMacro("Edit text");
+    auto remElem = new RemoveElementCommand(&m_host.editor(), pageNum, index);
+    m_host.editor().undoStack().push(remElem);
+
+    mousePos = m_host.pageLayout().toCanvas(QPointF(m_text.m_transform.m31(), m_text.m_transform.m32()), pageNum);
+
+    m_edit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y()), 100, 100);
+    m_edit->setFont(editorFont(m_text.m_font));
+    styleEditor(pageNum);
+    m_edit->setPlainText(m_text.m_text);
+    m_edit->setFocus();
+    m_edit->show();
+}
