@@ -1357,6 +1357,7 @@ void Widget::startDrawing(QPointF mousePos, qreal pressure)
     m_drawingOnPage = pageNum;
     m_finishedStrokes.clear();
     m_penOnDrawingPage = drawingPageRect().contains(pagePos);
+    m_drawingPageChosen = m_penOnDrawingPage;
     if (m_penOnDrawingPage) {
         startStrokePart(pagePos, pressure);
     }
@@ -1367,8 +1368,37 @@ void Widget::startDrawing(QPointF mousePos, qreal pressure)
 
 QRectF Widget::drawingPageRect() const
 {
-    const auto &page = m_currentDocument.pages.at(m_drawingOnPage);
+    return pageBounds(m_drawingOnPage);
+}
+
+QRectF Widget::pageBounds(size_t pageNum) const
+{
+    const auto &page = m_currentDocument.pages.at(pageNum);
     return QRectF(0.0, 0.0, page.width(), page.height());
+}
+
+bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)
+{
+    // The pages this pen move can reach: those under its ends, the ones between them, and the one
+    // below, since a position in the gap below a page counts as on that page.
+    const size_t fromPage = getPageFromMousePos(fromMousePos);
+    const size_t toPage = getPageFromMousePos(toMousePos);
+    const size_t first = std::min(fromPage, toPage);
+    const size_t last = std::min(std::max(fromPage, toPage) + 1, m_currentDocument.pages.size() - 1);
+
+    std::optional<std::pair<size_t, qreal>> entered; // the page entered first, and where
+    for (size_t pageNum = first; pageNum <= last; ++pageNum) {
+        const auto onPage = clipLine(getPagePosFromMousePos(fromMousePos, pageNum), getPagePosFromMousePos(toMousePos, pageNum), pageBounds(pageNum));
+        if (onPage && onPage->first < onPage->second && (!entered || onPage->first < entered->second)) {
+            entered = std::make_pair(pageNum, onPage->first);
+        }
+    }
+    if (!entered) {
+        return false;
+    }
+    m_drawingOnPage = entered->first;
+    m_drawingPageChosen = true;
+    return true;
 }
 
 void Widget::startStrokePart(QPointF pagePos, qreal pressure)
@@ -1395,7 +1425,13 @@ void Widget::continueDrawing(QPointF mousePos, qreal pressure)
 {
     // A stroke stays on the page it started on: only the part of this pen move that lies on that
     // page is drawn. Leaving the page ends the current part of the stroke at the page edge, and
-    // coming back starts a new part at the edge.
+    // coming back starts a new part at the edge. A pen put down off the pages draws on the first page
+    // it moves onto.
+    if (!m_drawingPageChosen && !chooseDrawingPage(m_previousMousePos, mousePos)) {
+        m_previousMousePos = mousePos;
+        m_previousPressure = pressure;
+        return;
+    }
     const QPointF from = getPagePosFromMousePos(m_previousMousePos, m_drawingOnPage);
     const QPointF to = getPagePosFromMousePos(mousePos, m_drawingOnPage);
     const QRectF pageRect = drawingPageRect();

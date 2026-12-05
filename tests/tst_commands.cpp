@@ -176,6 +176,8 @@ private Q_SLOTS:
     void penStopsAtPageEdge_data();
     void penStopsAtPageEdge();
     void penResumesOnReturnToPage();
+    void penDownOffPage_data();
+    void penDownOffPage();
     void otherPagesStayVisibleWhileDrawing();
     void quickMenuIsPopupAtPen();
     void windowClosesWithQuickMenuOpen();
@@ -640,6 +642,39 @@ void TestCommands::penResumesOnReturnToPage()
     QCOMPARE(canvas.stack().count(), depth + 1);
     canvas.stack().undo();
     QCOMPARE(snapshot(canvas.document()), before);
+}
+
+// A pen put down off the pages (here in the 10 pixel gap below page 0, which ends at 842) draws
+// on the first page it moves onto, starting at that page's edge, and then stays on that page.
+void TestCommands::penDownOffPage_data()
+{
+    QTest::addColumn<QList<QPointF>>("path");
+    QTest::addColumn<int>("pageNum");
+    QTest::addColumn<QPolygonF>("points"); // on that page
+
+    QTest::newRow("down onto the next page") << QList<QPointF>({{100, 846}, {100, 860}, {100, 900}}) << 1 << QPolygonF({{100, 0}, {100, 8}, {100, 48}});
+    QTest::newRow("up onto the page above") << QList<QPointF>({{100, 846}, {100, 830}, {100, 800}}) << 0 << QPolygonF({{100, 842}, {100, 830}, {100, 800}});
+    QTest::newRow("down, then back up past the gap") << QList<QPointF>({{100, 846}, {100, 900}, {100, 800}}) << 1 << QPolygonF({{100, 0}, {100, 48}, {100, 0}});
+}
+
+void TestCommands::penDownOffPage()
+{
+    QFETCH(QList<QPointF>, path);
+    QFETCH(int, pageNum);
+    QFETCH(QPolygonF, points);
+
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    const int depth = canvas.stack().count();
+
+    canvas.draw(path);
+    QCOMPARE(canvas.page(pageNum).elements().size(), size_t(1));
+    QVERIFY(canvas.page(1 - pageNum).elements().empty());
+    const QPolygonF drawn = canvas.stroke(pageNum, 0)->points;
+    QCOMPARE(drawn.first(), points.first());
+    QCOMPARE(drawn.last(), points.last());
+    QVERIFY(drawn.contains(points.at(1)));
+    QCOMPARE(canvas.stack().count(), depth + 1);
 }
 
 void TestCommands::otherPagesStayVisibleWhileDrawing()

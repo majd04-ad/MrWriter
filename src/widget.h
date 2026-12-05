@@ -284,6 +284,8 @@ private:
     void continueDrawing(QPointF mousePos, qreal pressure);
     void stopDrawing(QPointF mousePos, qreal pressure);
     QRectF drawingPageRect() const;
+    QRectF pageBounds(size_t pageNum) const;
+    bool chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos);
     void startStrokePart(QPointF pagePos, qreal pressure);
     void finishStrokePart();
 
@@ -362,6 +364,9 @@ private:
     // While drawing: whether the pen is on the page the stroke started on, the pressure at the
     // previous pen position, and the parts of the stroke that ended at the page edge.
     bool m_penOnDrawingPage = false;
+    // Whether m_drawingOnPage is settled: a pen put down off the pages has no page until it moves
+    // onto one.
+    bool m_drawingPageChosen = false;
     qreal m_previousPressure = 0.0;
     std::vector<MrDoc::Stroke> m_finishedStrokes;
 
