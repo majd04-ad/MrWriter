@@ -684,9 +684,9 @@ void TestCommands::pagePositionsWithMixedPageSizes()
     canvas.widget->zoomTo(1.0);
 
     const QPointF onLastPage(30, 1460); // 400 + 10 + 1000 + 10 + 40
-    QCOMPARE(canvas.widget->getPageFromMousePos(onLastPage), size_t(2));
-    QCOMPARE(canvas.widget->getPagePosFromMousePos(onLastPage, 2), QPointF(30, 40));
-    QCOMPARE(canvas.widget->getMousePosFromPagePos(QPointF(30, 40), 2), onLastPage);
+    QCOMPARE(canvas.widget->pageLayout().pageAt(onLastPage.y()), size_t(2));
+    QCOMPARE(canvas.widget->pageLayout().toPage(onLastPage, 2), QPointF(30, 40));
+    QCOMPARE(canvas.widget->pageLayout().toCanvas(QPointF(30, 40), 2), onLastPage);
 }
 
 // Not undo commands either: a pen stroke stays on the page it started on. When the pen leaves
@@ -886,7 +886,7 @@ void TestCommands::eraserGrowsWithZoom()
     }
 
     canvas.widget->setCurrentTool(Widget::Tool::STROKE_ERASER);
-    canvas.draw({canvas.widget->getMousePosFromPagePos(QPointF(100, 80), 0), canvas.widget->getMousePosFromPagePos(QPointF(100, 120), 0)});
+    canvas.draw({canvas.widget->pageLayout().toCanvas(QPointF(100, 80), 0), canvas.widget->pageLayout().toCanvas(QPointF(100, 120), 0)});
     QCOMPARE(canvas.page().elements().size(), size_t(1));
     const auto kept = dynamic_cast<const Stroke *>(canvas.page().elements().at(0).get());
     QVERIFY(kept);
@@ -1192,7 +1192,7 @@ void TestCommands::textEditorMatchesThePage()
     QCOMPARE(text->m_text, QStringLiteral("Hi"));
     const QPointF topLeft(text->m_transform.dx(), text->m_transform.dy());
     QCOMPARE(topLeft, QPointF(120, 120) / zoom - QPointF(0, 12));
-    QCOMPARE(editTop, qRound(canvas.widget->getMousePosFromPagePos(topLeft, 0).y()));
+    QCOMPARE(editTop, qRound(canvas.widget->pageLayout().toCanvas(topLeft, 0).y()));
 }
 
 #include "tst_commands.moc"

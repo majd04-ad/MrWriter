@@ -31,7 +31,6 @@
 #include <optional>
 #include <utility>
 
-#define PAGE_GAP 10.0
 #define ZOOM_STEP 1.2
 
 #define RENDER_HINTS (QPainter::Antialiasing | QPainter::SmoothPixmapTransform)
@@ -269,13 +268,13 @@ void Widget::showEvent(QShowEvent *event)
 
 size_t Widget::firstVisiblePage() const
 {
-    size_t firstVisiblePageNum = getPageFromMousePos(this->mapFromGlobal(m_scrollArea->mapToGlobal(QPoint(0, 0))));
+    size_t firstVisiblePageNum = pageLayout().pageAt(mapFromGlobal(m_scrollArea->mapToGlobal(QPoint(0, 0))).y());
     return firstVisiblePageNum;
 }
 
 size_t Widget::lastVisiblePage() const
 {
-    size_t lastVisiblePageNum = getPageFromMousePos(this->mapFromGlobal(m_scrollArea->mapToGlobal(QPoint(0, static_cast<int>(m_scrollArea->height())))));
+    size_t lastVisiblePageNum = pageLayout().pageAt(mapFromGlobal(m_scrollArea->mapToGlobal(QPoint(0, m_scrollArea->height()))).y());
     return lastVisiblePageNum;
 }
 
@@ -416,16 +415,7 @@ void Widget::drawOnBuffer(bool last)
 
 QRect Widget::getWidgetGeometry() const
 {
-    int width = 0;
-    int height = 0;
-    for (size_t i = 0; i < static_cast<size_t>(m_pageBuffer.size()); ++i) {
-        height += m_editor.document().pages.at(i).pixelHeight(m_zoom, 1) + PAGE_GAP;
-        if (m_editor.document().pages.at(i).pixelWidth(m_zoom, 1) > width) {
-            width = m_editor.document().pages.at(i).pixelWidth(m_zoom, 1);
-        }
-    }
-    height -= PAGE_GAP;
-    return QRect(0, 0, width, height);
+    return QRect(QPoint(0, 0), pageLayout().canvasSize());
 }
 
 void Widget::paintEvent(QPaintEvent *event)
@@ -450,7 +440,7 @@ void Widget::paintEvent(QPaintEvent *event)
                 const QRectF rectSource((rectTarget.topLeft() - pageRect.topLeft()) * dpr, rectTarget.size() * dpr);
                 painter.drawPixmap(rectTarget, buffer, rectSource);
             }
-            pageTop += m_editor.document().pages.at(i).pixelHeight(m_zoom, 1) + PAGE_GAP;
+            pageTop += m_editor.document().pages.at(i).pixelHeight(m_zoom, 1) + QInkDoc::PageLayout::PageGap;
         }
 
         return;
@@ -481,7 +471,7 @@ void Widget::paintEvent(QPaintEvent *event)
 
         auto &page = m_editor.document().pages.at(i);
         int pixelHeight = page.pixelHeight(m_zoom, 1);
-        painter.translate(QPointF(0.0, pixelHeight + PAGE_GAP));
+        painter.translate(QPointF(0.0, pixelHeight + QInkDoc::PageLayout::PageGap));
     }
 }
 
@@ -516,8 +506,8 @@ void Widget::mouseAndTabletEvent(QPointF mousePos,
         return;
     }
 
-    size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
     if ((m_currentState == State::IDLE || m_currentState == State::SELECTED) && button & Qt::LeftButton && eventType == QEvent::MouseButtonRelease
         && pointerType == QPointingDevice::PointerType::Pen && m_currentTool == Tool::TEXT) {
@@ -936,8 +926,8 @@ void Widget::setPreviousTool()
 
 void Widget::startSelecting(QPointF mousePos)
 {
-    size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
     QInkDoc::Selection newSelection;
 
@@ -957,8 +947,8 @@ void Widget::startSelecting(QPointF mousePos)
 void Widget::continueSelecting(QPointF mousePos)
 {
     size_t pageNum = m_selectingOnPage;
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
-    QPointF firstPagePos = getPagePosFromMousePos(m_firstMousePos, pageNum);
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
+    QPointF firstPagePos = pageLayout().toPage(m_firstMousePos, pageNum);
 
     if (m_currentTool == Widget::Tool::SELECT) {
         m_editor.selection().appendToSelectionPolygon(pagePos);
@@ -995,10 +985,10 @@ void Widget::stopSelecting(QPointF mousePos)
     if (m_editor.selection().selectionPolygon().length() < 3) {
         double s = 10.0;
         QPolygonF selectionPolygon;
-        selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(-s, -s), pageNum));
-        selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(s, -s), pageNum));
-        selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(s, s), pageNum));
-        selectionPolygon.append(getPagePosFromMousePos(mousePos + QPointF(-s, s), pageNum));
+        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(-s, -s), pageNum));
+        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(s, -s), pageNum));
+        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(s, s), pageNum));
+        selectionPolygon.append(pageLayout().toPage(mousePos + QPointF(-s, s), pageNum));
         m_editor.selection().setSelectionPolygon(selectionPolygon);
     }
 
@@ -1039,8 +1029,8 @@ void Widget::startRuling(QPointF mousePos)
     m_editor.document().setDocumentChanged(true);
     emit modified();
 
-    size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
@@ -1065,8 +1055,8 @@ void Widget::startRuling(QPointF mousePos)
 
 void Widget::continueRuling(QPointF mousePos)
 {
-    QPointF pagePos = getPagePosFromMousePos(mousePos, m_drawingOnPage);
-    QPointF previousPagePos = getPagePosFromMousePos(m_previousMousePos, m_drawingOnPage);
+    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
+    QPointF previousPagePos = pageLayout().toPage(m_previousMousePos, m_drawingOnPage);
 
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
@@ -1101,7 +1091,7 @@ void Widget::continueRuling(QPointF mousePos)
 
 void Widget::stopRuling(QPointF mousePos)
 {
-    QPointF pagePos = getPagePosFromMousePos(mousePos, m_drawingOnPage);
+    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
 
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
@@ -1136,7 +1126,7 @@ void Widget::startCircling(QPointF mousePos)
     m_editor.document().setDocumentChanged(true);
     emit modified();
 
-    size_t pageNum = getPageFromMousePos(mousePos);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
 
     QInkDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
@@ -1154,8 +1144,8 @@ void Widget::startCircling(QPointF mousePos)
 
 void Widget::continueCircling(QPointF mousePos)
 {
-    QPointF pagePos = getPagePosFromMousePos(mousePos, m_drawingOnPage);
-    QPointF firstPagePos = getPagePosFromMousePos(m_firstMousePos, m_drawingOnPage);
+    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
+    QPointF firstPagePos = pageLayout().toPage(m_firstMousePos, m_drawingOnPage);
 
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
@@ -1218,7 +1208,7 @@ void Widget::startRecting(QPointF mousePos)
     m_editor.document().setDocumentChanged(true);
     emit modified();
 
-    size_t pageNum = getPageFromMousePos(mousePos);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
 
     QInkDoc::Stroke newStroke;
     newStroke.pattern = m_currentPattern;
@@ -1236,8 +1226,8 @@ void Widget::startRecting(QPointF mousePos)
 
 void Widget::continueRecting(QPointF mousePos)
 {
-    QPointF pagePos = getPagePosFromMousePos(mousePos, m_drawingOnPage);
-    QPointF firstPagePos = getPagePosFromMousePos(m_firstMousePos, m_drawingOnPage);
+    QPointF pagePos = pageLayout().toPage(mousePos, m_drawingOnPage);
+    QPointF firstPagePos = pageLayout().toPage(m_firstMousePos, m_drawingOnPage);
 
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
@@ -1299,9 +1289,9 @@ void Widget::startTexting(QPointF mousePos)
 
     m_firstMousePos = mousePos;
 
-    size_t pageNum = getPageFromMousePos(mousePos);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
     // The text's top is half its size above the pen; its point size is in page units.
-    QPointF pagePos = getPagePosFromMousePos(m_firstMousePos, pageNum) - QPointF(0.0, m_currentFont.pointSizeF() / 2.0);
+    QPointF pagePos = pageLayout().toPage(m_firstMousePos, pageNum) - QPointF(0.0, m_currentFont.pointSizeF() / 2.0);
 
     QTransform myTrans;
     myTrans = myTrans.translate(pagePos.x(), pagePos.y());
@@ -1346,7 +1336,7 @@ void Widget::styleTextEdit(size_t pageNum)
 void Widget::stopTexting(QPointF mousePos)
 {
     qCDebug(lcUi) << "Text editing stopped at" << mousePos;
-    size_t pageNum = getPageFromMousePos(mousePos);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
 
     m_currentText.m_text = m_textEdit->toPlainText();
 
@@ -1373,7 +1363,7 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
 
     setCurrentState(State::TEXTING);
 
-    size_t pageNum = getPageFromMousePos(mousePos);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
     auto text = dynamic_cast<QInkDoc::Text *>(m_editor.document().pages.at(pageNum).elements().at(index).get());
     if (!text) {
         qCDebug(lcUi) << "Element" << index << "on page" << pageNum << "is not text: not editing it";
@@ -1389,7 +1379,7 @@ void Widget::startEditingText(QPointF mousePos, size_t index)
     auto remElem = new RemoveElementCommand(&m_editor, pageNum, index);
     m_editor.undoStack().push(remElem);
 
-    mousePos = getMousePosFromPagePos(QPointF(m_currentText.m_transform.m31(), m_currentText.m_transform.m32()), pageNum);
+    mousePos = pageLayout().toCanvas(QPointF(m_currentText.m_transform.m31(), m_currentText.m_transform.m32()), pageNum);
 
     m_textEdit->setGeometry(static_cast<int>(mousePos.x()), static_cast<int>(mousePos.y()), 100, 100);
     m_textEdit->setFont(textEditFont(m_currentText.m_font));
@@ -1408,8 +1398,8 @@ void Widget::startDrawing(QPointF mousePos, qreal pressure)
 
     m_currentUpdateRect = QRect();
 
-    size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
     m_currentState = State::DRAWING;
     m_drawingOnPage = pageNum;
@@ -1454,14 +1444,14 @@ bool Widget::chooseDrawingPage(QPointF fromMousePos, QPointF toMousePos)
 {
     // The pages this pen move can reach: those under its ends, the ones between them, and the one
     // below, since a position in the gap below a page counts as on that page.
-    const size_t fromPage = getPageFromMousePos(fromMousePos);
-    const size_t toPage = getPageFromMousePos(toMousePos);
+    const size_t fromPage = pageLayout().pageAt(fromMousePos.y());
+    const size_t toPage = pageLayout().pageAt(toMousePos.y());
     const size_t first = std::min(fromPage, toPage);
     const size_t last = std::min(std::max(fromPage, toPage) + 1, m_editor.document().pages.size() - 1);
 
     std::optional<std::pair<size_t, qreal>> entered; // the page entered first, and where
     for (size_t pageNum = first; pageNum <= last; ++pageNum) {
-        const auto onPage = clipLine(getPagePosFromMousePos(fromMousePos, pageNum), getPagePosFromMousePos(toMousePos, pageNum), pageBounds(pageNum));
+        const auto onPage = clipLine(pageLayout().toPage(fromMousePos, pageNum), pageLayout().toPage(toMousePos, pageNum), pageBounds(pageNum));
         if (onPage && onPage->first < onPage->second && (!entered || onPage->first < entered->second)) {
             entered = std::make_pair(pageNum, onPage->first);
         }
@@ -1505,8 +1495,8 @@ void Widget::continueDrawing(QPointF mousePos, qreal pressure)
         m_previousPressure = pressure;
         return;
     }
-    const QPointF from = getPagePosFromMousePos(m_previousMousePos, m_drawingOnPage);
-    const QPointF to = getPagePosFromMousePos(mousePos, m_drawingOnPage);
+    const QPointF from = pageLayout().toPage(m_previousMousePos, m_drawingOnPage);
+    const QPointF to = pageLayout().toPage(mousePos, m_drawingOnPage);
     const QRectF pageRect = drawingPageRect();
     const auto onPage = clipLine(from, to, pageRect);
 
@@ -1573,8 +1563,8 @@ void Widget::stopDrawing(QPointF mousePos, qreal pressure)
 
 void Widget::erase(QPointF mousePos, bool lineEraser)
 {
-    size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
     const std::vector<std::unique_ptr<QInkDoc::Element>> &elements = m_editor.document().pages[pageNum].elements();
 
@@ -1713,8 +1703,8 @@ void Widget::startMovingSelection(QPointF mousePos)
     m_editor.document().setDocumentChanged(true);
     emit modified();
 
-    size_t pageNum = getPageFromMousePos(mousePos);
-    m_previousPagePos = getPagePosFromMousePos(mousePos, pageNum);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
+    m_previousPagePos = pageLayout().toPage(mousePos, pageNum);
     if (m_snapToGrid) {
         m_previousPagePos = pagePosToGrid(m_previousPagePos);
     }
@@ -1724,8 +1714,8 @@ void Widget::startMovingSelection(QPointF mousePos)
 
 void Widget::continueMovingSelection(QPointF mousePos)
 {
-    size_t pageNum = getPageFromMousePos(mousePos);
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    size_t pageNum = pageLayout().pageAt(mousePos.y());
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
     if (m_snapToGrid) {
         pagePos = pagePosToGrid(pagePos);
@@ -1750,14 +1740,14 @@ void Widget::startRotatingSelection(QPointF mousePos)
     m_currentAngle = 0.0;
 
     size_t pageNum = m_editor.selection().pageNum();
-    m_previousPagePos = getPagePosFromMousePos(mousePos, pageNum);
+    m_previousPagePos = pageLayout().toPage(mousePos, pageNum);
     setCurrentState(State::ROTATING_SELECTION);
 }
 
 void Widget::continueRotatingSelection(QPointF mousePos)
 {
     size_t pageNum = m_editor.selection().pageNum();
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
 
     m_currentAngle =
         QLineF(m_editor.selection().boundingRect().center(), pagePos).angleTo(QLineF(m_editor.selection().boundingRect().center(), m_previousPagePos));
@@ -1799,14 +1789,14 @@ void Widget::startResizingSelection(QPointF mousePos, QInkDoc::Selection::GrabZo
     m_grabZone = grabZone;
 
     size_t pageNum = m_editor.selection().pageNum();
-    m_previousPagePos = getPagePosFromMousePos(mousePos, pageNum);
+    m_previousPagePos = pageLayout().toPage(mousePos, pageNum);
     setCurrentState(State::RESIZING_SELECTION);
 }
 
 void Widget::continueResizingSelection(QPointF mousePos)
 {
     size_t pageNum = m_editor.selection().pageNum();
-    QPointF pagePos = getPagePosFromMousePos(mousePos, pageNum);
+    QPointF pagePos = pageLayout().toPage(mousePos, pageNum);
     QPointF delta = (pagePos - m_previousPagePos);
 
     QTransform transform;
@@ -1894,52 +1884,18 @@ void Widget::stopResizingSelection(QPointF mousePos)
     setCurrentState(State::SELECTED);
 }
 
-size_t Widget::getPageFromMousePos(QPointF mousePos) const
-{
-    qreal y = mousePos.y(); // - currentCOSPos.y();
-    size_t pageNum = 0;
-    while (y > (floor(m_editor.document().pages[pageNum].pixelHeight(m_zoom, 1))) + PAGE_GAP) {
-        y -= (floor(m_editor.document().pages[pageNum].pixelHeight(m_zoom, 1))) + PAGE_GAP;
-        pageNum += 1;
-        if (pageNum >= m_editor.document().pages.size()) {
-            pageNum = m_editor.document().pages.size() - 1;
-            break;
-        }
-    }
-    return pageNum;
-}
-
 size_t Widget::currentPage() const
 {
     QPoint globalMousePos = parentWidget()->mapToGlobal(QPoint(0, 0)) + QPoint(parentWidget()->size().width() / 2, parentWidget()->size().height() / 2);
     QPoint pos = this->mapFromGlobal(globalMousePos);
-    size_t pageNum = this->getPageFromMousePos(pos);
+    size_t pageNum = pageLayout().pageAt(pos.y());
 
     return pageNum;
 }
 
-QPointF Widget::getPagePosFromMousePos(QPointF mousePos, size_t pageNum) const
+QInkDoc::PageLayout Widget::pageLayout() const
 {
-    qreal x = mousePos.x();
-    qreal y = mousePos.y();
-    for (size_t i = 0; i < pageNum; ++i) {
-        y -= (m_editor.document().pages[i].pixelHeight(m_zoom) + PAGE_GAP);
-    }
-
-    QPointF pagePos = (QPointF(x, y)) / m_zoom;
-
-    return pagePos;
-}
-
-QPointF Widget::getMousePosFromPagePos(QPointF pagePos, size_t pageNum) const
-{
-    qreal y = 0.0;
-    for (size_t i = 0; i < pageNum; ++i) {
-        y += (m_editor.document().pages[i].pixelHeight(m_zoom) + PAGE_GAP);
-    }
-    QPointF mousePos(pagePos.x() * m_zoom, pagePos.y() * m_zoom + y);
-
-    return mousePos;
+    return QInkDoc::PageLayout(m_editor.document(), m_zoom);
 }
 
 void Widget::newFile()
@@ -2155,12 +2111,7 @@ void Widget::scrollDocumentToPageNum(size_t pageNum)
     if (pageNum >= m_editor.document().pages.size()) {
         return; // page doesn't exist
     }
-    qreal y = 0.0;
-    for (size_t i = 0; i < pageNum; ++i) {
-        y += (m_editor.document().pages[i].height()) * m_zoom + PAGE_GAP;
-    }
-
-    m_scrollArea->verticalScrollBar()->setValue(static_cast<int>(y));
+    m_scrollArea->verticalScrollBar()->setValue(static_cast<int>(pageLayout().pageTop(pageNum)));
 }
 
 void Widget::setCurrentTool(Tool p_tool)
@@ -2270,7 +2221,7 @@ void Widget::paste()
 
         QPoint globalMousePos = parentWidget()->mapToGlobal(QPoint(0, 0)) + QPoint(parentWidget()->size().width() / 2, parentWidget()->size().height() / 2);
         QPoint mousePos = this->mapFromGlobal(globalMousePos);
-        QPointF selectionPos = getPagePosFromMousePos(mousePos, currentPage()) - tmpSelection.boundingRect().center();
+        QPointF selectionPos = pageLayout().toPage(mousePos, currentPage()) - tmpSelection.boundingRect().center();
 
         if (m_snapToGrid) {
             selectionPos = pagePosToGrid(selectionPos);
@@ -2588,8 +2539,8 @@ void Widget::dropEvent(QDropEvent *event)
         letGoSelection();
 
         auto mousePos = event->position().toPoint();
-        auto pageNum = getPageFromMousePos(mousePos);
-        auto pagePos = getPagePosFromMousePos(mousePos, pageNum);
+        auto pageNum = pageLayout().pageAt(mousePos.y());
+        auto pagePos = pageLayout().toPage(mousePos, pageNum);
 
         QInkDoc::Image image(pagePos);
 

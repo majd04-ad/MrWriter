@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 Majd Abu Diab
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef PAGELAYOUT_H
+#define PAGELAYOUT_H
+
+#include "core/model/document.h"
+
+#include <QPointF>
+#include <QSize>
+
+namespace QInkDoc
+{
+
+// Where a document's pages lie on the canvas at a zoom: one below the other, a gap apart, at the
+// left edge. Canvas positions are in logical pixels; page positions in page units (points). Page
+// heights on the canvas are whole pixels, rounded up as for the page buffers.
+class PageLayout
+{
+public:
+    // The gap between two pages on the canvas, in logical pixels.
+    static constexpr qreal PageGap = 10.0;
+
+    // Keeps a reference to the document: the layout follows its pages.
+    PageLayout(const Document &document, qreal zoom);
+
+    // The top of a page on the canvas.
+    qreal pageTop(size_t pageNum) const;
+    // The page at a height on the canvas. The gap below a page belongs to it; heights above the
+    // first page give the first page, and heights below the last page the last.
+    size_t pageAt(qreal canvasY) const;
+
+    QPointF toPage(QPointF canvasPos, size_t pageNum) const;
+    QPointF toCanvas(QPointF pagePos, size_t pageNum) const;
+
+    // The canvas that holds every page: as wide as the widest, as high as all of them and the gaps
+    // between them.
+    QSize canvasSize() const;
+
+private:
+    const Document &m_document;
+    qreal m_zoom;
+};
+
+}
+
+#endif // PAGELAYOUT_H

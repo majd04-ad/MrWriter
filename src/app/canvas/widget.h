@@ -21,6 +21,7 @@
 #include "core/model/selection.h"
 #include "core/model/stroke.h"
 #include "core/model/text.h"
+#include "core/view/pagelayout.h"
 
 class Widget : public QWidget
 {
@@ -106,12 +107,10 @@ public:
         return m_currentPenCursor;
     }
 
-    bool pageVisible(size_t buffNum) const;
-
     void updateAllPageBuffers(bool force = false);
-    size_t getPageFromMousePos(QPointF mousePos) const;
-    QPointF getPagePosFromMousePos(QPointF mousePos, size_t pageNum) const;
-    QPointF getMousePosFromPagePos(QPointF pagePos, size_t pageNum) const;
+    // Where the pages lie on the canvas at the current zoom.
+    QInkDoc::PageLayout pageLayout() const;
+    // The canvas's geometry in its scroll area: at the top left, the size of the page layout.
     QRect getWidgetGeometry() const;
     size_t currentPage() const;
 
@@ -252,6 +251,7 @@ private:
                              qreal pressure,
                              bool tabletEvent);
 
+    bool pageVisible(size_t buffNum) const;
     size_t firstVisiblePage() const;
     size_t lastVisiblePage() const;
     void updateBuffer(size_t i);

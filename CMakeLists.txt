@@ -117,6 +117,8 @@ add_library(QInkCore STATIC
     src/core/model/stroke.h
     src/core/model/text.cpp
     src/core/model/text.h
+    src/core/view/pagelayout.cpp
+    src/core/view/pagelayout.h
     src/version.h
     )
 target_include_directories(QInkCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

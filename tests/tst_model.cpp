@@ -12,6 +12,7 @@
 #include "core/model/selection.h"
 #include "core/model/stroke.h"
 #include "core/model/text.h"
+#include "core/view/pagelayout.h"
 
 #include <QImage>
 #include <QPainter>
@@ -99,6 +100,11 @@ private Q_SLOTS:
     void transformStringRoundTrip();
     void imageTransparency();
     void pagePaintsOnlyElementsInRegion();
+    void layoutStacksPagesWithGaps();
+    void layoutFindsThePageAtAHeight_data();
+    void layoutFindsThePageAtAHeight();
+    void layoutConvertsPositions();
+    void layoutRoundsPageHeightsUp();
 };
 
 void TestModel::pageDefaults()
@@ -570,6 +576,82 @@ void TestModel::pagePaintsOnlyElementsInRegion()
     QImage clipped = render(1.0, QRectF(0, 0, 50, 50));
     QCOMPARE(clipped.pixelColor(25, 10), QInkDoc::red);
     QCOMPARE(clipped.pixelColor(75, 80), QColor(Qt::white));
+}
+
+// Three pages of different sizes: 400, 1000 and 300 high, 100, 300 and 200 wide.
+QInkDoc::Document mixedPages()
+{
+    QInkDoc::Document document;
+    document.pages.clear();
+    for (const QSizeF size : {QSizeF(100, 400), QSizeF(300, 1000), QSizeF(200, 300)}) {
+        Page page;
+        page.setWidth(size.width());
+        page.setHeight(size.height());
+        document.pages.push_back(page);
+    }
+    return document;
+}
+
+void TestModel::layoutStacksPagesWithGaps()
+{
+    const QInkDoc::Document document = mixedPages();
+    const QInkDoc::PageLayout layout(document, 1.0);
+    QCOMPARE(layout.pageTop(0), 0.0);
+    QCOMPARE(layout.pageTop(1), 410.0);
+    QCOMPARE(layout.pageTop(2), 1420.0);
+    QCOMPARE(layout.canvasSize(), QSize(300, 1720));
+
+    const QInkDoc::PageLayout zoomed(document, 2.0);
+    QCOMPARE(zoomed.pageTop(2), 2820.0); // 800 + 10 + 2000 + 10: the gaps stay 10 pixels
+    QCOMPARE(zoomed.canvasSize(), QSize(600, 3420));
+}
+
+void TestModel::layoutFindsThePageAtAHeight_data()
+{
+    QTest::addColumn<qreal>("canvasY");
+    QTest::addColumn<size_t>("pageNum");
+
+    QTest::newRow("above the first page") << -50.0 << size_t(0);
+    QTest::newRow("first page") << 200.0 << size_t(0);
+    QTest::newRow("gap below the first page") << 405.0 << size_t(0);
+    QTest::newRow("end of that gap") << 410.0 << size_t(0);
+    QTest::newRow("second page") << 411.0 << size_t(1);
+    QTest::newRow("last page") << 1460.0 << size_t(2);
+    QTest::newRow("below the last page") << 5000.0 << size_t(2);
+}
+
+void TestModel::layoutFindsThePageAtAHeight()
+{
+    QFETCH(qreal, canvasY);
+    QFETCH(size_t, pageNum);
+    const QInkDoc::Document document = mixedPages();
+    QCOMPARE(QInkDoc::PageLayout(document, 1.0).pageAt(canvasY), pageNum);
+}
+
+void TestModel::layoutConvertsPositions()
+{
+    // Pages above of other heights than the page itself.
+    const QInkDoc::Document document = mixedPages();
+    const QInkDoc::PageLayout layout(document, 1.0);
+    const QPointF onLastPage(30, 1460); // 400 + 10 + 1000 + 10 + 40
+    QCOMPARE(layout.pageAt(onLastPage.y()), size_t(2));
+    QCOMPARE(layout.toPage(onLastPage, 2), QPointF(30, 40));
+    QCOMPARE(layout.toCanvas(QPointF(30, 40), 2), onLastPage);
+
+    const QInkDoc::PageLayout zoomed(document, 2.0);
+    QCOMPARE(zoomed.toPage(QPointF(60, 2900), 2), QPointF(30, 40));
+    QCOMPARE(zoomed.toCanvas(QPointF(30, 40), 2), QPointF(60, 2900));
+}
+
+void TestModel::layoutRoundsPageHeightsUp()
+{
+    // At zoom 1.25 an A4 page (842 high) is 1052.5, so 1053 pixels high on the canvas, as its
+    // buffer.
+    QInkDoc::Document document; // one page
+    document.pages.push_back(Page());
+    const QInkDoc::PageLayout layout(document, 1.25);
+    QCOMPARE(layout.pageTop(1), 1053.0 + 10.0);
+    QCOMPARE(layout.canvasSize().height(), 1053 * 2 + 10);
 }
 
 QTEST_MAIN(TestModel)

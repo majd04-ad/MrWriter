@@ -37,7 +37,7 @@ clang-format -i $(git ls-files 'src/*.cpp' 'src/*.h' 'tests/*.cpp')
 ---
 
 ##- `src/` — The C++ sources, in two halves that build as two static libraries. Project headers are included by their path from `src/` (`#include "core/model/stroke.h"`).
-  - `core/` — The `QInkCore` library, without widgets (Qt Core and Gui only): the document model in `model/` (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`), the file formats in `formats/` (`qinkdoc`, `xopp`, `gzip`), the editing model in `editing/` (`editor`: document, selection and undo stack, with its undo `commands`), plus polygon helpers (`geometry`) and the `logging` categories. Nothing in `core/` includes anything from `app/`.
+  - `core/` — The `QInkCore` library, without widgets (Qt Core and Gui only): the document model in `model/` (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`), the file formats in `formats/` (`qinkdoc`, `xopp`, `gzip`), the editing model in `editing/` (`editor`: document, selection and undo stack, with its undo `commands`), where the pages lie on the canvas in `view/` (`pagelayout`), plus polygon helpers (`geometry`) and the `logging` categories. Nothing in `core/` includes anything from `app/`.
   - `app/` — The `QInkApp` library: the canvas in `canvas/` (`widget`), tablet input in `input/` (`tabletapplication`, `penproximity`), windows and dialogs in `ui/` (`mainwindow`, `quickmenu`, `colorbutton`, the page and settings dialogs), and the settings file (`appsettings`).
   - `main.cpp` and `version.h` (read by CMake, the release workflow and the PKGBUILD) stay at the top. The `qink` executable is `main.cpp` and the resources, linked with `QInkApp`. Binaries go to `build/bin/`.
 s go to `build/bin/`.
