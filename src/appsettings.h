@@ -20,6 +20,10 @@ public:
     // Moves the settings of upstream MrWriter (organization "unruhschuh") into MrWriter's settings
     // file and removes them from their old place. Does nothing once MrWriter has a settings file.
     static void migrateFromUpstream();
+
+    // The same, for the given upstream settings: the tests use settings of their own, since on
+    // macOS and Windows the real ones are not files and Qt's test mode does not move them.
+    static void migrateFrom(QSettings &upstream);
 };
 
 #endif // APPSETTINGS_H

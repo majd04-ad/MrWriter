@@ -22,13 +22,18 @@ QString AppSettings::path()
 
 void AppSettings::migrateFromUpstream()
 {
+    // Where upstream MrWriter keeps its settings: ~/.config/unruhschuh/MrWriter.conf on Linux,
+    // the registry on Windows, a property list on macOS.
+    QSettings upstream(QStringLiteral("unruhschuh"), QStringLiteral("MrWriter"));
+    migrateFrom(upstream);
+}
+
+void AppSettings::migrateFrom(QSettings &upstream)
+{
     if (QFileInfo::exists(path())) {
         return;
     }
 
-    // Where upstream MrWriter keeps its settings: ~/.config/unruhschuh/MrWriter.conf on Linux,
-    // the registry on Windows, a property list on macOS.
-    QSettings upstream(QStringLiteral("unruhschuh"), QStringLiteral("MrWriter"));
     const QStringList keys = upstream.allKeys();
     if (keys.isEmpty()) {
         return;

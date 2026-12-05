@@ -15,9 +15,13 @@
 namespace
 {
 
+// Upstream MrWriter's settings as they are on Linux, a file in a folder of its own, but under
+// ~/.qttest on every platform: on macOS and Windows the real ones are not files, and test mode
+// does not move them.
 QSettings upstreamSettings()
 {
-    return QSettings(QStringLiteral("unruhschuh"), QStringLiteral("MrWriter"));
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    return QSettings(dir + QStringLiteral("/unruhschuh/MrWriter.conf"), QSettings::IniFormat);
 }
 
 }
@@ -86,7 +90,8 @@ void TestSettings::migrationMovesUpstreamSettings()
     const QFileInfo upstreamFile(upstreamSettings().fileName());
     QVERIFY(upstreamFile.isFile());
 
-    AppSettings::migrateFromUpstream();
+    QSettings upstream = upstreamSettings();
+    AppSettings::migrateFrom(upstream);
 
     AppSettings settings;
     QCOMPARE(settings.value(QStringLiteral("cursorIcon")).toInt(), 2);
@@ -106,7 +111,8 @@ void TestSettings::migrationKeepsExistingSettings()
         upstream.setValue(QStringLiteral("cursorIcon"), 2);
     }
 
-    AppSettings::migrateFromUpstream();
+    QSettings upstream = upstreamSettings();
+    AppSettings::migrateFrom(upstream);
 
     QCOMPARE(AppSettings().value(QStringLiteral("cursorIcon")).toInt(), 1);
     QCOMPARE(upstreamSettings().value(QStringLiteral("cursorIcon")).toInt(), 2);
@@ -114,7 +120,8 @@ void TestSettings::migrationKeepsExistingSettings()
 
 void TestSettings::migrationWithoutUpstreamSettings()
 {
-    AppSettings::migrateFromUpstream();
+    QSettings upstream = upstreamSettings();
+    AppSettings::migrateFrom(upstream);
     QVERIFY(!QFileInfo::exists(AppSettings::path()));
 }
 
