@@ -12,6 +12,7 @@
 #include "core/model/stroke.h"
 #include "core/model/text.h"
 #include <QApplication>
+#include <QLabel>
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QPointingDevice>
@@ -20,6 +21,7 @@
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QStatusBar>
 #include <QTabletEvent>
 #include <QTest>
 #include <QToolBar>
@@ -182,6 +184,17 @@ struct Window {
         return checked({"Pen", "Ruler", "Circle", "Rectangle", "Text", "Eraser", "Stroke Eraser", "Select", "Rectangular Select", "Hand"});
     }
 
+    // Whether the status bar shows this text in one of its labels.
+    bool statusShows(const QString &text)
+    {
+        for (QLabel *label : window.statusBar()->findChildren<QLabel *>()) {
+            if (label->text() == text) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Opens the quick menu with the pen's side button.
     QuickMenu *openQuickMenu()
     {
@@ -223,6 +236,8 @@ private slots:
     void penActionsSetThePen();
     void penActionsChangeTheSelection();
     void shortcutsWorkWithoutMenuBarAndToolBars();
+    void editActionsFollowTheSelection();
+    void statusBarFollowsTheCanvas();
     void quickMenuChoosesTools();
     void quickMenuChoosesColors();
 };
@@ -803,6 +818,81 @@ void TestInput::shortcutsWorkWithoutMenuBarAndToolBars()
         QVERIFY2(triggered.size() == 1, qPrintable(text + QStringLiteral(" (") + textAction->shortcut().toString() + QLatin1Char(')')));
     }
     QCOMPARE(shortcuts, 18);
+}
+
+void TestInput::editActionsFollowTheSelection()
+{
+    // Cut, Copy, Delete and To the back work on the selection, so they are enabled only while there
+    // is one; Paste once something was copied.
+    Window w;
+    const QStringList selectionTexts = {"Cut", "&Copy", "Delete", "To the back"};
+    const auto enabled = [&w](const QStringList &texts) {
+        QStringList enabledTexts;
+        for (const QString &text : texts) {
+            if (w.action(text)->isEnabled()) {
+                enabledTexts.append(text);
+            }
+        }
+        return enabledTexts;
+    };
+    w.tabletStroke({{100, 100}, {200, 100}}, {1.0, 1.0});
+    QCOMPARE(enabled(selectionTexts), QStringList());
+
+    // A lasso around the stroke.
+    w.action(QStringLiteral("Select"))->trigger();
+    w.tabletStroke({{80, 80}, {220, 80}, {220, 120}, {80, 120}, {80, 80}}, {1.0, 1.0, 1.0, 1.0, 1.0});
+    QCOMPARE(w.canvas->currentState(), Widget::State::SELECTED);
+    QCOMPARE(enabled(selectionTexts), selectionTexts);
+
+    w.action(QStringLiteral("&Copy"))->trigger();
+    QVERIFY(w.action(QStringLiteral("&Paste"))->isEnabled());
+
+    w.action(QStringLiteral("Delete"))->trigger();
+    QCOMPARE(w.canvas->currentState(), Widget::State::IDLE);
+    QCOMPARE(enabled(selectionTexts), QStringList());
+
+    w.action(QStringLiteral("&Paste"))->trigger();
+    QCOMPARE(w.canvas->currentState(), Widget::State::SELECTED);
+    QCOMPARE(enabled(selectionTexts), selectionTexts);
+
+    w.canvas->letGoSelection();
+    QCOMPARE(enabled(selectionTexts), QStringList());
+    w.canvas->selectAll();
+    QCOMPARE(enabled(selectionTexts), selectionTexts);
+    w.action(QStringLiteral("Cut"))->trigger();
+    QCOMPARE(enabled(selectionTexts), QStringList());
+    QVERIFY(w.action(QStringLiteral("&Paste"))->isEnabled());
+}
+
+void TestInput::statusBarFollowsTheCanvas()
+{
+    // The status bar shows what the select tool is doing, the pen width, and the page and the
+    // number of pages.
+    Window w;
+    QVERIFY(w.statusShows(QStringLiteral("1.41")));
+    w.action(QStringLiteral("Thick"))->trigger();
+    QVERIFY(w.statusShows(QStringLiteral("2.26")));
+
+    // Moving the lasso changes only the status text, so the window updates nothing else.
+    w.action(QStringLiteral("Select"))->trigger();
+    w.tablet(QEvent::TabletPress, {80, 80});
+    QSignalSpy tool(w.canvas, &Widget::toolChanged);
+    QSignalSpy pen(w.canvas, &Widget::penChanged);
+    QSignalSpy state(w.canvas, &Widget::stateChanged);
+    QSignalSpy statusText(w.canvas, &Widget::statusTextChanged);
+    w.tablet(QEvent::TabletMove, {220, 80});
+    w.tablet(QEvent::TabletMove, {220, 120});
+    QCOMPARE(tool.size() + pen.size() + state.size(), 0);
+    QCOMPARE(statusText.size(), 2);
+    QVERIFY(w.statusShows(QStringLiteral("selecting all contained strokes")) || w.statusShows(QStringLiteral("selecting all intersecting strokes")));
+    w.tablet(QEvent::TabletRelease, {220, 120}, 0.0);
+    QVERIFY(!w.statusShows(QStringLiteral("selecting all contained strokes")) && !w.statusShows(QStringLiteral("selecting all intersecting strokes")));
+
+    QVERIFY(w.statusShows(QStringLiteral("1 / 1")));
+    w.action(QStringLiteral("Add Page"))->trigger();
+    QVERIFY(w.statusShows(QStringLiteral("1 / 2")));
+    w.canvas->undo();
+    QVERIFY(w.statusShows(QStringLiteral("1 / 1")));
 }
 
 void TestInput::quickMenuChoosesTools()

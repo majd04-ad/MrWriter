@@ -74,8 +74,6 @@ public:
     virtual void documentModified() = 0;
     // Shows a line about the tool's work in the status bar, such as a selection's angle.
     virtual void setStatusText(const QString &text) = 0;
-    // Lets the main window show the canvas's tool and state again.
-    virtual void updateControls() = 0;
     // Whether the canvas acts on the pen and mouse: not while a tool's editor or the quick menu is
     // open.
     virtual void setInputEnabled(bool enabled) = 0;

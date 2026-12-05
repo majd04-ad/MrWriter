@@ -257,7 +257,7 @@ void Widget::setPenColor(const QColor &color)
         m_editor.selection().updateBuffer(m_zoom);
         update();
     }
-    emit updateGUI();
+    emit penChanged();
 }
 
 void Widget::setPenWidth(qreal width)
@@ -268,7 +268,7 @@ void Widget::setPenWidth(qreal width)
         m_editor.selection().updateBuffer(m_zoom);
         update();
     }
-    emit updateGUI();
+    emit penChanged();
 }
 
 void Widget::setPenPattern(const QVector<qreal> &pattern)
@@ -279,7 +279,7 @@ void Widget::setPenPattern(const QVector<qreal> &pattern)
         m_editor.selection().updateBuffer(m_zoom);
         update();
     }
-    emit updateGUI();
+    emit penChanged();
 }
 
 void Widget::setPenFont(const QFont &font)
@@ -291,7 +291,7 @@ void Widget::setPenFont(const QFont &font)
         m_editor.selection().updateBuffer(m_zoom);
         update();
     }
-    emit updateGUI();
+    emit penChanged();
 }
 
 Widget::Cursor Widget::penCursor() const
@@ -318,7 +318,7 @@ void Widget::setPenCursor(Cursor cursor)
     pixmap.setMask(pixmap.mask());
     m_penCursor = QCursor(pixmap, -1, -1);
     setCursor(toolCursor(currentTool()));
-    emit updateGUI();
+    emit penChanged();
 }
 
 void Widget::updateCanvas()
@@ -351,12 +351,7 @@ void Widget::documentModified()
 void Widget::setStatusText(const QString &text)
 {
     m_statusText = text;
-    emit updateGUI();
-}
-
-void Widget::updateControls()
-{
-    emit updateGUI();
+    emit statusTextChanged(text);
 }
 
 void Widget::setInputEnabled(bool enabled)
@@ -563,7 +558,7 @@ void Widget::lendTool(Tool tool)
 {
     m_lentTool = tool;
     setCursor(toolCursor(tool));
-    emit updateGUI();
+    emit toolChanged();
 }
 
 void Widget::stopLendingTool()
@@ -571,7 +566,7 @@ void Widget::stopLendingTool()
     if (m_lentTool) {
         m_lentTool.reset();
         setCursor(toolCursor(m_currentTool));
-        emit updateGUI();
+        emit toolChanged();
     }
 }
 
@@ -884,6 +879,7 @@ void Widget::setCurrentTool(Tool p_tool)
         }
         m_currentTool = p_tool;
         setCursor(toolCursor(currentTool()));
+        emit toolChanged();
     }
 }
 
@@ -912,7 +908,6 @@ void Widget::selectAll()
     }
 
     if (m_editor.selectAll(currentPage())) {
-        emit updateGUI();
         update();
     } else {
         setCurrentState(State::IDLE);
@@ -932,9 +927,9 @@ void Widget::copy()
 
         QClipboard *clipboard = QGuiApplication::clipboard();
         clipboard->setImage(clipboardImage);
+        emit clipboardChanged();
     }
     update();
-    emit updateGUI();
 }
 
 void Widget::paste()
@@ -957,7 +952,6 @@ void Widget::pasteSelection(const QInkDoc::Selection &elements)
 
     m_editor.paste(elements, pageNum, offset);
     emit modified();
-    emit updateGUI();
 }
 
 void Widget::pasteImage()
@@ -979,20 +973,18 @@ void Widget::pasteText()
 void Widget::cut()
 {
     m_editor.cut(m_clipboard);
-    emit updateGUI();
+    emit clipboardChanged();
 }
 
 void Widget::deleteSlot()
 {
     m_editor.deleteSelection();
-    emit updateGUI();
 }
 
 void Widget::toTheBack()
 {
     if (m_currentState == State::SELECTED) {
         m_editor.sendSelectionToBack();
-        emit updateGUI();
     }
 }
 
@@ -1039,6 +1031,7 @@ void Widget::setCurrentState(State newState)
         // These paint what they draw themselves, and edit the document only when they end.
         break;
     }
+    emit stateChanged();
 }
 
 Widget::State Widget::currentState()
@@ -1147,7 +1140,6 @@ void Widget::dropEvent(QDropEvent *event)
 
         m_editor.document().setDocumentChanged(true);
         emit modified();
-        emit updateGUI();
 
         update();
 

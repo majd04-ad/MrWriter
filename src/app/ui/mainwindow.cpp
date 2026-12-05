@@ -66,7 +66,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_scrollArea = new QScrollArea(this);
     m_mainWidget = new Widget(m_scrollArea);
 
-    connect(m_mainWidget, &Widget::updateGUI, this, &MainWindow::updateGUI);
+    // Each change of the canvas updates what shows it.
+    connect(m_mainWidget, &Widget::toolChanged, this, &MainWindow::updateToolActions);
+    connect(m_mainWidget, &Widget::penChanged, this, &MainWindow::updatePenActions);
+    connect(m_mainWidget, &Widget::stateChanged, this, &MainWindow::updateEditActions);
+    connect(m_mainWidget, &Widget::clipboardChanged, this, &MainWindow::updateEditActions);
+    connect(m_mainWidget, &Widget::statusTextChanged, &m_statusStatus, &QLabel::setText);
     // Page adds and removals, and their undo and redo, all go through the undo stack.
     connect(&m_mainWidget->editor().undoStack(), &QUndoStack::indexChanged, this, &MainWindow::updatePageActions);
 
@@ -964,7 +969,6 @@ void MainWindow::copy()
 void MainWindow::cut()
 {
     m_mainWidget->cut();
-    updateGUI();
 }
 
 void MainWindow::paste()
@@ -975,7 +979,6 @@ void MainWindow::paste()
 void MainWindow::deleteSlot()
 {
     m_mainWidget->deleteSlot();
-    updateGUI();
 }
 
 void MainWindow::letGoSelection()
@@ -993,7 +996,7 @@ void MainWindow::setTool(Widget::Tool tool)
     if (tool == Widget::Tool::SELECT || tool == Widget::Tool::RECT_SELECT) {
         m_selectToolButton->setDefaultAction(toolAction(tool));
     }
-    updateGUI();
+    updateToolActions(); // the eraser button, also where the canvas did not change its tool
 }
 
 QAction *MainWindow::toolAction(Widget::Tool tool) const
@@ -1020,6 +1023,7 @@ void MainWindow::updatePageActions()
 {
     // Widget::pageRemove() keeps the last page, so the button would do nothing.
     m_pageRemoveAct->setEnabled(m_mainWidget->editor().document().pages.size() > 1);
+    updatePageStatus();
 }
 
 void MainWindow::quickmenu(QPointF pos)
@@ -1042,7 +1046,6 @@ void MainWindow::quickmenu(QPointF pos)
 void MainWindow::quickmenuClose()
 {
     m_mainWidget->enableInput();
-    updateGUI();
 }
 
 void MainWindow::setPenColor(const QColor &color)
@@ -1110,7 +1113,6 @@ void MainWindow::toolbar()
     m_editToolBar->setVisible(vis);
     m_viewToolBar->setVisible(vis);
     m_toolsToolBar->setVisible(vis);
-    updateGUI();
 }
 
 void MainWindow::statusbar()
@@ -1122,7 +1124,6 @@ void MainWindow::statusbar()
         vis = false;
     }
     statusBar()->setVisible(vis);
-    updateGUI();
 }
 
 void MainWindow::fullscreen()
@@ -1141,16 +1142,23 @@ void MainWindow::fullscreen()
 void MainWindow::showGrid()
 {
     m_mainWidget->toggleGrid();
-    updateGUI();
+    m_showGridAct->setChecked(m_mainWidget->showingGrid());
 }
 
 void MainWindow::snapToGrid()
 {
     m_mainWidget->toggleSnapToGrid();
-    updateGUI();
+    m_snapToGridAct->setChecked(m_mainWidget->snappingToGrid());
 }
 
 void MainWindow::verticalScrolling()
+{
+    updatePageStatus();
+    m_mainWidget->updateAllPageBuffers();
+    m_mainWidget->update();
+}
+
+void MainWindow::updatePageStatus()
 {
     size_t pageNum = m_mainWidget->currentPage();
 
@@ -1169,9 +1177,6 @@ void MainWindow::verticalScrolling()
     QString statusMsg = QString("%1 / %2").arg(QString::number(pageNum + 1), QString::number(Npages));
 
     m_pageStatus.setText(statusMsg);
-
-    m_mainWidget->updateAllPageBuffers();
-    m_mainWidget->update();
 }
 
 void MainWindow::showEvent(QShowEvent *event)
@@ -1226,7 +1231,32 @@ bool MainWindow::maybeSave()
 void MainWindow::updateGUI()
 {
     updatePageActions();
+    updatePenActions();
+    updateToolActions();
+    updateEditActions();
 
+    m_fullscreenAct->setChecked(isFullScreen());
+    m_statusbarAct->setChecked(statusBar()->isVisible());
+    m_showGridAct->setChecked(m_mainWidget->showingGrid());
+    m_snapToGridAct->setChecked(m_mainWidget->snappingToGrid());
+    m_statusStatus.setText(m_mainWidget->statusText());
+
+    verticalScrolling();
+    setTitle();
+}
+
+void MainWindow::updateToolActions()
+{
+    const Widget::Tool currentTool = m_mainWidget->currentTool();
+    checkCurrent(m_toolActions, currentTool);
+    QAction *shownEraserAct = currentTool == Widget::Tool::ERASER || currentTool == Widget::Tool::STROKE_ERASER ? toolAction(currentTool) : m_chosenEraserAct;
+    if (m_eraserToolButton->defaultAction() != shownEraserAct) {
+        m_eraserToolButton->setDefaultAction(shownEraserAct);
+    }
+}
+
+void MainWindow::updatePenActions()
+{
     const PenStyle pen = m_mainWidget->penStyle();
     checkCurrent(m_colorActions, pen.color);
     checkCurrent(m_widthActions, pen.width);
@@ -1236,46 +1266,19 @@ void MainWindow::updateGUI()
         m_patternToolButton->setIcon(patternAction->icon());
     }
 
-    const Widget::Tool currentTool = m_mainWidget->currentTool();
-    checkCurrent(m_toolActions, currentTool);
-    QAction *shownEraserAct = currentTool == Widget::Tool::ERASER || currentTool == Widget::Tool::STROKE_ERASER ? toolAction(currentTool) : m_chosenEraserAct;
-    if (m_eraserToolButton->defaultAction() != shownEraserAct) {
-        m_eraserToolButton->setDefaultAction(shownEraserAct);
-    }
-
-    m_fullscreenAct->setChecked(isFullScreen());
-    m_statusbarAct->setChecked(statusBar()->isVisible());
-
-    m_showGridAct->setChecked(m_mainWidget->showingGrid());
-    m_snapToGridAct->setChecked(m_mainWidget->snappingToGrid());
-
-    if (m_mainWidget->currentState() == Widget::State::SELECTED) {
-        m_cutAct->setEnabled(true);
-        m_copyAct->setEnabled(true);
-        m_deleteAct->setEnabled(true);
-        m_toTheBackAct->setEnabled(true);
-    } else {
-        m_cutAct->setDisabled(true);
-        m_copyAct->setDisabled(true);
-        m_deleteAct->setDisabled(true);
-        m_toTheBackAct->setDisabled(true);
-    }
-    if (!Widget::clipboard().empty()) {
-        m_pasteAct->setEnabled(true);
-    } else {
-        m_pasteAct->setDisabled(true);
-    }
-
     QPixmap pixmap(16, 16);
     pixmap.fill(pen.color);
     m_colorStatus.setPixmap(pixmap);
-
     m_penWidthStatus.setText(QString::number(pen.width));
+}
 
-    m_statusStatus.setText(m_mainWidget->statusText());
-
-    verticalScrolling();
-    setTitle();
+void MainWindow::updateEditActions()
+{
+    const bool selected = m_mainWidget->currentState() == Widget::State::SELECTED;
+    for (QAction *action : {m_cutAct, m_copyAct, m_deleteAct, m_toTheBackAct}) {
+        action->setEnabled(selected);
+    }
+    m_pasteAct->setEnabled(!Widget::clipboard().empty());
 }
 
 void MainWindow::rotate()
@@ -1304,7 +1307,7 @@ void MainWindow::cloneWindow()
     window->m_scrollArea->horizontalScrollBar()->setValue(m_scrollArea->horizontalScrollBar()->value());
 
     window->m_mainWidget->update();
-    window->m_mainWidget->updateGUI();
+    window->updateGUI();
 
     static_cast<TabletApplication *>(qApp)->mainWindows.append(window);
 }

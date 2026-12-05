@@ -49,6 +49,8 @@ protected:
     void showEvent(QShowEvent *event) override;
 
 public slots:
+    // Shows the window's document, canvas and settings anew, as for a new window or document.
+    // Changes of the canvas update only what shows them.
     void updateGUI();
 
     // Also triggered by the quick menu.
@@ -112,6 +114,10 @@ private slots:
     void loadMyGeometry();
 
     void verticalScrolling();
+    void updatePageStatus();
+    void updateToolActions();
+    void updatePenActions();
+    void updateEditActions();
 
     bool maybeSave();
 

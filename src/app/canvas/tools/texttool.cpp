@@ -127,7 +127,6 @@ void TextTool::finish(QPointF mousePos)
         auto addElem = new AddElementCommand(&m_host.editor(), m_pageNum, m_text.clone());
         m_host.editor().undoStack().push(addElem);
         m_host.updateCanvas();
-        m_host.updateControls();
 
         m_host.documentModified();
     }

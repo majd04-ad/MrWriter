@@ -169,8 +169,15 @@ public slots:
     ##############################################################################*/
 signals:
 
-    // The canvas's tool, pen, state or status text changed.
-    void updateGUI();
+    // The tool in use changed: chosen, lent or given back.
+    void toolChanged();
+    // The pen's colour, width, line pattern, font or cursor changed.
+    void penChanged();
+    // The state changed, such as from drawing to idle, or to having a selection.
+    void stateChanged();
+    // Something was copied or cut into the clipboard, which all windows share.
+    void clipboardChanged();
+    void statusTextChanged(const QString &text);
 
     void modified();
 
@@ -225,7 +232,6 @@ private:
     void scrollBy(QPoint delta) override;
     void documentModified() override;
     void setStatusText(const QString &text) override;
-    void updateControls() override;
     void setInputEnabled(bool enabled) override;
 
     void scrollDocumentToPageNum(size_t pageNum);

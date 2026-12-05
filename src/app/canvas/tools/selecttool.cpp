@@ -187,7 +187,7 @@ void SelectionTransformTool::release(const ToolEvent &event)
         selection.updateBuffer(m_host.zoom());
         m_transform = Transform::None;
         m_host.setCurrentState(CanvasState::SELECTED);
-        m_host.setStatusText(QString()); // after the state, which the main window shows with it
+        m_host.setStatusText(QString());
         return;
     }
     case Transform::Resize:
