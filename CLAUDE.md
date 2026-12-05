@@ -37,10 +37,10 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
 ---
 
 ## 3. Repository Layout
-- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `qinkdoc`, `tools`, `gzip`), plus the `logging` categories, builds as the `QInkCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) builds as the `QInkApp` static library, which the `qink` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
+- `src/` — All C++ sources in one flat directory. The document model (`document`, `page`, `element`, `stroke`, `text`, `image`, `selection`, `qinkdoc`, `xopp`, `tools`, `gzip`), plus the `logging` categories, builds as the `QInkCore` static library; the rest (canvas `widget`, `mainwindow`, `quickmenu`, dialogs, undo `commands`, tablet input) builds as the `QInkApp` static library, which the `qink` executable (`main.cpp` and the resources) links. Binaries go to `build/bin/`.
 - `artwork/` — The Qt resource manifest (`myresource.qrc`), PNG tool images, application icons (Linux, macOS `.icns`, Windows `.ico`, made from `sources/qink-dark.svg` by `sources/make_app_icons.py`), the freedesktop `.desktop` file and MIME type, macOS `Info.plist`, and in `sources/` the QInk icon SVGs (dark is the app icon, light is kept unused) and the toolbar icons' Illustrator/Inkscape sources.
 - `docs/` — The user manual (`QInkDoc.md`, rendered to the bundled `QInkDoc.html` by `make_doc.sh`), the line-based file format notes, and Architecture Decision Records (`docs/adr/`).
-- `tests/` — Headless `Qt6::Test` unit tests run by `ctest` on the `offscreen` platform: file formats and PDF export (`tst_fileformat`), the document model (`tst_model`), and the undo commands on a real `Widget` (`tst_commands`); sample documents in `tests/data/`.
+- `tests/` — Headless `Qt6::Test` unit tests run by `ctest` on the `offscreen` platform: file formats and PDF export (`tst_fileformat`), Xournal++ import and export (`tst_xopp`), the document model (`tst_model`), the undo commands and main window on a real `Widget` (`tst_commands`), and settings (`tst_settings`); sample documents in `tests/data/`.
 - `.github/workflows/` — CI: build and test on Linux, macOS and Windows.
 
 ---
@@ -102,7 +102,7 @@ clang-format -i src/*.cpp src/*.h tests/*.cpp
    - `test:` unit and integration tests
    - `docs:` documentation and ADRs
 3. **Mandatory Build & Test Gate:** Never complete a task with compiler errors, new warnings, or failing tests. Run `cmake --build build` and `ctest --test-dir build` after every C++ or CMake edit.
-4. **File Format Stability:** Maintain strict backward compatibility with `.qink` (and the older `.moj`) and `.xoj` XML stroke documents. Any schema extension must increment an explicit version attribute while preserving read compatibility with existing files.
+4. **File Format Stability:** Maintain strict backward compatibility with `.qink` (and the older `.moj`) documents, and keep importing `.xoj` and importing and exporting `.xopp` (`src/xopp.cpp`). Any schema extension must increment an explicit version attribute while preserving read compatibility with existing files.
 5. **Architecture Decision Records (`docs/adr/`):** Document major architectural choices (such as external rendering libraries, undo-stack changes, or storage extensions) as numbered Markdown records (`0001-title.md`) capturing context, decision, and trade-offs.
 
 ---
