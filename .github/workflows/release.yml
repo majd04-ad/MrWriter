@@ -269,10 +269,13 @@ jobs:
         working-directory: packages
         run: sha256sum * | tee SHA256SUMS
 
-      # A version with a label (0.1.0-beta.1) is marked as a pre-release.
+      # The notes are the tag's message without its first line, read through the API as this job
+      # has no checkout. A version with a label (0.1.0-beta.1) is marked as a pre-release.
       - name: Draft release
         run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag" --jq .message | tail -n +3 > notes.md
           prerelease=()
           [[ "$VERSION" == *-* ]] && prerelease=(--prerelease)
           gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" \
-            --draft --verify-tag --notes-from-tag --title "QInk $VERSION" "${prerelease[@]}"
+            --draft --verify-tag --notes-file notes.md --title "QInk $VERSION" "${prerelease[@]}"
