@@ -354,6 +354,16 @@ void Widget::drawGrid(QPainter &painter, size_t buffNum)
     }
 }
 
+QPixmap Widget::emptyOverlay() const
+{
+    // Like the page's buffer, so that shapes are painted in page coordinates at any display scale.
+    const QPixmap &buffer = m_pageBuffer.at(m_drawingOnPage);
+    QPixmap overlay(buffer.size());
+    overlay.setDevicePixelRatio(buffer.devicePixelRatio());
+    overlay.fill(Qt::transparent);
+    return overlay;
+}
+
 void Widget::drawOnBuffer(bool last)
 {
     QPainter painter;
@@ -1009,8 +1019,7 @@ void Widget::startRuling(QPointF mousePos)
     m_previousMousePos = mousePos;
     m_firstMousePos = mousePos;
 
-    m_currentPageOverlay = QPixmap(m_pageBuffer[m_drawingOnPage].size());
-    m_currentPageOverlay.fill(Qt::transparent);
+    m_currentPageOverlay = emptyOverlay();
 }
 
 void Widget::continueRuling(QPointF mousePos)
@@ -1101,8 +1110,7 @@ void Widget::startCircling(QPointF mousePos)
     m_firstMousePos = mousePos;
     m_drawingOnPage = pageNum;
 
-    m_currentPageOverlay = QPixmap(m_pageBuffer[m_drawingOnPage].size());
-    m_currentPageOverlay.fill(Qt::transparent);
+    m_currentPageOverlay = emptyOverlay();
 }
 
 void Widget::continueCircling(QPointF mousePos)
@@ -1186,8 +1194,7 @@ void Widget::startRecting(QPointF mousePos)
     m_firstMousePos = mousePos;
     m_drawingOnPage = pageNum;
 
-    m_currentPageOverlay = QPixmap(m_pageBuffer[m_drawingOnPage].size());
-    m_currentPageOverlay.fill(Qt::transparent);
+    m_currentPageOverlay = emptyOverlay();
 }
 
 void Widget::continueRecting(QPointF mousePos)

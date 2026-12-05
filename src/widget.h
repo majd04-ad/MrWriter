@@ -113,6 +113,8 @@ public:
     void updateBufferRegion(size_t buffNum, QRectF const &clipRect);
     void drawGrid(QPainter &painter, size_t buffNum);
     void drawOnBuffer(bool last = false);
+    // A transparent overlay for the page being drawn on, the size of its buffer.
+    QPixmap emptyOverlay() const;
     size_t getPageFromMousePos(QPointF mousePos) const;
     QPointF getPagePosFromMousePos(QPointF mousePos, size_t pageNum) const;
     QPointF getMousePosFromPagePos(QPointF pagePos, size_t pageNum) const;

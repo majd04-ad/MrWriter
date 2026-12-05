@@ -188,6 +188,7 @@ private Q_SLOTS:
     void shapesStayOnPage();
     void otherPagesStayVisibleWhileDrawing();
     void pagesFillTheirPlace();
+    void shapePreviewFollowsThePen();
     void quickMenuIsPopupAtPen_data();
     void quickMenuIsPopupAtPen();
     void windowClosesWithQuickMenuOpen();
@@ -790,6 +791,26 @@ void TestCommands::otherPagesStayVisibleWhileDrawing()
     const qreal scale = image.devicePixelRatio(); // the image has device pixels
     QCOMPARE(image.pixelColor((QPointF(100, 900) * scale).toPoint()), QInkDoc::yellow); // under the pen
     QCOMPARE(image.pixelColor((QPointF(300, 1050) * scale).toPoint()), QInkDoc::yellow); // away from the pen
+}
+
+void TestCommands::shapePreviewFollowsThePen()
+{
+    // While the ruler is dragged, its line is drawn up to the pen, at any display scale (ctest
+    // runs these tests at 125% too). At 125% it used to end at 80% of the way, at 200% halfway.
+    Canvas canvas{QString()};
+    canvas.twoPages();
+    canvas.widget->setCurrentTool(Widget::Tool::RULER);
+    canvas.pen(QEvent::MouseButtonPress, {100, 400});
+    canvas.pen(QEvent::MouseMove, {300, 400});
+    canvas.pen(QEvent::MouseMove, {500, 400});
+    QCOMPARE(canvas.widget->currentState(), State::RULING);
+    const QImage image = canvas.widget->grab().toImage();
+    canvas.pen(QEvent::MouseButtonRelease, {500, 400});
+
+    const qreal scale = image.devicePixelRatio(); // the image has device pixels
+    const QColor page = canvas.page().backgroundColor();
+    QVERIFY(image.pixelColor((QPointF(490, 400) * scale).toPoint()) != page); // the line, near the pen
+    QCOMPARE(image.pixelColor((QPointF(300, 410) * scale).toPoint()), page); // off the line
 }
 
 void TestCommands::pagesFillTheirPlace()
