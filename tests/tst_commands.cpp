@@ -211,6 +211,8 @@ private Q_SLOTS:
     void windowClosesWithUndoHistory();
     void windowOpensFilesByExtension_data();
     void windowOpensFilesByExtension();
+    void windowShowsTheFileItOpened();
+    void windowKeepsItsDocumentWhenOpeningFails();
     void savingAMojFileWritesQInk();
     void xoppLossMessageListsEveryLoss();
     void toolbarsKeepTheirPlace();
@@ -1272,6 +1274,44 @@ void TestCommands::windowOpensFilesByExtension()
     if (opens) {
         QVERIFY(!window.findChild<Widget *>()->editor().document().pages.empty());
     }
+}
+
+// A file opened before the window is shown, as from the command line, is shown whole.
+void TestCommands::windowShowsTheFileItOpened()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("three.qink"));
+    QInkDoc::Document threePages;
+    threePages.pages.resize(3);
+    QVERIFY(threePages.saveQInk(fileName));
+
+    MainWindow window;
+    QVERIFY(window.loadFile(fileName));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto widget = window.findChild<Widget *>();
+    QCOMPARE(widget->editor().document().pages.size(), size_t(3));
+    QCOMPARE(widget->pageBuffers().size(), size_t(3));
+    QCOMPARE(widget->editor().document().docName(), QStringLiteral("three"));
+}
+
+// A file that cannot be opened leaves the window's document as it was, and the window shows it.
+void TestCommands::windowKeepsItsDocumentWhenOpeningFails()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("broken.qink"));
+    QFile file(fileName);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("this is not a QInk document");
+    file.close();
+
+    MainWindow window;
+    QVERIFY(!window.loadFile(fileName));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QCOMPARE(window.findChild<Widget *>()->editor().document().pages.size(), size_t(1));
 }
 
 // A file opened as .moj is not overwritten: saving it writes a .qink file next to it.

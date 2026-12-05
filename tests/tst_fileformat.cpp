@@ -135,6 +135,8 @@ private Q_SLOTS:
     void qinkRoundTripPreservesAllElementTypes();
     void xojLoadReadsStrokes();
     void loadFailsForMissingFile();
+    void malformedFilesAreRefused_data();
+    void malformedFilesAreRefused();
     void copyKeepsDocumentState();
     void exportPdfWritesEveryPage();
     void gzipRoundTrip();
@@ -468,6 +470,51 @@ void TestFileFormat::loadFailsForMissingFile()
     Document doc;
     QVERIFY(!doc.loadQInk(dataFile(QStringLiteral("does-not-exist.moj"))));
     QVERIFY(!doc.loadXOJ(dataFile(QStringLiteral("does-not-exist.xoj"))));
+}
+
+// A file QInk could not have written is refused, and the document is left as it was: a file without
+// pages, or with elements outside a page.
+void TestFileFormat::malformedFilesAreRefused_data()
+{
+    QTest::addColumn<bool>("xoj");
+    QTest::addColumn<QByteArray>("content");
+
+    const QByteArray stroke = "<stroke tool=\"pen\" color=\"#000000ff\" style=\"solid\" width=\"1\" pressures=\"1 1\">1 2 3 4</stroke>";
+    const QByteArray page = "<page width=\"595\" height=\"842\"><layer>" + stroke + "</layer></page>";
+    QTest::newRow("not XML") << false << QByteArray("this is not a QInk document");
+    QTest::newRow("no pages") << false << QByteArray("<QInk docversion=\"3\"></QInk>");
+    QTest::newRow("stroke before a page") << false << QByteArray("<QInk docversion=\"3\">" + stroke + page + "</QInk>");
+    QTest::newRow("text before a page") << false << QByteArray("<QInk docversion=\"3\"><text font=\"Sans,12\">Hi</text>" + page + "</QInk>");
+    QTest::newRow("image before a page") << false << QByteArray("<QInk docversion=\"3\"><image></image>" + page + "</QInk>");
+    QTest::newRow("background before a page") << false << QByteArray("<QInk docversion=\"3\"><background color=\"#ffffffff\"/>" + page + "</QInk>");
+    QTest::newRow("cut off") << false << QByteArray("<QInk docversion=\"3\">" + page + "<page width=\"595\"");
+    QTest::newRow("Xournal: no pages") << true << QByteArray("<xournal></xournal>");
+    QTest::newRow("Xournal: stroke before a page") << true
+                                                   << QByteArray("<xournal><stroke tool=\"pen\" color=\"black\" width=\"1\">1 2 3 4</stroke></xournal>");
+    QTest::newRow("Xournal: background before a page") << true << QByteArray("<xournal><background color=\"white\"/></xournal>");
+}
+
+void TestFileFormat::malformedFilesAreRefused()
+{
+    QFETCH(bool, xoj);
+    QFETCH(QByteArray, content);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fileName = dir.filePath(QStringLiteral("malformed"));
+    QFile file(fileName);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(content);
+    file.close();
+
+    Document doc;
+    QVERIFY(doc.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
+    const size_t pages = doc.pages.size();
+    const size_t elements = doc.pages.at(0).elements().size();
+    QVERIFY(!(xoj ? doc.loadXOJ(fileName) : doc.loadQInk(fileName)));
+    QCOMPARE(doc.pages.size(), pages);
+    QCOMPARE(doc.pages.at(0).elements().size(), elements);
+    QCOMPARE(doc.docName(), QStringLiteral("MrWriter"));
 }
 
 void TestFileFormat::copyKeepsDocumentState()

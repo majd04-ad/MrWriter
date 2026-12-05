@@ -17,6 +17,8 @@
 #include <QPdfWriter>
 #include <QXmlStreamReader>
 
+#include <optional>
+
 // static members
 
 namespace QInkDoc
@@ -66,57 +68,67 @@ void Document::exportPDF(QString fileName)
     painter.end();
 }
 
-bool Document::loadXOJ(QString fileName)
+namespace
+{
+
+// The XML of a QInk or Xournal file, unpacked if it is gzipped; nothing if it cannot be read.
+std::optional<QByteArray> readXml(const QString &fileName)
 {
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) {
+        return std::nullopt;
+    }
+    const QByteArray content = file.readAll();
+    if (content.startsWith("\x1f\x8b")) {
+        return gzipDecompress(content);
+    }
+    return content;
+}
+
+bool isStart(const QXmlStreamReader &reader, QStringView name)
+{
+    return reader.tokenType() == QXmlStreamReader::StartElement && reader.name() == name;
+}
+
+// A page with the size of the page element the reader is at.
+Page pageOf(const QXmlStreamReader &reader)
+{
+    const QXmlStreamAttributes attributes = reader.attributes();
+    Page page;
+    page.setWidth(attributes.value("", "width").toDouble());
+    page.setHeight(attributes.value("", "height").toDouble());
+    return page;
+}
+
+}
+
+bool Document::loadXOJ(QString fileName)
+{
+    const std::optional<QByteArray> xml = readXml(fileName);
+    if (!xml) {
         return false;
     }
+    QXmlStreamReader reader(*xml);
 
-    QXmlStreamReader reader;
-
-    // check if it is a gzipped xoj
-    QByteArray s = file.read(2);
-    if (s.size() == 2) {
-        if (s.at(0) == static_cast<char>(0x1f) && s.at(1) == static_cast<char>(0x8b)) {
-            // this is a gzipped file
-            file.reset();
-            const std::optional<QByteArray> uncompressedData = gzipDecompress(file.readAll());
-            if (!uncompressedData) {
-                return false;
-            }
-            reader.addData(*uncompressedData);
-        } else {
-            file.reset();
-            reader.setDevice(&file);
-        }
-    } else {
-        return false;
-    }
-
-    pages.clear();
-
+    // Read whole before the document changes: a file QInk cannot read leaves it as it was.
+    std::vector<Page> loaded;
     int strokeCount = 0;
 
     while (!reader.atEnd()) {
         reader.readNext();
-        if (reader.name() == u"page" && reader.tokenType() == QXmlStreamReader::StartElement) {
-            QXmlStreamAttributes attributes = reader.attributes();
-            QStringView width = attributes.value("", "width");
-            QStringView height = attributes.value("", "height");
-            Page newPage;
-            newPage.setWidth(width.toDouble());
-            newPage.setHeight(height.toDouble());
-
-            pages.push_back(std::move(newPage));
+        if (isStart(reader, u"page")) {
+            loaded.push_back(pageOf(reader));
+            continue;
         }
-        if (reader.name() == u"background" && reader.tokenType() == QXmlStreamReader::StartElement) {
-            QXmlStreamAttributes attributes = reader.attributes();
-            QStringView color = attributes.value("", "color");
-            QColor newColor = QInkDoc::stringToColor(color.toString());
-            pages.back().setBackgroundColor(newColor);
+        const bool background = isStart(reader, u"background");
+        const bool stroke = isStart(reader, u"stroke");
+        if ((background || stroke) && loaded.empty()) {
+            return false; // outside a page: not a Xournal document
         }
-        if (reader.name() == u"stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (background) {
+            loaded.back().setBackgroundColor(QInkDoc::stringToColor(reader.attributes().value("", "color").toString()));
+        }
+        if (stroke) {
             QXmlStreamAttributes attributes = reader.attributes();
             QStringView tool = attributes.value("", "tool");
             if (tool == u"pen") {
@@ -139,109 +151,82 @@ bool Document::loadXOJ(QString fileName)
                 while (newStroke.points.size() > newStroke.pressures.size()) {
                     newStroke.pressures.append(1.0);
                 }
-                pages.back().appendElement(newStroke.clone());
+                loaded.back().appendElement(newStroke.clone());
                 strokeCount++;
             }
         }
     }
 
-    file.close();
-    qCDebug(lcDocument) << "Loaded" << pages.size() << "pages and" << strokeCount << "strokes from" << fileName;
+    if (reader.hasError() || loaded.empty()) {
+        qCDebug(lcDocument) << "Could not import" << fileName << reader.errorString();
+        return false;
+    }
+    qCDebug(lcDocument) << "Loaded" << loaded.size() << "pages and" << strokeCount << "strokes from" << fileName;
 
-    for (auto &page : pages) {
+    for (auto &page : loaded) {
         page.clearDirtyRect();
     }
-
-    if (reader.hasError()) {
-        return false;
-    } else {
-        setDocumentChanged(true);
-        return true;
-    }
+    pages = std::move(loaded);
+    setDocumentChanged(true);
+    return true;
 }
 
 bool Document::loadQInk(QString fileName)
 {
-    m_fromNewerVersion = false;
-
-    QFile file(fileName);
-    if (!file.open(QIODevice::ReadOnly)) {
+    const std::optional<QByteArray> xml = readXml(fileName);
+    if (!xml) {
         return false;
     }
+    QXmlStreamReader reader(*xml);
 
-    QXmlStreamReader reader;
-
-    // check if it is gzipped
-    QByteArray s = file.read(2);
-    if (s.size() == 2) {
-        if (s.at(0) == static_cast<char>(0x1f) && s.at(1) == static_cast<char>(0x8b)) {
-            // this is a gzipped file
-            file.reset();
-            const std::optional<QByteArray> uncompressedData = gzipDecompress(file.readAll());
-            if (!uncompressedData) {
-                return false;
-            }
-            reader.addData(*uncompressedData);
-        } else {
-            file.reset();
-            reader.setDevice(&file);
-        }
-    } else {
-        return false;
-    }
-
-    pages.clear();
-
+    // Read whole before the document changes: a file QInk cannot read leaves it as it was.
+    std::vector<Page> loaded;
     int strokeCount = 0;
     // Files without a docversion are upstream MrWriter's, which wrote 0 or 1.
     int docVersion = 0;
+    bool fromNewerVersion = false;
 
     while (!reader.atEnd()) {
         reader.readNext();
         // The root element: QInk, or MrWriter in files saved before the rename.
-        if ((reader.name() == u"QInk" || reader.name() == u"MrWriter") && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (isStart(reader, u"QInk") || isStart(reader, u"MrWriter")) {
             QXmlStreamAttributes attributes = reader.attributes();
             docVersion = attributes.value("docversion").toInt();
             if (docVersion > DOC_VERSION) {
-                m_fromNewerVersion = true;
+                fromNewerVersion = true;
                 qCWarning(lcDocument) << fileName << "has document version" << docVersion << "but this build knows" << DOC_VERSION;
             }
+            continue;
         }
-        if (reader.name() == u"page" && reader.tokenType() == QXmlStreamReader::StartElement) {
-            QXmlStreamAttributes attributes = reader.attributes();
-            QStringView width = attributes.value("", "width");
-            QStringView height = attributes.value("", "height");
-            Page newPage;
-            newPage.setWidth(width.toDouble());
-            newPage.setHeight(height.toDouble());
-
-            pages.push_back(std::move(newPage));
+        if (isStart(reader, u"page")) {
+            loaded.push_back(pageOf(reader));
+            continue;
         }
-        if (reader.name() == u"background" && reader.tokenType() == QXmlStreamReader::StartElement) {
-            QXmlStreamAttributes attributes = reader.attributes();
-            QStringView color = attributes.value("", "color");
-            QColor newColor = QInkDoc::stringToColor(color.toString());
-            pages.back().setBackgroundColor(newColor);
+        const bool background = isStart(reader, u"background");
+        const bool stroke = isStart(reader, u"stroke");
+        const bool image = isStart(reader, u"image");
+        const bool text = isStart(reader, u"text");
+        if ((background || stroke || image || text) && loaded.empty()) {
+            return false; // outside a page: not a QInk document
         }
-        if (reader.name() == u"stroke" && reader.tokenType() == QXmlStreamReader::StartElement) {
-            QXmlStreamAttributes attributes = reader.attributes();
-            QStringView tool = attributes.value("", "tool");
-            if (tool == u"pen") {
-                Stroke newStroke;
-                newStroke.fromXml(reader);
-                if (newStroke.pressures.size() != newStroke.points.size()) {
-                    return false;
-                }
-                pages.back().appendElement(newStroke.clone());
-                strokeCount++;
+        if (background) {
+            loaded.back().setBackgroundColor(QInkDoc::stringToColor(reader.attributes().value("", "color").toString()));
+        }
+        if (stroke && reader.attributes().value("", "tool") == u"pen") {
+            Stroke newStroke;
+            newStroke.fromXml(reader);
+            if (newStroke.pressures.size() != newStroke.points.size()) {
+                return false;
             }
+            loaded.back().appendElement(newStroke.clone());
+            strokeCount++;
         }
-        if (reader.name() == u"image" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (image) {
             Image newImage(QPointF(0, 0));
             newImage.fromXml(reader);
-            pages.back().appendElement(newImage.clone());
+            loaded.back().appendElement(newImage.clone());
         }
-        if (reader.name() == u"text" && reader.tokenType() == QXmlStreamReader::StartElement) {
+        if (text) {
             Text newText;
             newText.fromXml(reader);
             // Before docversion 3, text was drawn with the screen's DPI: a font of 12 points was
@@ -249,25 +234,25 @@ bool Document::loadQInk(QString fileName)
             if (docVersion < 3 && newText.m_font.pointSizeF() > 0) {
                 newText.m_font.setPointSizeF(newText.m_font.pointSizeF() * 96.0 / 72.0);
             }
-            pages.back().appendElement(newText.clone());
+            loaded.back().appendElement(newText.clone());
         }
     }
 
-    QFileInfo fileInfo(file);
-    file.close();
-    qCDebug(lcDocument) << "Loaded" << pages.size() << "pages and" << strokeCount << "strokes from" << fileName;
+    if (reader.hasError() || loaded.empty()) {
+        qCDebug(lcDocument) << "Could not open" << fileName << reader.errorString();
+        return false;
+    }
+    qCDebug(lcDocument) << "Loaded" << loaded.size() << "pages and" << strokeCount << "strokes from" << fileName;
 
-    for (auto &page : pages) {
+    for (auto &page : loaded) {
         page.clearDirtyRect();
     }
-
-    if (reader.hasError()) {
-        return false;
-    } else {
-        m_path = fileInfo.absolutePath();
-        m_docName = fileInfo.completeBaseName();
-        return true;
-    }
+    pages = std::move(loaded);
+    m_fromNewerVersion = fromNewerVersion;
+    const QFileInfo fileInfo(fileName);
+    m_path = fileInfo.absolutePath();
+    m_docName = fileInfo.completeBaseName();
+    return true;
 }
 
 bool Document::saveQInk(QString fileName)

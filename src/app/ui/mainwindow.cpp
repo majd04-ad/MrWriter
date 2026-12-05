@@ -733,13 +733,7 @@ void MainWindow::openFile()
     QInkDoc::Document openDocument;
 
     if (openDocument.loadQInk(fileName)) {
-        m_mainWidget->letGoSelection();
-        m_mainWidget->setDocument(openDocument);
-        setTitle();
-        modified();
-        if (openDocument.isFromNewerVersion()) {
-            warnAboutNewerVersion();
-        }
+        showDocument(openDocument, {});
     } else {
         QMessageBox errMsgBox;
         errMsgBox.setText("Couldn't open file");
@@ -845,11 +839,7 @@ void MainWindow::importXournal()
     QInkDoc::XoppLosses losses;
     const bool xopp = QFileInfo(fileName).suffix().compare(u"xopp", Qt::CaseInsensitive) == 0;
     if (xopp ? QInkDoc::loadXopp(openDocument, fileName, losses) : openDocument.loadXOJ(fileName)) {
-        m_mainWidget->letGoSelection();
-        m_mainWidget->setDocument(openDocument);
-        setTitle();
-        modified();
-        tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
+        showDocument(openDocument, losses);
     } else {
         QMessageBox errMsgBox;
         errMsgBox.setText("Couldn't open file");
@@ -1326,41 +1316,35 @@ void MainWindow::maximize()
 
 bool MainWindow::loadFile(const QString &fileName)
 {
-    const QString suffix = QFileInfo(fileName).suffix();
-    if (suffix.compare(u"qink", Qt::CaseInsensitive) == 0 || suffix.compare(u"moj", Qt::CaseInsensitive) == 0) {
-        return loadQInk(fileName);
-    }
-    if (suffix.compare(u"xoj", Qt::CaseInsensitive) == 0) {
-        return loadXOJ(fileName);
-    }
-    if (suffix.compare(u"xopp", Qt::CaseInsensitive) == 0) {
-        return loadXopp(fileName);
-    }
-    return false;
-}
-
-bool MainWindow::loadXOJ(const QString &fileName)
-{
-    return m_mainWidget->editor().document().loadXOJ(fileName);
-}
-
-bool MainWindow::loadXopp(const QString &fileName)
-{
+    // Read into a document of its own, so that a file that cannot be read changes nothing.
+    QInkDoc::Document document;
     QInkDoc::XoppLosses losses;
-    if (!QInkDoc::loadXopp(m_mainWidget->editor().document(), fileName, losses)) {
+    const QString suffix = QFileInfo(fileName).suffix();
+    bool loaded = false;
+    if (suffix.compare(u"qink", Qt::CaseInsensitive) == 0 || suffix.compare(u"moj", Qt::CaseInsensitive) == 0) {
+        loaded = document.loadQInk(fileName);
+    } else if (suffix.compare(u"xoj", Qt::CaseInsensitive) == 0) {
+        loaded = document.loadXOJ(fileName);
+    } else if (suffix.compare(u"xopp", Qt::CaseInsensitive) == 0) {
+        loaded = QInkDoc::loadXopp(document, fileName, losses);
+    }
+    if (!loaded) {
         return false;
     }
-    tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
+    showDocument(document, losses);
     return true;
 }
 
-bool MainWindow::loadQInk(const QString &fileName)
+void MainWindow::showDocument(const QInkDoc::Document &document, const QInkDoc::XoppLosses &losses)
 {
-    const bool loaded = m_mainWidget->editor().document().loadQInk(fileName);
-    if (loaded && m_mainWidget->editor().document().isFromNewerVersion()) {
+    m_mainWidget->letGoSelection();
+    m_mainWidget->setDocument(document);
+    setTitle();
+    modified();
+    if (document.isFromNewerVersion()) {
         warnAboutNewerVersion();
     }
-    return loaded;
+    tellXoppLosses(tr("Imported with changes"), tr("Some of this Xournal++ document could not be imported as it was:"), losses);
 }
 
 void MainWindow::warnAboutNewerVersion()

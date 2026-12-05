@@ -22,6 +22,9 @@ public:
     // documents instead (xopp.h).
     bool loadXOJ(QString fileName);
 
+    // Opens a QInk document (.qink, or .moj from MrWriter).
+    // Both loaders return false, leaving the document as it was, for a file that cannot be read or
+    // that they could not have written: one without pages, or with elements outside a page.
     bool loadQInk(QString fileName);
     // True after loadQInk read a file whose docversion is higher than DOC_VERSION: it may hold
     // content that this version does not show and would drop when saving.

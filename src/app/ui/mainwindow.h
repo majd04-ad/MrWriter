@@ -142,9 +142,9 @@ private:
     QPointer<QDialog> m_helpDialog; // the manual, while it is open
     QScrollArea *m_scrollArea;
 
-    bool loadXOJ(const QString &fileName);
-    bool loadXopp(const QString &fileName);
-    bool loadQInk(const QString &fileName);
+    // Shows a document just opened or imported in place of the window's own, and tells what of the
+    // file it does not show.
+    void showDocument(const QInkDoc::Document &document, const QInkDoc::XoppLosses &losses);
     void tellXoppLosses(const QString &title, const QString &intro, const QInkDoc::XoppLosses &losses);
 
     void createActions();
