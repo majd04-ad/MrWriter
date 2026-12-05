@@ -7,6 +7,7 @@
 
 #include "app/canvas/widget.h"
 #include "app/penpresets.h"
+#include "app/ui/helpbrowser.h"
 #include "app/ui/icons.h"
 #include "app/ui/mainwindow.h"
 #include "app/ui/quickmenu.h"
@@ -14,10 +15,12 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QFile>
 #include <QMenu>
 #include <QSet>
 #include <QStandardPaths>
 #include <QTest>
+#include <QTextDocument>
 #include <QToolBar>
 #include <QToolButton>
 #include <QWidgetAction>
@@ -36,6 +39,18 @@ int opaquePixels(const QImage &image)
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
             count += qAlpha(image.pixel(x, y)) == 255 ? 1 : 0;
+        }
+    }
+    return count;
+}
+
+// The pixels that are not transparent: a thin outline drawn small has none that is quite opaque.
+int visiblePixels(const QImage &image)
+{
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            count += qAlpha(image.pixel(x, y)) > 0 ? 1 : 0;
         }
     }
     return count;
@@ -106,6 +121,7 @@ private slots:
     void everyQuickMenuIconIsDrawn();
     void quickMenuShowsTheWindowsIcons();
     void quickMenuColorsNeedNoWindow();
+    void helpShowsTheWindowsIcons();
 };
 
 void TestIcons::initTestCase()
@@ -337,4 +353,44 @@ void TestIcons::quickMenuColorsNeedNoWindow()
 }
 
 QTEST_MAIN(TestIcons)
+void TestIcons::helpShowsTheWindowsIcons()
+{
+    // The manual's pictures of the tools are the icons the window shows for them, drawn in the
+    // palette's colours, not the pictures in the manual's own folder.
+    MainWindow window;
+    HelpBrowser browser;
+    browser.setSource(QUrl::fromLocalFile(QStringLiteral(QINK_TEST_DATA_DIR "/../../docs/QInkDoc.html")));
+    QFile file(browser.source().toLocalFile());
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString html = QString::fromUtf8(file.readAll());
+    QVERIFY2(!html.contains(QStringLiteral("data:image")), "the manual's pictures are embedded: run docs/make_doc.sh");
+
+    const std::pair<const char *, Widget::Tool> tools[] = {
+        {"draw-freehand", Widget::Tool::PEN},
+        {"draw-line", Widget::Tool::RULER},
+        {"draw-circle", Widget::Tool::CIRCLE},
+        {"draw-rectangle", Widget::Tool::RECT},
+        {"draw-text", Widget::Tool::TEXT},
+        {"draw-eraser", Widget::Tool::ERASER},
+        {"draw-eraser-delete-objects", Widget::Tool::STROKE_ERASER},
+        {"edit-select-lasso", Widget::Tool::SELECT},
+        {"select-rectangular", Widget::Tool::RECT_SELECT},
+        {"transform-browse", Widget::Tool::HAND},
+    };
+    const QSize size(32, 32);
+    for (const auto &[name, tool] : tools) {
+        const QString src = QStringLiteral("../artwork/toolbar/%1.svg").arg(QString::fromLatin1(name));
+        QVERIFY2(html.contains(QStringLiteral("<img src=\"%1\"").arg(src)), name);
+        const QVariant picture = browser.loadResource(QTextDocument::ImageResource, browser.source().resolved(QUrl(src)));
+        const QImage shown = picture.value<QPixmap>().toImage();
+        const QImage expected = window.toolAction(tool)->icon().pixmap(size, browser.devicePixelRatioF()).toImage();
+        QVERIFY2(visiblePixels(shown) > 0, name);
+        QVERIFY2(shown == expected, name);
+        // The same picture in the manual bundled with QInk, as Help shows it.
+        const QUrl bundled = QUrl(QStringLiteral("qrc:/documentation/QInkDoc.html")).resolved(QUrl(src));
+        QVERIFY2(browser.loadResource(QTextDocument::ImageResource, bundled).value<QPixmap>().toImage() == expected, name);
+    }
+    QCOMPARE(html.count(QStringLiteral("<img ")), int(std::size(tools)));
+}
+
 #include "tst_icons.moc"

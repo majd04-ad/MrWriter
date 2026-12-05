@@ -13,7 +13,7 @@ You can find the newest version at [QInk](https://github.com/majd04-ad/qink)
 
 **Tools**
 
-QInk shows your desktop's icons where its icon theme has them, so yours may look different from the ones here.
+QInk shows your desktop's icons where its icon theme has them, and its own where it has none. In QInk's Help, the icons below are the ones QInk shows you; elsewhere they are QInk's own, and yours may look different.
 
 | Icon | Name | Function |
 |:----:|:-----|:---------|

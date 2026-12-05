@@ -15,7 +15,6 @@
 #include <QScrollBar>
 #include <QStatusBar>
 #include <QSysInfo>
-#include <QTextBrowser>
 #include <QToolBar>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -24,6 +23,7 @@
 #include "app/canvas/widget.h"
 #include "app/input/tabletapplication.h"
 #include "app/penpresets.h"
+#include "app/ui/helpbrowser.h"
 #include "app/ui/icons.h"
 #include "app/ui/mainwindow.h"
 #include "app/ui/pagesettingsdialog.h"
@@ -1057,7 +1057,7 @@ void MainWindow::help()
         m_helpDialog = new QDialog(this);
         m_helpDialog->setWindowTitle(tr("QInk Help"));
         m_helpDialog->setAttribute(Qt::WA_DeleteOnClose);
-        auto browser = new QTextBrowser(m_helpDialog);
+        auto browser = new HelpBrowser(m_helpDialog);
         browser->setOpenExternalLinks(true);
         browser->setSource(QUrl("qrc:/documentation/QInkDoc.html"));
         auto buttons = new QDialogButtonBox(QDialogButtonBox::Close, m_helpDialog);

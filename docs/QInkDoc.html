@@ -6,169 +6,172 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>QInk</title>
   <style>
-
-html {
-color: #1a1a1a;
-background-color: #fdfdfd;
-}
-body {
-margin: 0 auto;
-max-width: 36em;
-padding-left: 50px;
-padding-right: 50px;
-padding-top: 50px;
-padding-bottom: 50px;
-hyphens: auto;
-overflow-wrap: break-word;
-text-rendering: optimizeLegibility;
-font-kerning: normal;
-}
-@media (max-width: 600px) {
-body {
-font-size: 0.9em;
-padding: 12px;
-}
-h1 {
-font-size: 1.8em;
-}
-}
-@media print {
-html {
-background-color: white;
-}
-body {
-background-color: transparent;
-color: black;
-}
-p, h2, h3 {
-orphans: 3;
-widows: 3;
-}
-h2, h3, h4 {
-page-break-after: avoid;
-}
-}
-p {
-margin: 1em 0;
-}
-a {
-color: #1a1a1a;
-}
-a:visited {
-color: #1a1a1a;
-}
-img {
-max-width: 100%;
-}
-svg {
-height: auto;
-max-width: 100%;
-}
-h1, h2, h3, h4, h5, h6 {
-margin-top: 1.4em;
-}
-h5, h6 {
-font-size: 1em;
-font-style: italic;
-}
-h6 {
-font-weight: normal;
-}
-ol, ul {
-padding-left: 1.7em;
-margin-top: 1em;
-}
-li > ol, li > ul {
-margin-top: 0;
-}
-blockquote {
-margin: 1em 0 1em 1.7em;
-padding-left: 1em;
-border-left: 2px solid #e6e6e6;
-color: #606060;
-}
-code {
-white-space: pre-wrap;
-font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
-font-size: 85%;
-margin: 0;
-hyphens: manual;
-}
-pre {
-margin: 1em 0;
-overflow: auto;
-}
-pre code {
-padding: 0;
-overflow: visible;
-overflow-wrap: normal;
-}
-.sourceCode {
-background-color: transparent;
-overflow: visible;
-}
-hr {
-border: none;
-border-top: 1px solid #1a1a1a;
-height: 1px;
-margin: 1em 0;
-}
-table {
-margin: 1em 0;
-border-collapse: collapse;
-width: 100%;
-overflow-x: auto;
-display: block;
-font-variant-numeric: lining-nums tabular-nums;
-}
-table caption {
-margin-bottom: 0.75em;
-}
-tbody {
-margin-top: 0.5em;
-border-top: 1px solid #1a1a1a;
-border-bottom: 1px solid #1a1a1a;
-}
-th {
-border-top: 1px solid #1a1a1a;
-padding: 0.25em 0.5em 0.25em 0.5em;
-}
-td {
-padding: 0.125em 0.5em 0.25em 0.5em;
-}
-header {
-margin-bottom: 4em;
-text-align: center;
-}
-#TOC li {
-list-style: none;
-}
-#TOC ul {
-padding-left: 1.3em;
-}
-#TOC > ul {
-padding-left: 0;
-}
-#TOC a:not(:hover) {
-text-decoration: none;
-}
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-
-ul.task-list[class]{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-font-size: inherit;
-width: 0.8em;
-margin: 0 0.8em 0.2em -1.6em;
-vertical-align: middle;
-}
-</style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
 </head>
 <body>
 <h1 id="qink">QInk</h1>
@@ -176,17 +179,19 @@ vertical-align: middle;
 well as blackboards in schools and universities. You can find the newest
 version at <a href="https://github.com/majd04-ad/qink">QInk</a></p>
 <ul>
-<li><a href="#users-guide">User&#39;s Guide</a>
+<li><a href="#users-guide">User's Guide</a>
 <ul>
 <li><a href="#tools">Tools</a></li>
 </ul></li>
 <li><a href="#keyboard-shortcuts">Keyboard shortcuts</a></li>
 </ul>
-<h2 id="users-guide">User&#39;s Guide</h2>
+<h2 id="users-guide">User's Guide</h2>
 <h3 id="tools">Tools</h3>
 <p><strong>Tools</strong></p>
-<p>QInk shows your desktop&#39;s icons where its icon theme has them, so
-yours may look different from the ones here.</p>
+<p>QInk shows your desktop's icons where its icon theme has them, and
+its own where it has none. In QInk's Help, the icons below are the ones
+QInk shows you; elsewhere they are QInk's own, and yours may look
+different.</p>
 <table>
 <thead>
 <tr>
@@ -197,49 +202,57 @@ yours may look different from the ones here.</p>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Pen" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ij4KICA8ZGVmcyBpZD0iZGVmczMwNTEiPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPgogICAgICAuQ29sb3JTY2hlbWUtVGV4dCB7CiAgICAgICAgY29sb3I6IzIzMjYyOTsKICAgICAgfQogICAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxLDEpIj4KICAgIDxwYXRoIHN0eWxlPSJmaWxsOmN1cnJlbnRDb2xvcjtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZSIgZD0iTSAxMi4wMDE5NTMgMyBMIDQuNjU4MjAzMSAxMC4zMTI1IEwgMy4yNTE5NTMxIDExLjc1IEwgMy4wMDE5NTMxIDEyIEwgMy4wMDE5NTMxIDE2IEwgNC4wMDE5NTMxIDE2IEwgNi4wMDE5NTMxIDE2IEwgNy4wMDE5NTMxIDE2IEwgNy4yNTE5NTMxIDE1Ljc1IEwgNy42MjY5NTMxIDE1LjQwNjI1IEwgOC4zMTQ0NTMxIDE0LjY4NzUgTCA4LjY4OTQ1MzEgMTQuMzQzNzUgTCAxNSA4IEwgMTYgNyBMIDEyLjAwMTk1MyAzIHogTSAxMS40MDgyMDMgNSBMIDE0IDcuNTkzNzUgTCA5LjcyMDcwMzEgMTEuODQzNzUgTCA3LjE1ODIwMzEgOS4yNSBMIDExLjQwODIwMyA1IHogTSA2LjQzOTQ1MzEgOS45Njg3NSBMIDkuMDMzMjAzMSAxMi41NjI1IEwgOC4zMTQ0NTMxIDEzLjI4MTI1IEwgNS43MjA3MDMxIDEwLjY4NzUgTCA2LjAwMTk1MzEgMTAuNDA2MjUgTCA2LjQzOTQ1MzEgOS45Njg3NSB6IE0gNS4wMzMyMDMxIDExLjM3NSBMIDcuNjI2OTUzMSAxMy45Njg3NSBMIDYuOTA4MjAzMSAxNC42ODc1IEwgNC4zMTQ0NTMxIDEyLjA5Mzc1IEwgNS4wMzMyMDMxIDExLjM3NSB6IE0gMTYuNDk4MDQ3IDE0IEMgMTYuMjM2Mzg3IDE0LjAwMDEgMTUuNTQzNTY3IDE0LjA0NiAxNC40MzU1NDcgMTQuNTYyNSBDIDE0LjA4OTE2NyAxNC43MjQxIDEzLjgwMTg0IDE0LjkwNyAxMy40MDYyNSAxNS4xMjUgQyAxMy4xOTUwNyAxNS4yNDE0IDEyLjQzODAyIDE1LjYxOTMgMTIuMTU2MjUgMTUuNzUgQyAxMS4zMzA1OCAxNi4xMzMyIDExLjA1NjIgMTYuMjI5OSAxMC4zNDM3NSAxNi41IEMgOS42NTQyNCAxNi43NjE1IDguOTEwNiAxNi45OTg3IDguNDA2MjUgMTcuMTg3NSBDIDYuMjgzMzUgMTcuOTgyMyAzIDE4IDMgMTggTCAzIDE5IEMgMyAxOSA2LjMyNzQxIDE5LjAzMiA4Ljc1IDE4LjEyNSBDIDkuMDcxMzUgMTguMDA0NyA5LjYzMTQ4IDE3LjgwNzQgMTAuMTU2MjUgMTcuNjI1IEMgMTAuOTYzMjcgMTcuMzMwNjQgMTEuODM1NDUgMTYuOTY4MjYgMTIuNTYyNSAxNi42NTYyNSBDIDEyLjg2NzE1IDE2LjUxNDg1IDEzLjU3MzQxNyAxNi4xNjUyIDEzLjg3MzA0NyAxNiBDIDE0LjMxMzI1NyAxNS43NTc0IDE0LjYwNjg1NyAxNS41NzgyNSAxNC44NDE3OTcgMTUuNDY4NzUgQyAxNS4zNTUxNjcgMTUuMTY2MzUgMTUuOTI1MTk3IDE0Ljk4NjQgMTYuNDk4MDQ3IDE1IEMgMTYuNDUzMjQ3IDE1LjAwMDIgMTYuNjcxODM3IDE1LjAwMTA1IDE2Ljg3MzA0NyAxNS4wOTM3NSBDIDE3LjA3NDI1NyAxNS4xNzc3NSAxNy4yOTc4MjcgMTUuMzI3MzUgMTcuNDY2Nzk3IDE1LjQ2ODc1IEMgMTcuNzk0MTE3IDE1LjgwMDY1IDE3LjkzMTQxNyAxNi4wNTM5IDE3Ljk5ODA0NyAxNi41IEMgMTcuOTcyMzQ3IDE3LjE4MiAxNy43Mzc0MDcgMTcuMzk1NzUgMTcuMjQ4MDQ3IDE3Ljc4MTI1IEMgMTYuOTI0MjA3IDE3Ljk5NTc5IDE2LjQ2ODI3IDE4LjAzNDg0NiAxNiAxOC4wMDM5MDYgTCAxNiAxOC45NzI2NTYgQyAxNi43ODM3MiAxOC45NzQ2NTYgMTcuNDExMDQ3IDE4LjgxODMxIDE3Ljc3OTI5NyAxOC42MjUgQyAxOC42MTYwMDcgMTguMTQ3OCAxOS4wMjcyNjcgMTcuMjg4NTUgMTguOTk4MDQ3IDE2LjQ2ODc1IEMgMTguOTkzMDQ3IDE2LjE4MDg1IDE4LjkyMDgyNyAxNS45NDM3IDE4Ljc3OTI5NyAxNS42MjUgQyAxOC42Mzc3MTcgMTUuMzA2NCAxOC40MzUyNjcgMTQuOTQ4OSAxOC4xMjMwNDcgMTQuNjg3NSBDIDE3LjY0MTE4NyAxNC4yNjQzIDE3LjM5OTM4NyAxNC4wNzgxIDE2LjQ5ODA0NyAxNCB6ICIgY2xhc3M9IkNvbG9yU2NoZW1lLVRleHQiLz4KICA8L2c+Cjwvc3ZnPgo=" width="32" alt="Pen"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/draw-freehand.svg" width="32" alt="Pen"></td>
 <td style="text-align: left;">Pen</td>
 <td style="text-align: left;">Draw freehand lines. If you use a
 Wacom-style pen, lines change their width with respect to pressure.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Ruler" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ij4KICA8ZGVmcyBpZD0iZGVmczMwNTEiPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPgogICAgICAuQ29sb3JTY2hlbWUtVGV4dCB7CiAgICAgICAgY29sb3I6IzIzMjYyOTsKICAgICAgfQogICAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxLDEpIj4KICAgIDxwYXRoIHN0eWxlPSJmaWxsOmN1cnJlbnRDb2xvcjtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZSIgZD0ibTE2IDN2Mi4zMTI1bC0xMC42ODc1IDEwLjY4NzVoLTIuMzEyNXYzaDN2LTIuMzEyNWwxMC42ODc1LTEwLjY4NzVoMi4zMTI1di0zaC0zbTEgMWgxdjFoLTF2LTFtLTEzIDEzaDF2MWgtMXYtMSIgY2xhc3M9IkNvbG9yU2NoZW1lLVRleHQiLz4KICA8L2c+Cjwvc3ZnPgo=" width="32" alt="Ruler"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/draw-line.svg" width="32" alt="Ruler"></td>
 <td style="text-align: left;">Ruler</td>
 <td style="text-align: left;">Draw straight lines.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Circle" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiPgogIDxkZWZzPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPi5Db2xvclNjaGVtZS1UZXh0IHsKICAgICAgICBjb2xvcjojMjMyNjI5OwogICAgICB9PC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMSwxKSI+CiAgICA8cGF0aCBjbGFzcz0iQ29sb3JTY2hlbWUtVGV4dCIgZD0ibTExLjAwMDAxIDMuMDAwMDFjLTQuNDMyIDAtOCAzLjU2OC04IDhzMy41NjggOCA4IDggOC0zLjU2OCA4LTgtMy41NjgtOC04LThtMCAxYzMuODc4IDAgNyAzLjEyMiA3IDdzLTMuMTIyIDctNyA3LTctMy4xMjItNy03IDMuMTIyLTcgNy03IiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KICAgIDxwYXRoIGQ9Im05LjU0ODk4MDggMTguNDkxODY2Yy0xLjM4NjMwNDEtMC4yNzc4ODctMi44MTE5MzY0LTEuMDU0ODI2LTMuODQ3MTM0OS0yLjA5NjYwMy0xLjEyNDA4NDItMS4xMzEyMjktMS44MTI1MjQyLTIuNDc5ODgyLTIuMDkzMjk4OC00LjEwMDc2Ny0wLjI4MjA5MjctMS42Mjg0OTUtMC4wNjk0MjUxLTMuMTA1MzkxOCAwLjY2ODc4NzEtNC42NDQ0Nzc4IDEuODY4NzA2LTMuODk2MDMyNyA2LjcxNDA1ODgtNS40MDA0NDEyIDEwLjUzODA1MS0zLjI3MTkwNDUgMC40NTA5MTEgMC4yNTA5ODkyIDEuMDIwNzY1IDAuNzE2MzIwNSAxLjYyNDM0NyAxLjMyNjQwNzcgMC43OTA2MDMgMC43OTkxMjI5IDAuOTk4NjE0IDEuMDgzOTQyNiAxLjM4OTc4NSAxLjkwMjk1NjEgMC42MzA5NzcgMS4zMjExMTI0IDAuODE4MDcgMi4yNTE1OTQyIDAuNzU1OTY0IDMuNzU5NzEwNS0wLjA4NTIyIDIuMDY5NDY5LTAuNzA1NDM0IDMuNTAwNTcxLTIuMTYwNjkyIDQuOTg1NjczLTEuODM1OTY1IDEuODczNjE2LTQuMzI5NjY1IDIuNjQ5Mzg1LTYuODc1ODA4MiAyLjEzOTAwNXoiIGNsYXNzPSJDb2xvclNjaGVtZS1UZXh0IiBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtb3BhY2l0eT0iLjUwMTk2MDc4Ii8+CiAgPC9nPgo8L3N2Zz4K" width="32" alt="Circle"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/draw-circle.svg" width="32" alt="Circle"></td>
 <td style="text-align: left;">Circle</td>
 <td style="text-align: left;">Draw circles starting at the center and
 defining the radius.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Rectangle" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiPgogIDxkZWZzPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPi5Db2xvclNjaGVtZS1UZXh0IHsKICAgICAgICBjb2xvcjojMjMyNjI5OwogICAgICB9PC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMSwxKSI+CiAgICA8cGF0aCBjbGFzcz0iQ29sb3JTY2hlbWUtVGV4dCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLS45OTk5OS0uOTk5OTkpIiBkPSJtNCA0djE2aDE2di0xNmgtMTZtMSAxaDE0djE0aC0xNHYtMTQiIGZpbGw9ImN1cnJlbnRDb2xvciIvPgogICAgPHBhdGggZD0ibTMuNTA1NjM0NSAxMC45Nzc4ODN2LTcuNTA1MjA2OWgxNC44Nzg1ODJ2MTUuMDEwNDE1aC0xNC44Nzg1ODJ6IiBjbGFzcz0iQ29sb3JTY2hlbWUtVGV4dCIgZmlsbD0iY3VycmVudENvbG9yIiBmaWxsLW9wYWNpdHk9Ii41MDE5NjA3OCIvPgogIDwvZz4KPC9zdmc+Cg==" width="32" alt="Rectangle"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/draw-rectangle.svg" width="32" alt="Rectangle"></td>
 <td style="text-align: left;">Rectangle</td>
 <td style="text-align: left;">Draw rectangles from one corner to the
 opposite corner.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Text" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ij4KICA8ZGVmcyBpZD0iZGVmczMwNTEiPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPgogICAgICAuQ29sb3JTY2hlbWUtVGV4dCB7CiAgICAgICAgY29sb3I6IzIzMjYyOTsKICAgICAgfQogICAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxLDEpIj4KICAgIDxwYXRoIHN0eWxlPSJmaWxsOmN1cnJlbnRDb2xvcjtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZSIgZD0ibTMgM3YzaDF2MTBoLTF2M2gzdi0xaDEwdjFoM3YtM2gtMXYtMTBoMXYtM2gtM3YxaC0xMHYtMWgtM20xIDFoMXYxaC0xdi0xbTEzIDBoMXYxaC0xdi0xbS0xMSAxaDEwdjFoMXYxMGgtMXYxaC0xMHYtMWgtMXYtMTBoMXYtMW0wIDJ2Mmg0djdoMnYtN2g0di0yaC0xMG0tMiAxMGgxdjFoLTF2LTFtMTMgMGgxdjFoLTF2LTEiIGNsYXNzPSJDb2xvclNjaGVtZS1UZXh0Ii8+CiAgPC9nPgo8L3N2Zz4K" width="32" alt="Text"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/draw-text.svg" width="32" alt="Text"></td>
 <td style="text-align: left;">Text</td>
 <td style="text-align: left;">Write text: click on the page to start,
 and click outside the text to finish. Click on existing text to change
 it. Choose the font with <b>Tools › Select Font</b>.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Eraser" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ij4KICA8ZGVmcyBpZD0iZGVmczMwNTEiPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPgogICAgICAuQ29sb3JTY2hlbWUtVGV4dCB7CiAgICAgICAgY29sb3I6IzIzMjYyOTsKICAgICAgfQogICAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxLDEpIj4KICAgIDxwYXRoIHN0eWxlPSJmaWxsOmN1cnJlbnRDb2xvcjtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZSIgZD0ibTE2IDRsLTggOCA0IDQgOC04LTQtNG0tMTAgMTBsLTIgMiA0IDQgMi0yLTQtNCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLS45OTk5OS0uOTk5OTkpIiBjbGFzcz0iQ29sb3JTY2hlbWUtVGV4dCIvPgogIDwvZz4KPC9zdmc+Cg==" width="32" alt="Eraser"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/draw-eraser.svg" width="32" alt="Eraser"></td>
 <td style="text-align: left;">Eraser</td>
 <td style="text-align: left;">Erase the parts of strokes it touches.
 Hold the <kbd>Shift</kbd> key to erase whole strokes.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Stroke Eraser" src="data:image/svg+xml;base64,PCEtLQpTUERYLUZpbGVDb3B5cmlnaHRUZXh0OiAyMDI2IE1hamQgQWJ1IERpYWIKU1BEWC1MaWNlbnNlLUlkZW50aWZpZXI6IExHUEwtMy4wLW9yLWxhdGVyClN0cm9rZSBlcmFzZXIsIGRyYXduIGZvciBRSW5rIGZyb20gdGhlIEJyZWV6ZSBpY29uczogZHJhdy1lcmFzZXIgdW5jaGFuZ2VkLCB3aXRoIHRoZSByZWQgWApvZiBkb2N1bWVudC1yZXBsYWNlIGFzIHRoZSBlbWJsZW0gaW4gdGhlIGJvdHRvbSByaWdodCBjb3JuZXIsIHdoZXJlIEJyZWV6ZSBwdXRzIGVtYmxlbXMuCi0tPgo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiPgogIDxkZWZzIGlkPSJkZWZzMzA1MSI+CiAgICA8c3R5bGUgdHlwZT0idGV4dC9jc3MiIGlkPSJjdXJyZW50LWNvbG9yLXNjaGVtZSI+CiAgICAgIC5Db2xvclNjaGVtZS1UZXh0IHsKICAgICAgICBjb2xvcjojMjMyNjI5OwogICAgICB9CiAgICAgIC5Db2xvclNjaGVtZS1OZWdhdGl2ZVRleHQgewogICAgICAgIGNvbG9yOiNkYTQ0NTM7CiAgICAgIH0KICAgICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMSwxKSI+CiAgICA8cGF0aCBzdHlsZT0iZmlsbDpjdXJyZW50Q29sb3I7ZmlsbC1vcGFjaXR5OjE7c3Ryb2tlOm5vbmUiIGQ9Im0xNiA0bC04IDggNCA0IDgtOC00LTRtLTEwIDEwbC0yIDIgNCA0IDItMi00LTQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xLC0xKSIgY2xhc3M9IkNvbG9yU2NoZW1lLVRleHQiLz4KICAgIDxwYXRoIHN0eWxlPSJmaWxsOmN1cnJlbnRDb2xvcjtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZSIgZD0iTSAxNC43MDcgMTQgTCAxNCAxNC43MDcgTCAxNS43OTMgMTYuNSBMIDE0IDE4LjI5MyBMIDE0LjcwNyAxOSBMIDE2LjUgMTcuMjA3IEwgMTguMjkzIDE5IEwgMTkgMTguMjkzIEwgMTcuMjA3IDE2LjUgTCAxOSAxNC43MDcgTCAxOC4yOTMgMTQgTCAxNi41IDE1Ljc5MyBaIiBjbGFzcz0iQ29sb3JTY2hlbWUtTmVnYXRpdmVUZXh0Ii8+CiAgPC9nPgo8L3N2Zz4K" width="32" alt="Stroke Eraser"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/draw-eraser-delete-objects.svg" width="32" alt="Stroke Eraser"></td>
 <td style="text-align: left;">Stroke Eraser</td>
 <td style="text-align: left;">Erase every stroke it touches as a whole.
 Hold the <kbd>Shift</kbd> key to erase only the parts it touches.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Select" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiPgogIDxkZWZzPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPi5Db2xvclNjaGVtZS1UZXh0IHsKICAgICAgICBjb2xvcjojMjMyNjI5OwogICAgICB9PC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMSwxKSI+CiAgICA8cGF0aCBkPSJtNC41NzUzOTE3IDE1Ljc0NzU5MXMxLjI2ODA3NDggMS40Mjg0NTkgMy4zOTA0OTc4IDEuNzQ2OTcyYzIuNTcxNDA0NSAwLjM4NTg5MSA0LjE4NzMwMjUtNS4zODkwMjcgNy4zODYxOTI1LTEuODc2NTY5IDIuNTYwMjkyIDIuODExMjYzIDQuMjc2MDEtNC43MTY0NyAyLjMwNzA4Ni04LjEzMzI5MTEtMi4zNDEyODktNC4wNjMwMTQtOS4xMDA5OTc5LTMuNTcwNzUyNy0xMS42Njg4NC0wLjg4NzE1ODgtMi4wODAzODQxIDIuMTc0MTY1MyAzLjgyODA5NzMgNC4zMzI0NjI5IDIuNDY3OTI3OCA1Ljk0MDUxMjktMS4zNjAxNjk1IDEuNjA4MDUxLTMuNTA0MjA3LTEuMjUwNjQzLTQuNjI0NzkxNSAwLjEwMTczOC0xLjExNTIwMzQgMS4zNDU4ODggMC43NDE5MjcyIDMuMTA3Nzk3IDAuNzQxOTI3MiAzLjEwNzc5NnoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2UtZGFzaGFycmF5PSIyLDIiIGNsYXNzPSJDb2xvclNjaGVtZS1UZXh0Ii8+CiAgPC9nPgo8L3N2Zz4K" width="32" alt="Select"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/edit-select-lasso.svg" width="32" alt="Select"></td>
 <td style="text-align: left;">Select</td>
 <td style="text-align: left;">Draw a loop around what you want to
 select. Drawn clockwise, it selects everything it touches; drawn
@@ -248,25 +261,27 @@ text and images can be moved, resized, rotated, copied, cut, and
 deleted.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Rectangular Select" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDI0IDI0IiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiPgogIDxkZWZzPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPi5Db2xvclNjaGVtZS1UZXh0IHsKICAgICAgICBjb2xvcjojMjMyNjI5OwogICAgICB9PC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMSwxKSI+CiAgICA8cmVjdCB4PSIyLjUyMTUxNTYiIHk9IjMuNTMxMTY3MyIgd2lkdGg9IjE2Ljk1Mjg0OCIgaGVpZ2h0PSIxNC45MzEyNjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2UtZGFzaGFycmF5PSIyLjA4NTk5OTk3LDIuMDg1OTk5OTciIHN0cm9rZS1kYXNob2Zmc2V0PSI0LjkxMjUyOTkiIHN0cm9rZS13aWR0aD0iMS4wNDMiIGNsYXNzPSJDb2xvclNjaGVtZS1UZXh0Ii8+CiAgPC9nPgo8L3N2Zz4K" width="32" alt="Rectangular Select"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/select-rectangular.svg" width="32" alt="Rectangular Select"></td>
 <td style="text-align: left;">Rectangular Select</td>
 <td style="text-align: left;">Select with a rectangle. Drag to the right
 to select only what lies wholly inside it, or to the left to also select
 what it touches.</td>
 </tr>
 <tr>
-<td style="text-align: center;"><img role="img" aria-label="Hand" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ij4KICA8ZGVmcyBpZD0iZGVmczMwNTEiPgogICAgPHN0eWxlIHR5cGU9InRleHQvY3NzIiBpZD0iY3VycmVudC1jb2xvci1zY2hlbWUiPgogICAgICAuQ29sb3JTY2hlbWUtVGV4dCB7CiAgICAgICAgY29sb3I6IzIzMjYyOTsKICAgICAgfQogICAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxLDEpIj4KICAgIDxwYXRoIHN0eWxlPSJmaWxsOmN1cnJlbnRDb2xvcjtmaWxsLW9wYWNpdHk6MTtzdHJva2U6bm9uZSIgZD0iTSAxNC4xMjY5ODIsMy4wMDM4NTA0IEMgMTMuNTA1NTY5LDMuMDQxNTI3NCAxMy4wODAzOTcsMy40MzE2NjY3IDEyLjc4MTI3NSwzLjkxNDUwMDIgMTIuNDU0OTIxLDIuNzI3OTYxIDEwLjE0MjI2OCwyLjY1Mzc0MDMgOS42Nzk3MDQ5LDQuMzM1NTUzNCA5LjMxNjIzNjksMy45NDQyMTA5IDguODUyMjE5OSwzLjY3MzIyOTEgOC4yNjc1OTE4LDMuNzE0NzQ0OCBsIC0wLjAyMzQzNywwIEMgNy4xNzUwNzMsMy44MDgzNjg1IDYuNDE4NDg4LDQuNzQ4NTI2OSA2LjYwMTU3MTksNS43Nzg4ODQ1IEwgNy41MTM2ODM2LDExLjA5MDAzIEMgNy4xNjg0MzY1LDEwLjg1MzA5MiA2Ljc0OTI5NCwxMC40NDY5MDkgNi40NDE0MTUyLDEwLjMxMjU1MSA1LjcyNzkyNzgsMTAuMDAxMTExIDUuMDc0ODg2Niw5Ljk2MjAxNTkgNC41NDg4MzIxLDEwLjExMjc5NSBjIC0xLjA1MjEwMTEsMC4zMDE0MTYgLTEuMzY3MTkxLDEuMjg2NjYgLTEuMzY3MTkxLDEuMjg2NjYgTCAzLDExLjkxMDU5NCAzLjQ1NTA3OTMsMTIuMjIxOTc3IGMgMS4wMDQ0ODA0LDAuNjYwNjk3IDIuMDIzNTY1NCwyLjI2MjI5MiAyLjk4NjMzNTksMy43NTQyMjggMC40ODEzODg5LDAuNzQ1OTMyIDAuOTYwODg3NiwxLjQ1MTEzOSAxLjUwNTg2MzMsMi4wMjEwNTUgMC41NDQ5NzU0LDAuNTY5OTg5IDEuMTYyOTA1NywxLjAwNzg4NCAxLjk5NDE0NTgsMS4wMDI2OTQgbCAwLjAxMzY3MiwwIGMgMi4zMzM0Mzg3LC0wLjAwMTIgNC42NjY1Nzg3LDIuMjllLTQgNy4wMDAwMTc3LDAgbCAwLjE4MTY0MiwwIDAuMDIzNDQsLTAuNjY3ODEgYyAwLDAgMC4wNjQyMywtMS4yNDA1ODEgMC4xODE2NDEsLTIuNzEwNDA3IDAuMTE3NDQsLTEuNDY5ODI4IDAuMjk5NDIzLC0zLjE4NDIwNyAwLjUwMTk1NSwtMy45Nzc0ODQgbCAxLjA5NTcwMiwtNC4yODY5MDg2IGMgMC4zMTU2NTQsLTEuMTc3Nzk2MyAtMC42NDY0NTksLTIuMzEwODgwMSAtMS44OTI1ODIsLTIuMjIwODEwOCAtMC4zODI0NDEsMC4wMjEzMjYgLTAuNzIwMjU3LDAuMTg1MzIxMSAtMS4wMDM5MDksMC4zOTk1MTEgbCAwLjAyMTQ4LC0wLjY0NDMwOTMgQyAxNi4xMzU4NTMsMy44MTU2Njc4IDE1LjIzMTU0NiwyLjkzNDMyNTcgMTQuMTI2OTgyLDMuMDAzODUwNCBaIG0gLTIuODczMDU1LDAuNzA4OTM2IDAsMC4wMDE5NiBjIDAuNTgwNTY0LC0wLjAzNTU0NCAxLjEzODk4MiwwLjQ1NDAyOCAxLjE2MjExNCwxLjAyMDMxOTYgbCAwLjI3NTM5LDQuOTA5Njc1OSBjIDAuMDE1NDcsMC4yNzc2NzE5IDAuMTkyMzA5LDAuMjc0MzAxNCAwLjIwNTA3OSwwLjAyMzUgbCAwLjI1LC00LjkzMzE3NjYgYyAwLjAyMTM4LC0wLjUyMTc5IDAuNDkwMzU3LC0wLjk5MDAwMzcgMS4wMjUzOTQsLTEuMDIyMjc3OSAwLjYxODk2MSwtMC4wMzkwOTkgMS4yMDQwNTMsMC41MzA4NjE3IDEuMTY0MDY1LDEuMTMzOTA2IGwgLTAuMjczNDM4LDUuMzk3MzE4NiBjIC0wLjAwODIsMC4xNjIxNTIgMC4wMzkxMywwLjI0MTk2NSAwLjA4OTg0LDAuMDQ1MDQgbCAwLjkzNTU1MiwtMy42MjEwNTYxIGMgMC4xMDY2NCwtMC40NDQ0NDU2IDAuNTM2MTY2LC0wLjc5NjQzMzEgMS4wMDM5MSwtMC44MjI1MjI1IDAuNjkxNDc5LC0wLjA0OTc2MyAxLjMxNTc4NywwLjY4MDA3MzMgMS4xNDA2MjgsMS4zMzM2NjE1IEwgMTcuMTM2NzU2LDExLjQ2NjA0IGMgLTAuNDM5ODQ0LDEuNzIyODk0IC0wLjY2MTczNCw2LjAxODAxNiAtMC42ODc1MDIsNi41MzEyMiBMIDEwLDE4IGwgMCwwIGMgLTIuMTE2NTEwOCwtMC4wMjE0NCAtMy42NjM5NTQsLTQuNzUyMTI4IC02LjEzNDc2MzQsLTYuMzc3Mjg5IDAsMCAwLjg5MDUzMDYsLTIuNTU1NjUxNCA0LjUzOTA3NDQsMC45OTg3NzcgMCwwIDAuMDI1NTk5LC0wLjExODc2MiAwLjA2ODM1OSwtMC4yODc4ODMgQyA4LjQ0NTk2MywxMi4yNDcwOTUgOC40Mjk0NDQsMTIuMTU1NTE3IDguNDI1Nzk1LDEyLjA2NTMwNiBMIDcuMzMyMDQyNSw1LjY2NzI1NjUgQyA3LjIyOTE5MDEsNS4wODgzODI1IDcuNzExOTYzOCw0LjQ3NjI4NjQgOC4zMTI1MTM4LDQuNDIzNjgwOCBjIDAuNTQ1ODE1LC0wLjAzODM4OCAxLjA4MzcwNTMsMC4zODMwMzA3IDEuMTYyMTEyNCwwLjkxMDY1IGwgMC43OTg4Mjk4LDQuNjY0ODc4IGMgMC4wMzI5MSwwLjE5MjUwNzIgMC4yNjQ4MTQsMC4xNDIxOTYyIDAuMjUwMDAxLC0wLjEwOTY3MDIgTCAxMC4yMjg1MzUsNC44NDY2OTI0IGMgLTAuMDM2OTIsLTAuNTU4NTQyOCAwLjQ1MTkyMSwtMS4wOTk5OTY3IDEuMDI1MzkyLC0xLjEzMzkwNiB6IiBjbGFzcz0iQ29sb3JTY2hlbWUtVGV4dCIvPgogIDwvZz4KPC9zdmc+Cg==" width="32" alt="Hand"></td>
+<td
+style="text-align: center;"><img src="../artwork/toolbar/transform-browse.svg" width="32" alt="Hand"></td>
 <td style="text-align: left;">Hand</td>
 <td style="text-align: left;">Move the document around.</td>
 </tr>
 </tbody>
 </table>
 <p><strong>Pen buttons</strong></p>
-<p>Turn the pen around to erase with its eraser end, and hold the pen&#39;s
-middle button (or the mouse&#39;s) to move the document around as with the
+<p>Turn the pen around to erase with its eraser end, and hold the pen's
+middle button (or the mouse's) to move the document around as with the
 Hand. Each lends its tool only while it is down: the toolbar and the
 cursor show the Eraser or the Hand, and when you lift the pen or let go
-of the button, the tool you had chosen comes back. The pen&#39;s other
+of the button, the tool you had chosen comes back. The pen's other
 button (or the right mouse button) opens the quick menu where the pen
 is.</p>
 <h2 id="keyboard-shortcuts">Keyboard shortcuts</h2>
@@ -403,7 +418,8 @@ it touches.</p>
 </tr>
 <tr>
 <td style="text-align: left;">Save File as</td>
-<td style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td>
+<td
+style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td>
 </tr>
 <tr>
 <td style="text-align: left;">Export PDF</td>
@@ -411,11 +427,13 @@ it touches.</p>
 </tr>
 <tr>
 <td style="text-align: left;">New Window</td>
-<td style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td>
+<td
+style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td>
 </tr>
 <tr>
 <td style="text-align: left;">Clone Window</td>
-<td style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></td>
+<td
+style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></td>
 </tr>
 <tr>
 <td style="text-align: left;">Close Window</td>
@@ -443,7 +461,8 @@ Windows)</td>
 </tr>
 <tr>
 <td style="text-align: left;">Redo</td>
-<td style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>,
+<td
+style="text-align: left;"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>,
 or <kbd>Ctrl</kbd>+<kbd>Y</kbd> on Windows</td>
 </tr>
 <tr>
