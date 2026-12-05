@@ -923,13 +923,8 @@ void TestCommands::windowOpensFilesByExtension()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString fileName = dir.filePath(QStringLiteral("note.") + extension);
-    if (extension.compare(QStringLiteral("xoj"), Qt::CaseInsensitive) == 0) {
-        QInkDoc::Document document;
-        QVERIFY(document.loadQInk(dataFile(QStringLiteral("MrWriter.moj"))));
-        QVERIFY(document.saveXOJ(fileName));
-    } else {
-        QVERIFY(QFile::copy(dataFile(QStringLiteral("MrWriter.moj")), fileName));
-    }
+    const bool xournal = extension.compare(QStringLiteral("xoj"), Qt::CaseInsensitive) == 0;
+    QVERIFY(QFile::copy(dataFile(xournal ? QStringLiteral("strokes.xoj") : QStringLiteral("MrWriter.moj")), fileName));
 
     MainWindow window;
     QCOMPARE(window.loadFile(fileName), opens);

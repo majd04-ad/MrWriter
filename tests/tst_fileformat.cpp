@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Tests for the document file formats as they behave today: loading the sample
-// documents, and save/load round trips for .moj and .xoj. They pin the current
+// documents, save/load round trips for .qink, and loading .xoj. They pin the current
 // behavior so that later changes cannot silently break existing documents.
 
 #include "document.h"
@@ -130,7 +130,7 @@ private Q_SLOTS:
     void qinkSaveWritesDocumentVersion();
     void qinkSaveWritesAppVersion();
     void qinkRoundTripPreservesAllElementTypes();
-    void xojRoundTripPreservesStrokes();
+    void xojLoadReadsStrokes();
     void loadFailsForMissingFile();
     void copyKeepsDocumentState();
     void exportPdfWritesEveryPage();
@@ -380,45 +380,31 @@ void TestFileFormat::qinkRoundTripPreservesAllElementTypes()
     QCOMPARE(reloadedImage->m_image.convertToFormat(QImage::Format_ARGB32), image.m_image);
 }
 
-void TestFileFormat::xojRoundTripPreservesStrokes()
+void TestFileFormat::xojLoadReadsStrokes()
 {
-    // .xoj stores one width per segment. MrWriter turns those back into pressures assuming
-    // the first pressure is 1.0, so a round trip is exact only for strokes that start at 1.0.
-    // Xournal has no line patterns: every stroke comes back solid.
+    // data/strokes.xoj is a page with one stroke, as QInk's Xournal export wrote it: .xoj stores
+    // one width per segment. QInk turns those back into pressures assuming the first pressure
+    // is 1.0, so these pressures come back exactly. Xournal has no line patterns: every stroke
+    // comes in solid.
     Document doc;
-    QInkDoc::Page &page = doc.pages.at(0);
-    page.setBackgroundColor(QColor(200, 220, 255));
+    QVERIFY(doc.loadXOJ(dataFile(QStringLiteral("strokes.xoj"))));
+    QCOMPARE(doc.pages.size(), size_t(1));
+    QCOMPARE(doc.pages.at(0).width(), 595.0);
+    QCOMPARE(doc.pages.at(0).height(), 842.0);
+    QCOMPARE(doc.pages.at(0).backgroundColor(), QColor(200, 220, 255));
+    QCOMPARE(doc.pages.at(0).elements().size(), size_t(1));
 
-    const Stroke stroke = makeStroke(QPolygonF({QPointF(1, 2), QPointF(3.5, 4.25), QPointF(10, 12), QPointF(20, 5)}),
-                                     {1.0, 0.8, 0.6, 0.9},
-                                     QColor(0, 128, 0),
-                                     2.26,
-                                     QInkDoc::solidLinePattern);
-    page.appendElement(stroke.clone());
-
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString saved = dir.filePath(QStringLiteral("strokes.xoj"));
-    QVERIFY(doc.saveXOJ(saved));
-
-    Document reloaded;
-    QVERIFY(reloaded.loadXOJ(saved));
-    QCOMPARE(reloaded.pages.size(), size_t(1));
-    QCOMPARE(reloaded.pages.at(0).width(), page.width());
-    QCOMPARE(reloaded.pages.at(0).height(), page.height());
-    QCOMPARE(reloaded.pages.at(0).backgroundColor(), page.backgroundColor());
-    QCOMPARE(reloaded.pages.at(0).elements().size(), size_t(1));
-
-    const Stroke *actual = strokeAt(reloaded, 0, 0);
+    const Stroke *actual = strokeAt(doc, 0, 0);
     QVERIFY(actual);
-    QCOMPARE(actual->points, stroke.points);
-    QCOMPARE(actual->color, stroke.color);
-    QCOMPARE(actual->penWidth, stroke.penWidth);
+    QCOMPARE(actual->points, QPolygonF({QPointF(1, 2), QPointF(3.5, 4.25), QPointF(10, 12), QPointF(20, 5)}));
+    QCOMPARE(actual->color, QColor(0, 128, 0));
+    QCOMPARE(actual->penWidth, 2.26);
     QCOMPARE(actual->pattern, QInkDoc::solidLinePattern);
-    QCOMPARE(actual->pressures.size(), stroke.pressures.size());
-    for (qsizetype i = 0; i < stroke.pressures.size(); ++i) {
-        QVERIFY2(qAbs(actual->pressures.at(i) - stroke.pressures.at(i)) < 1e-5,
-                 qPrintable(QStringLiteral("pressure %1: %2 != %3").arg(i).arg(actual->pressures.at(i)).arg(stroke.pressures.at(i))));
+    const QVector<qreal> pressures = {1.0, 0.8, 0.6, 0.9};
+    QCOMPARE(actual->pressures.size(), pressures.size());
+    for (qsizetype i = 0; i < pressures.size(); ++i) {
+        QVERIFY2(qAbs(actual->pressures.at(i) - pressures.at(i)) < 1e-5,
+                 qPrintable(QStringLiteral("pressure %1: %2 != %3").arg(i).arg(actual->pressures.at(i)).arg(pressures.at(i))));
     }
 }
 
