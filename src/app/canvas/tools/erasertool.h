@@ -25,13 +25,17 @@ public:
 
 private:
     void erase(QPointF mousePos, bool wholeStrokes);
+    // Pushes a removal of this eraser stroke onto the undo stack, in its undo group, which the
+    // first one opens: an eraser stroke that erases nothing is no undo step.
+    void push(QUndoCommand *command);
     bool wholeStrokes(const ToolEvent &event) const;
 
     ToolHost &m_host;
     Mode m_mode;
-    // Whether an eraser stroke is going on: its removals form one undo group, closed when the pen
-    // is lifted.
+    // Whether an eraser stroke is going on.
     bool m_erasing = false;
+    // Whether it opened its undo group, which is closed when the pen is lifted.
+    bool m_groupOpen = false;
 };
 
 #endif // ERASERTOOL_H

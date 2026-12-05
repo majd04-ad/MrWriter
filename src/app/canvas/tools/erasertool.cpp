@@ -25,7 +25,6 @@ bool EraserTool::wholeStrokes(const ToolEvent &event) const
 
 void EraserTool::press(const ToolEvent &event)
 {
-    m_host.editor().undoStack().beginMacro("erase");
     m_erasing = true;
     erase(event.pos, wholeStrokes(event));
 }
@@ -40,10 +39,20 @@ void EraserTool::move(const ToolEvent &event)
 void EraserTool::release(const ToolEvent &event)
 {
     Q_UNUSED(event)
-    if (m_erasing) {
+    if (m_groupOpen) {
         m_host.editor().undoStack().endMacro();
-        m_erasing = false;
+        m_groupOpen = false;
     }
+    m_erasing = false;
+}
+
+void EraserTool::push(QUndoCommand *command)
+{
+    if (!m_groupOpen) {
+        m_host.editor().undoStack().beginMacro(QStringLiteral("erase"));
+        m_groupOpen = true;
+    }
+    m_host.editor().undoStack().push(command);
 }
 
 void EraserTool::erase(QPointF mousePos, bool wholeStrokes)
@@ -118,12 +127,12 @@ void EraserTool::erase(QPointF mousePos, bool wholeStrokes)
                                 splitStrokeB.pressures.prepend(firstPressure);
 
                                 RemoveElementCommand *removeElementCommand = new RemoveElementCommand(&m_host.editor(), pageNum, i, false);
-                                m_host.editor().undoStack().push(removeElementCommand);
+                                push(removeElementCommand);
                                 AddElementCommand *addElementCommand =
                                     new AddElementCommand(&m_host.editor(), pageNum, splitStrokeB.clone(), false, i, false, false);
-                                m_host.editor().undoStack().push(addElementCommand);
+                                push(addElementCommand);
                                 addElementCommand = new AddElementCommand(&m_host.editor(), pageNum, splitStrokeA.clone(), false, i, false, false);
-                                m_host.editor().undoStack().push(addElementCommand);
+                                push(addElementCommand);
                                 i += 2;
                                 break;
                             }
@@ -175,7 +184,7 @@ void EraserTool::erase(QPointF mousePos, bool wholeStrokes)
         std::sort(strokesToDelete.begin(), strokesToDelete.end(), std::greater<>());
         for (size_t i = 0; i < strokesToDelete.size(); ++i) {
             RemoveElementCommand *removeCommand = new RemoveElementCommand(&m_host.editor(), pageNum, strokesToDelete[i]);
-            m_host.editor().undoStack().push(removeCommand);
+            push(removeCommand);
         }
     }
     m_host.renderDirtyPages();

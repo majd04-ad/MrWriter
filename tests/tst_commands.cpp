@@ -179,6 +179,7 @@ private Q_SLOTS:
     void undoingPageChangesResizesCanvas();
     void pageChangesKeepCanvasInPlace();
     void eraserStrokeIsOneUndoStep();
+    void eraserThatErasesNothingIsNoUndoStep();
     void changePageSettings();
     void pageSettingsKeepCanvasInPlace();
     void pasteCutDelete();
@@ -553,6 +554,28 @@ void TestCommands::eraserStrokeIsOneUndoStep()
     QCOMPARE(canvas.stack().count(), depth + 1);
     canvas.stack().undo();
     QCOMPARE(canvas.page(0).elements().size(), size_t(2));
+}
+
+// An eraser stroke that erases nothing leaves the undo history as it was: no empty step, and what
+// can be redone still can.
+void TestCommands::eraserThatErasesNothingIsNoUndoStep()
+{
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("endMacro")));
+    Canvas canvas{QString()};
+    canvas.widget->zoomTo(1.0);
+    canvas.draw({{100, 100}, {200, 150}});
+    canvas.stack().undo();
+    QVERIFY(canvas.stack().canRedo());
+    const int count = canvas.stack().count();
+
+    for (Widget::Tool eraser : {Widget::Tool::ERASER, Widget::Tool::STROKE_ERASER}) {
+        canvas.widget->setCurrentTool(eraser);
+        canvas.draw({{400, 500}, {420, 520}});
+        QCOMPARE(canvas.stack().count(), count);
+        QVERIFY(canvas.stack().canRedo());
+    }
+    canvas.stack().redo();
+    QCOMPARE(canvas.page(0).elements().size(), size_t(1));
 }
 
 void TestCommands::changePageSettings()
