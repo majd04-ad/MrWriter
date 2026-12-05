@@ -47,4 +47,11 @@ QInk can draw, including turned text, which `.xopp` cannot hold.
 - Xournal++'s zip-based files and attachments are not read; images in them
   are reported as left out.
 - No Xournal++ release is run in the tests: the test documents follow its
-  writer's code, not files it wrote.
+  writer's code, not files it wrote. Checked once by hand with Xournal++ 1.3.8
+  (its own settings kept apart): it opens QInk's exports and draws them as
+  QInk's PDF export does, except turned text, and QInk imports a document it
+  saved. That check found two fixes: Xournal++'s dash lengths are in points,
+  not multiples of the pen width, so the export writes QInk's dashes as custom
+  styles of their lengths and the import divides custom styles by the pen
+  width; and Xournal++ drops points of width 0, so the export gives points
+  without pressure a thousandth of the pen width.
