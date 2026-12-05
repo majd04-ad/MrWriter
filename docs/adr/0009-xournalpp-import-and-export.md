@@ -42,10 +42,8 @@ QInk can draw, including turned text, which `.xopp` cannot hold.
 
 - A see-through stroke of one width is now drawn as one line, so it does not
   darken where its segments overlap. Opaque strokes are drawn as before.
-- Xournal++ draws text sizes in page points. QInk draws text with the screen's
-  logical DPI (96 on Linux, 72 on macOS), so on Linux imported text looks
-  larger in QInk than in Xournal++, as all QInk text does next to its PDF
-  export. That is QInk's own inconsistency, not the format's.
+- Xournal++ draws text sizes in page points, and so does QInk since ADR 0010,
+  so text sizes are written and read unchanged.
 - Xournal++'s zip-based files and attachments are not read; images in them
   are reported as left out.
 - No Xournal++ release is run in the tests: the test documents follow its
